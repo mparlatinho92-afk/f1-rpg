@@ -334,6 +334,16 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   22–26 % ≥ 90 (real 14–20 %) — generierte Neulinge im Cockpit Potenzial-Median 86–92, also wieder Auslese aus dem Pool
   (15 Kandidaten aus der ausgelesenen Verteilung). Historisch (`vakuum-batch --alle 5`): Punktefahrer |Δ| 1,03 → 1,17,
   Spearman 0,834 → 0,828, Rang 6,25 → 6,38 — im Rauschen.
+- **Pool-Auslese und Spielstart im letzten Datenjahr (28.11.2026, eingebaut v0.9.21.55):** (1) generierter Nachwuchs im
+  Reserve-Pool würfelt jetzt F1-Kaliber wie die Junioren (`NACHWUCHS_KALIBER` 0,34), sonst Band 50–57; die Mindestzahl
+  zählt nur Kaliber (15 × 0,34 ≈ 5). (2) `initFromYear` übernimmt PACE_RATINGS des Startjahrs (vorher SEASON_DATA-Schätzung
+  − Lücke: Start 2025 Antonelli 60/65, in 1 von 6 Läufen sofort weg). Dauerlauf `feld-verteilung-dauerlauf.js 2025 16 3`,
+  .54 → .55: Median 2031 78 → 75, 2035 80 → 77, 2040 76 → 72; ≥ 90 2033 25 → 26 %, 2035 26 → 13 %, 2040 14 → 8 %; ≥ 95 2035
+  15 → 1 %, 2040 5 → 3 %; generierte Neulinge im Cockpit Potenzial-Median 86–92 → 72–75 (echte Debütanten 74). Rest: 2029–2033
+  26–32 % ≥ 90 — die echte Kohorte (Piastri, Antonelli, Bearman …) auf dem Höhepunkt; 2036–2040 Spitze eher knapp (≥ 90
+  7–10 %, ≥ 95 3–7 %; real 14–20 / 7–12 %). Antonelli ab 2025 × 6: Start 77/77, alle sechs Läufe im Feld, Potenzial 77–98.
+  Historisch (`vakuum-batch --alle 5`): Punktefahrer |Δ| 1,15, Spearman 0,834, Rang 6,23 (vorher 1,17 / 0,828 / 6,38);
+  `ticker-paritaet --alle 10` erfüllt. ⚠ Pool wächst durch Band-Nachwuchs (2036 587 statt ~470), Altersgrenze hält ihn.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt
