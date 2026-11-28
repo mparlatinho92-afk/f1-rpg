@@ -175,11 +175,30 @@ for (const [slug, years] of Object.entries(eloRatings)) {
 //   - Team-Avg bestraft Fahrer mit starken Teamkollegen (Prost 1988 verliert gegen Senna → pace 73)
 //   - Jahresfeld-Avg: Senna UND Prost sind beide weit über dem Schnitt → beide hohe pace
 //   - Auto-Inflation durch gutes Team ist gering und wird durch Hard Cap (98) + carSpeed begrenzt
+// Saison-Skala (v0.9.21.53, Standard; --b = Stand v0.9.21.52, --alt = bis v0.9.21.51): je Saison Lage UND Breite an
+// den Stammfahrern ausrichten (≥ halbe Saison):
+// relElo = (Elo − Median der Stammfahrer) / robuste SD der Stammfahrer × Referenz-SD (Median aller Jahres-SDs).
+// Grund: die Elo-Streuung der Stammfahrer wächst mit der Rennzahl (P90 − Median 1950er 139, 2010er 278 Elo) —
+// ein Messeffekt der Elo-Rechnung, kein Ära-Merkmal. Eine Regel für jede Saison, keine Ära wird namentlich behandelt.
+// --b / --alt: Schnitt aller Elo-Einträge, Breite roh.
+const ZMODUS = !process.argv.includes('--alt') && !process.argv.includes('--b');
+function stammStatistik(werte) {   // werte: [{elo, races}] eines Jahres → { med, sd }
+    const mx = Math.max(0, ...werte.map(w => w.races));
+    let st = werte.filter(w => w.races > 0 && w.races >= 0.5 * mx).map(w => w.elo);
+    if (st.length < 5) st = werte.map(w => w.elo);   // vor 1950 keine F1DB-Starts → alle Einträge
+    return { med: percentile(st, 50), sd: Math.max(1, (percentile(st, 75) - percentile(st, 25)) / 1.349) };
+}
+function referenzSd(stats) { return percentile(Object.values(stats).map(x => x.sd), 50); }
+const eloStat = {};
+for (const [year, drivers] of Object.entries(relData))
+    eloStat[year] = stammStatistik(Object.entries(drivers).map(([slug, d]) => ({ elo: d.driverElo, races: (raceCountByYear[year] || {})[slug] || 0 })));
+const ELO_REF_SD = referenzSd(eloStat);
 for (const [year, drivers] of Object.entries(relData)) {
     const allElos = Object.values(drivers).map(d => d.driverElo);
     const yearAvg = allElos.reduce((a, b) => a + b, 0) / allElos.length;
     for (const d of Object.values(drivers)) {
-        d.relElo = d.driverElo - yearAvg;
+        d.relElo = ZMODUS ? (d.driverElo - eloStat[year].med) / eloStat[year].sd * ELO_REF_SD
+                          : d.driverElo - yearAvg;
     }
 }
 
@@ -223,14 +242,14 @@ const rawPace = {};
 // Grenze 20 auch volle Saisons traf (8–10 Rennen bis in die 60er), war das Feld der 50er ein Drittel so
 // breit wie heute (SD 4,6 statt 15,8). Jetzt:
 //   • Prior = eigener Wert der letzten Saison mit Elo (Feld-Schnitt nur ohne Vorgeschichte, also Neulinge)
-//   • voll bewertet weiter ab 20 Rennen. --halbe: schon ab der halben Saison (min(20, ½ × meiste Starts
-//     eines Fahrers im Jahr)) — gemessen und verworfen: 1960er 25 % der Stammfahrer auf 97–98, 1965 fünf
-//     Fahrer gleichauf auf 98, die Spitze ist nicht mehr unterscheidbar (BEFUNDE 28.11.2026)
-const ALT = process.argv.includes('--alt');
+//   • voll bewertet ab der halben Saison: min(20, ½ × meiste Starts eines Fahrers im Jahr). Ohne Saison-Skala
+//     (--b) blieb es bei 20 Rennen — dort sättigte die halbe Saison die Spitze (1965 fünf Fahrer auf 98,
+//     Variante C, BEFUNDE 28.11.2026); mit Saison-Skala nicht mehr (Anteil ≥ 97 je Jahrzehnt 3–7 %)
+const ALT = process.argv.includes('--alt');   // nur Prior zum Feld-Schnitt; --b: Prior Vorjahr, Grenze 20
 const maxStartsByYear = {};
 for (const [y, m] of Object.entries(raceCountByYear)) maxStartsByYear[y] = Math.max(0, ...Object.values(m));
 function reliabilityVon(year, races) {
-    if (ALT || !process.argv.includes('--halbe')) return Math.min(1.0, races / RELIABILITY_FULL);
+    if (!ZMODUS) return Math.min(1.0, races / RELIABILITY_FULL);
     const voll = Math.min(RELIABILITY_FULL, Math.max(1, 0.5 * (maxStartsByYear[year] || RELIABILITY_FULL)));
     return Math.min(1.0, races / voll);
 }
@@ -307,6 +326,16 @@ for (const [slug, years] of Object.entries(eloRatings)) {
 for (const y of Object.keys(yearAvgRaceElo)) {
     yearAvgRaceElo[y] = yearAvgRaceElo[y].sum / yearAvgRaceElo[y].n;
 }
+// Saison-Skala: Potenzial ebenso je Saison an Lage und Breite der Stammfahrer (race_elo) ausrichten
+const raceStat = {};
+if (ZMODUS) {
+    const proJahr = {};
+    for (const [slug, years] of Object.entries(eloRatings))
+        for (const [year, vals] of Object.entries(years))
+            (proJahr[year] ??= []).push({ elo: vals.race_elo, races: (raceCountByYear[year] || {})[slug] || 0 });
+    for (const [y, w] of Object.entries(proJahr)) raceStat[y] = stammStatistik(w);
+}
+const RACE_REF_SD = ZMODUS ? referenzSd(raceStat) : 1;
 
 // Bester Ø aus Top-3-Jahren (peak_relElo) pro Fahrer
 const careerPotentialRelElo = {};
@@ -315,7 +344,8 @@ for (const [slug, years] of Object.entries(eloRatings)) {
     for (const [year, vals] of Object.entries(years)) {
         const peakElo = vals.peak_race_elo ?? vals.race_elo; // Fallback: race_elo wenn kein Peak
         const avgElo  = yearAvgRaceElo[year] ?? peakElo;
-        relPeaks.push(peakElo - avgElo);
+        relPeaks.push(ZMODUS && raceStat[year] ? (peakElo - raceStat[year].med) / raceStat[year].sd * RACE_REF_SD
+                                               : peakElo - avgElo);
     }
     relPeaks.sort((a, b) => b - a);
     const top = relPeaks.slice(0, 3);

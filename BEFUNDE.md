@@ -293,10 +293,27 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   | Ø Rangabweichung | 6,34 | 6,31 | 6,19 |
 
   Spielwerte nah beieinander (teils Rauschen). C verworfen: Sättigung, 1965 fünf Fahrer gleichauf 98. ⚠ **Messfalle:** die
-  Dämpfung war die einzige Bremse an der Spitze — die Skala (P5/P95 über ALLE Fahrer-Saisons, relElo gegen den Schnitt aller
-  Elo-Einträge des Jahres inkl. Einmal-Starter) setzt Stammfahrer hoch an; schon im alten Stand ab 2000 11–20 % der
-  Stammfahrer auf 97–98. Negativergebnis: weiche Obergrenze (tanh ab 88) ändert nichts (Rohwerte liegen weit darüber).
+  Dämpfung war die einzige Bremse an der Spitze; schon im alten Stand ab 2000 11–20 % der Stammfahrer auf 97–98.
+  ⚠ Korrigiert (28.11.2026, unten): Ursache ist NICHT der Schnitt inkl. Einmal-Starter (verschiebt nur ±50 Elo), sondern
+  die mit der Rennzahl wachsende Elo-Streuung. Negativergebnis: weiche Obergrenze (tanh ab 88) ändert nichts (Rohwerte liegen weit darüber).
   Prüfpunkt Spiel: Senna 1994 im Lauf ab 1993 96/98 statt 76.
+- **Saison-Skala statt Rohstreuung (28.11.2026, eingebaut v0.9.21.53; Nutzer: „künstlich eine Ära zu fixen wäre falsch“):**
+  Elo-Streuung der Stammfahrer (≥ halbe Saison) wächst mit den Rennen je Saison: Bester − Median 1950er 288 · 60er 264 ·
+  70er 272 · 80er 324 · 90er 445 · 2000er 376 · 2010er 445 · 2020er 463 Elo; P90 − Median 139 / 167 / 149 / 212 / 215 / 188 /
+  278 / 270. Stammfahrer-Median − Schnitt aller Einträge nur +37 … −26. Neu in `normalize-elo.js`: je Saison (Elo − Median
+  der Stammfahrer) / robuste SD (IQR/1,349) × Referenz-SD (Median aller Jahres-SDs), ebenso fürs Potenzial (race_elo);
+  voll bewertet ab der halben Saison. Eine Regel für jede Saison. SD / Median / Anteil ≥ 97 je Jahrzehnt, B → neu:
+  1950er 8,0/75,0/1,4 % → 10,8/76,5/6,1 % · 80er 12,3/73,4/9,2 % → 10,2/76,2/7,3 % · 2010er 15,8/76,3/20,2 % → 9,9/75,9/4,6 % ·
+  2020er 16,0/74,7/18,5 % → 10,5/76,5/5,0 %. Anteil ≥ 95 (Stammfahrer, 16 Jahre ab) 1950/1980/2010: B 6/17/26 %, neu 12/9/7 %.
+  Ohne die halbe-Saison-Regel (nur Saison-Skala) blieb ein Gefälle: SD 7,0 (50er) → 10,4 (2020er), Bester 89,5 → 97,3.
+  Spiel `vakuum-batch --alle 5` (15 × 8), B → neu: Punktefahrer |Δ| 1,14 → 1,03, Spearman 0,826 → 0,834, Rang 6,31 → 6,25,
+  starkes Drittel |Δ| 3,47 → 4,51 Pp, Dominator-Siege im Ziel 53,9 → 58,1 % (real 55,0) — im Rauschen, kein klarer Verlust.
+  Größter Eingriff modern: SD 16 → 10. Beispiele 2025 B → neu: Verstappen 96/98 → 96/96, Norris 98/98 → 95/95, Russell
+  98 → 97, Antonelli 75/81 → 77/77, Hadjar 58/73 → 70/74.
+- **Generierte Zukunft: zu WENIG Spitze, Median driftet (28.11.2026, Beobachtung, nicht untersucht):** Lauf ab 2025, 16
+  Saisons × 3, Stand B und neu gleich: ab 2035 kein Fahrer ≥ 95 (Potenzial ≥ 95 ab 2034 0 %), Median 71 (2030) → 84 (2040),
+  SD 14 → 8–10. Ziel nach derselben Regel wie real: Median ≈ 76, SD ≈ 10, 5–10 % ≥ 95. Verdacht: Junior-Umrechnung
+  (Tramnitz/Dürksen-Punkt) und Fahrerentwicklung.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt

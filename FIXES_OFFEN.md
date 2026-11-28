@@ -3,7 +3,7 @@
 Bereinigte Fassung der Google-Doc-Sammelliste **„F1 RPG neue Fixes"**
 (Original-Doc `1-bE5uXu5dFeq-eBJ4V2zm1mIdTbtNknb5wty1M4CICg`, zuletzt bearbeitet 2026-08-07 — bleibt unverändert).
 
-**Abgeglichen gegen:** v0.9.21.52, Prüfdatum **2026-11-28** (vorher 2026-11-28 @ v0.9.21.51). v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
+**Abgeglichen gegen:** v0.9.21.53, Prüfdatum **2026-11-28** (vorher 2026-11-28 @ v0.9.21.52). v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
 **Methode:** Code, Changelog und Git-Log. „Erledigt" heißt: Mechanik im Code nachweisbar — **nicht** funktional im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -22,6 +22,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 
 - ✚ Anregungen aus diesem Fremd-Projekt: https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
 - ✚ klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
+- ✚ Fahrer-Steckbrief: Pace-Verlauf wohl gleicher Fehler wie Konstanz: Potenzial wird nicht immer angezeigt. Bindestrich heißt ja Potenzial wurde erreicht. Bei Abbau dann nicht mehr. Die Dartstellung ist irreführend. Aber die Balken, die den Unterschied zwischen Pace und Potenzial ausmachen, sind an sich eine gute Idee
 
 ---
 
@@ -231,7 +232,9 @@ Kraftstoff-/ERS-/DRS-Management · Persönlichkeit · Mentale Stärke
   - **Kimi Antonelli zu unbedeutend:** `PACE_RATINGS` 2025 = Pace 75, Potenzial 81, Konstanz 69 (Russell 98/98), real
     2025 150 Punkte. Bearman 74/74, Hadjar 58/73 ebenso. Ursache: am Datenende fehlt dem Potenzial die Rückschau, die
     Junior-Skala hat sie → **Nahtstelle F1-Pace ↔ Junior-Pace** passt nicht (Junior ohne F1-Platz 98, Rookie mit Podien 81).
-    Nutzer 18.11.2026: Opfer des Wechsels in die F1 — gemeinsam mit Tramnitz lösen
+    Nutzer 18.11.2026: Opfer des Wechsels in die F1 — gemeinsam mit Tramnitz lösen. Stand v0.9.21.53 (Saison-Skala der
+    Pace-Daten): Antonelli 77/77, Bearman 76/76, Hadjar 70/74 — Nahtstelle weiter offen; dazu nimmt ein Spielstart 2025
+    SEASON_DATA statt PACE_RATINGS (Antonelli 60/65, BEFUNDE 26.11.2026)
   - **Jackie Stewart zu konstant — bestätigt (Monte Carlo, BEFUNDE 18.11.2026, `tests/fahrer-streuung.js`):** Zielplatz-SD
     1,7 statt real 2,6, Podium 56 statt 43 %, Siege 35 statt 27 %, Titel in 41 % der Saisons (real 3 von 9). Kein
     Stewart-Einzelfall: Clark 1,6 statt 2,5, Prost 1,6 statt 2,1, Lauda 2,1 statt 2,6 — den Spitzenfahrern fehlen die
