@@ -265,6 +265,18 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
 - **Beobachtung Spielstart im letzten Datenjahr:** `initFromYear(2025)` nimmt SEASON_DATA, nicht PACE_RATINGS — Antonelli
   60/65 statt 75/81, Hadjar 60/65 statt 58/73, Bearman 61/67 statt 74/74. Danach gibt es keinen PACE_RATINGS-Eintrag mehr,
   die Rookies 2025 starten also mit dem Startwert in die Zukunft. Nicht untersucht.
+- **Abzug für verpasste Rennen gestrichen (28.11.2026, v0.9.21.51; Nutzer: „wer nicht da ist, macht nichts falsch“):**
+  der Saisonstart zog in Jahren MIT Elo-Eintrag −2,5 Pace / −1,5 Konstanz × Anteil verpasster Rennen ab (unter 85 %
+  Teilnahme). Betroffen 1963 von 3287 Fahrer-Saisons, Ø −1,9 Pace; je Jahrzehnt 1950er 950 · 60er 404 · 70er 290 ·
+  80er 109 · 90er 101 · 2000er 60 · 2010er 32 · 2020er 17. ⚠ In den 50ern zählt das Indy 500 als Rennen → fast jeder
+  Europäer lag unter 85 %. Senna 1994 jetzt 78 (Elo) statt 76. Rost bleibt für Jahre ohne Elo-Eintrag.
+- **Pace-Daten gedämpft zum Feld-Schnitt statt zum eigenen Niveau (28.11.2026, offen, Fix-Liste):** `tests/normalize-elo.js`
+  `pace = Elo-Pace × min(1, Rennen/20) + Feld-Schnitt × Rest`. Senna 1994 (3 Rennen, 3 Poles) 78 statt Vorjahr 92,
+  Clark 1968 (1 Rennen, Pole + Sieg) 76 statt 90. Die Grenze 20 dämpft auch volle Saisons (2871 von 3059 Fahrer-Saisons
+  darunter). Pace-Streuung (SD der Fahrer mit ≥ halber Saison) und Ø Bester je Jahrzehnt: 1950er 4,6 / 85,5 · 60er
+  6,5 / 87,9 · 70er 9,5 / 94,3 · 80er 10,6 / 95,5 · 90er 11,8 / 96,5 · 2000er 13,0 / 97,6 · 2010er 15,6 / 97,9 · 2020er
+  15,8 / 98,0 — wächst mit der Saisonlänge (8,9 → 21,8 Rennen), ist also zum großen Teil Messartefakt. ⚠ Die frühe
+  Balance (Punktefahrer, Auto-Gewicht, Chaos-Rennen) ist auf diese gestauchte Skala abgestimmt.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt
