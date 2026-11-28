@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.53</title>
+    <title>F1 RPG v0.9.21.54</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.53 (aktuell) - 28.11.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.54 (aktuell) - 28.11.2026</div>
+                            <div>&#8226; FIX: Generierte Neulinge wuerfelten Potenzial 75-94 (nie ein Star, Feld driftete auf 84)</div>
+                            <div>&#8226;  jetzt Karriereverlauf echter Debuetanten</div>
+                            <div>&#8226; FIX: Junioren mit fester Star-Rolle (Tramnitz/Duerksen 98) - jetzt je Spielstand nach Junior-Staerke gezogen</div>
+                            <div>&#8226; FIX: Antonelli, Bearman und Co. ohne Aufbau nach dem Datenende - Potenzial aus Pace und Junior-Elo</div>
+                            <div class="font-bold text-slate-400">v0.9.21.53 - 28.11.2026</div>
                             <div>&#8226; FIX: Pace-Skala misst jede Saison an Median und Streuung ihrer Stammfahrer statt an der rohen Elo-Streuung, die mit der Rennzahl wuchs</div>
                             <div>&#8226;  keine Epoche mehr mit zu vielen 97-98ern (2010er 20 Prozent -> 5 Prozent), fruehe Epochen gleich breit</div>
                             <div class="font-bold text-slate-400">v0.9.21.52 - 28.11.2026</div>
@@ -4504,7 +4509,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.53';
+        const VERSION = '0.9.21.54';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11062,6 +11067,57 @@
             return n.length === 3 ? n : convertEmojiToIOC(n);
         }
 
+        // ── Echte Karrieren als Vorlage für erfundene (28.11.2026) ─────────────────────────────
+        // Vorher: generierte Neulinge Potenzial gleichverteilt 75–94 → nie ein Fahrer ≥ 95, Median im Dauerlauf
+        // 71 → 84 (2040); Junioren „oben“ bekamen per RANG fest Rookie-Potenziale (Tramnitz 98 in jedem Spielstand).
+        // Jetzt eine Regel für alle: Pace-Verlauf und Karriere-Spitze werden von einem echten Fahrer gezogen
+        // (PACE_RATINGS, Saison-Skala v0.9.21.53 → für jede Ära gleich). Echte Spitzen: Median 75, P90 97, 10,7 % ≥ 95.
+        // Mit Vorhersage (Junior-Elo, Pace im Karrierejahr) verschiebt sich die Ziehung, Zufall bleibt (rho < 1).
+        let _echteKarrierenCache = null;
+        function echteKarrieren() {
+            if (_echteKarrierenCache) return _echteKarrierenCache;
+            const liste = [], ende = _echteDatenBis();
+            if (typeof PACE_RATINGS !== 'undefined') for (const [h, j] of Object.entries(PACE_RATINGS)) {
+                const ys = Object.keys(j).map(Number).sort((a, b) => a - b);
+                if (!ys.length || ys[0] > ende - 5) continue;   // Karriere weitgehend abgeschlossen
+                // Debüt als Stammfahrer (DRIVER_STARTS: 0 = volle Saison, n = Rennen, fehlt = nicht gemeldet/Indy)
+                const ds = typeof DRIVER_STARTS !== 'undefined' ? DRIVER_STARTS[ys[0]]?.[h] : 0;
+                const n = ds === 0 ? 99 : typeof ds === 'number' ? ds : Array.isArray(ds) ? ds.length : ds ? 1 : 0;
+                if (n < 5) continue;
+                const paces = ys.map(y => j[y][0]).filter(p => p > 0);
+                if (paces.length) liste.push({ paces, spitze: Math.max(...paces) });
+            }
+            return (_echteKarrierenCache = liste);
+        }
+        function _normZufall() {
+            let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
+            return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+        }
+        function _phi(x) {   // Verteilungsfunktion der Normalverteilung (Abramowitz/Stegun 26.2.17)
+            const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
+            const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+            return x > 0 ? 1 - p : p;
+        }
+        // Zieht eine echte Karriere, die mindestens bis Karrierejahr kj reichte. zPred = Vorhersage in
+        // Standardabweichungen, rho = ihre Güte (0 = reiner Zufall). Rückgabe { paces, spitze } oder null.
+        function zieheEchteKarriere(kj = 1, zPred = 0, rho = 0) {
+            const ref = echteKarrieren().filter(k => k.paces.length >= kj).sort((a, b) => a.spitze - b.spitze);
+            if (!ref.length) return null;
+            const r = Math.max(0, Math.min(0.95, rho || 0));
+            const q = _phi(r * (zPred || 0) + Math.sqrt(1 - r * r) * _normZufall());
+            return ref[Math.min(ref.length - 1, Math.floor(q * ref.length))];
+        }
+        // Vorhersage aus der Pace im Karrierejahr kj: { z, rho } gegen echte Karrieren derselben Länge
+        function paceVorhersage(kj, pace) {
+            const ref = echteKarrieren().filter(k => k.paces.length >= kj);
+            if (ref.length < 10) return { z: 0, rho: 0 };
+            const xs = ref.map(k => k.paces[kj - 1]), ys = ref.map(k => k.spitze), n = xs.length;
+            const mx = xs.reduce((s, x) => s + x, 0) / n, my = ys.reduce((s, y) => s + y, 0) / n;
+            let sxy = 0, sxx = 0, syy = 0;
+            for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; syy += (ys[i] - my) ** 2; }
+            return { z: (pace - mx) / Math.sqrt(sxx / n || 1), rho: sxy / Math.sqrt(sxx * syy || 1) };
+        }
+
         function generateDriver(teamId, year, isRookie = true, nationSource = 'decade') {
             // Prüfe ob dies ein Indy-500-only Team ist
             const team = GAME_STATE.teams?.find(t => t.id === teamId);
@@ -11110,9 +11166,11 @@
             }
 
             if (isRookie) {
-                // ROOKIE: Jung, niedriger aktueller Skill, aber hohes Potenzial
-                const potentialPace = 75 + Math.floor(Math.random() * 20); // Potenzial: 75-94
-                const currentPace = potentialPace - (12 + Math.floor(Math.random() * 6)); // Gap: 12-17
+                // ROOKIE: Debüt-Pace und Karriere-Spitze eines echten Debütanten (vorher Potenzial 75–94 gleichverteilt,
+                // Pace 12–17 darunter — nie ein Star, alle um 85). Rückfall ohne PACE_RATINGS: der alte Würfel.
+                const _vorlage = zieheEchteKarriere(1);
+                const potentialPace = _vorlage ? Math.max(_vorlage.paces[0], _vorlage.spitze) : 75 + Math.floor(Math.random() * 20);
+                const currentPace = _vorlage ? _vorlage.paces[0] : potentialPace - (12 + Math.floor(Math.random() * 6));
 
                 return {
                     id: 'gen-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
@@ -11147,9 +11205,13 @@
                 // ERFAHRENER FAHRER: Älter, näher am Potenzial (simuliert 2-4 Jahre Entwicklung)
                 // v0.6.4: Pace reduziert um "Instant-Weltmeister" zu verhindern
                 // Potenzial: 72-86 (statt 78-92) - solide, aber nicht dominant
-                const potentialPace = 72 + Math.floor(Math.random() * 15);
+                // Seit 28.11.2026: Pace im Karrierejahr 3–5 und Karriere-Spitze eines echten Fahrers, der so lange fuhr
+                // (vorher Potenzial 72–86 gleichverteilt). Rückfall ohne PACE_RATINGS: der alte Würfel.
+                const _kjErf = 3 + Math.floor(Math.random() * 3);
+                const _vorlage = zieheEchteKarriere(_kjErf);
+                const potentialPace = _vorlage ? Math.max(_vorlage.paces[_kjErf - 1], _vorlage.spitze) : 72 + Math.floor(Math.random() * 15);
                 const gap = 1 + Math.floor(Math.random() * 4); // Gap: 1-4 (fast ausgereizt)
-                const currentPace = potentialPace - gap;
+                const currentPace = _vorlage ? _vorlage.paces[_kjErf - 1] : potentialPace - gap;
 
                 return {
                     id: 'exp-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
@@ -11172,7 +11234,7 @@
                     starts: 75 + Math.floor(Math.random() * 15),
                     birthYear: genBirthYear,
                     birthDate: _synthBirthDate(`${firstName} ${lastName}`, genBirthYear),   // v0.9.15.79
-                    debutYear: year - (2 + Math.floor(Math.random() * 3)), // 2-4 Jahre "Erfahrung"
+                    debutYear: year - (_kjErf - 1), // 2-4 Jahre "Erfahrung", passend zur gezogenen Vorlage
                     contractEnd: year + 1 + Math.floor(Math.random() * 3),
                     isIndyOnly: isIndyTeam  // Markierung für Indy-Fahrer
                 };
@@ -13461,8 +13523,20 @@
             const _elo = (typeof FEEDER_ELO !== 'undefined') ? FEEDER_ELO[name] : null;
             // Skala seit 10.10.2026 an den echten Rookies (tools/junior-elo.js); Rueckfall ohne Daten = Band unter
             // der Rookie-Skala wie die Feeder, die real nicht aufstiegen (vorher 74–92 — darueber lagen alle Feeder).
-            const currentPace = _elo ? _elo[1] : 50 + Math.floor(Math.random() * 8);            // 50–57
-            const potentialPace = _elo ? _elo[0] : currentPace + 4 + Math.floor(Math.random() * 5);
+            // Gruppe „oben“ (_elo[5] === 1, offene Leiter, oberes Viertel): Karriere je Spielstand gezogen, verschoben
+            // um die Junior-Stärke z (_elo[4]) mit FEEDER_RHO (28.11.2026). Vorher fest per Rang: Tramnitz/Dürksen 98.
+            // Erst würfeln, OB er F1-Kaliber ist (_elo[6], real 34 % des oberen Viertels): sonst doppelte Auslese — jeder
+            // zöge aus den schon ausgelesenen echten Debütanten, und die Teams wählten noch einmal (Cockpit-Feeder
+            // 2029 Potenzial-Median 98). Kein F1-Kaliber → Band wie die Junioren, die real nicht aufstiegen.
+            const _oben = _elo && _elo[5] === 1 && typeof FEEDER_RHO !== 'undefined';
+            const _kaliber = _oben && Math.random() < (_elo[6] ?? 0.34);
+            const _vorlage = _kaliber ? zieheEchteKarriere(1, _elo[4], FEEDER_RHO) : null;
+            const _band = _oben && !_kaliber;
+            const currentPace = _vorlage ? _vorlage.paces[0] : _band ? 50 + Math.floor(Math.random() * 8)
+                : _elo ? _elo[1] : 50 + Math.floor(Math.random() * 8);   // 50–57
+            const potentialPace = _vorlage ? Math.max(_vorlage.paces[0], _vorlage.spitze)
+                : _band ? Math.max(currentPace, 54 + Math.floor(Math.random() * 9))
+                : _elo ? _elo[0] : currentPace + 4 + Math.floor(Math.random() * 5);
             // KONSTANZ_MODELL: Konstanz kaum an die Pace gebunden (Junioren haben niedrige Pace → alte Formel zog den
             // Feld-Median nach dem Datenende von 81 auf 68, Dauerlauf 23.11.2026)
             const con = KONSTANZ_MODELL.aktiv ? generierteKonstanz(currentPace)
@@ -13485,6 +13559,9 @@
                 poolGroup: 'F',
                 feederFictionalSkills: true,
                 feederElo: !!_elo,
+                // kein F1-Kaliber (Band 50–57): zählt nicht zur Nachwuchs-Mindestzahl im Pool, sonst füllen sie die
+                // Quote und es wird kein Nachwuchs generiert (Dauerlauf 28.11.2026: Feld-Median 2034 auf 57)
+                feederBand: _band || (!!_elo && _elo[5] === 0),
                 reifeVerschiebung: _elo ? _elo[2] : 0,   // starke Junioren frueher reif (assignJuniorMaturity)
                 feederInfo: { series, lastSeason }
             };
@@ -13835,7 +13912,7 @@
             const MIN_YOUNG_TALENTS = 15;
             const _youngMax = (getEraValue(ERA_ROOKIE_AGE, year) || 22) + 5;
             const _youngTalentCount = () => GAME_STATE.reservePool.filter(d =>
-                isPoolTalent(d) && d.birthYear && (year - d.birthYear) <= _youngMax).length;
+                isPoolTalent(d) && !d.feederBand && d.birthYear && (year - d.birthYear) <= _youngMax).length;
             let _genCount = 0, _genGuard = 0;
             if (_tmplYears === 0) {
                 while (_youngTalentCount() < MIN_YOUNG_TALENTS && _genGuard++ < 40) {
@@ -28248,6 +28325,22 @@
                                 const _offenNachDatenende = newYear > _echteDatenBis()
                                     && Math.max(_f1LastYearForDecay ?? 0, _lastPaceYear ?? 0) >= _echteDatenBis();
                                 if (_offenNachDatenende) {
+                                    // Junge offene Karriere (≤ 4 Elo-Jahre): Karriere-Spitze EINMAL je Spielstand ziehen —
+                                    // vorhergesagt aus der Pace im letzten Datenjahr und, falls vorhanden, der Junior-Elo
+                                    // (FEEDER_Z_SLUG). Vorher fehlte dem Potenzial die Rückschau: Antonelli 77/77, kein Aufbau.
+                                    const _prJ = Object.keys(PACE_RATINGS[driver.histId] || {}).map(Number).sort((a, b) => a - b);
+                                    if (driver._spitzeGezogen == null && _prJ.length && _prJ.length <= 4) {
+                                        const _kjD = _prJ.length, _paceD = PACE_RATINGS[driver.histId][_prJ[_kjD - 1]][0];
+                                        const _vp = paceVorhersage(_kjD, _paceD);
+                                        const _zj = typeof FEEDER_Z_SLUG !== 'undefined' ? FEEDER_Z_SLUG[driver.histId] : undefined;
+                                        const _rj = _zj != null && typeof FEEDER_RHO !== 'undefined' ? FEEDER_RHO : 0;
+                                        // zwei Vorhersagen, als unabhängig kombiniert
+                                        const _rho = Math.sqrt(_vp.rho * _vp.rho + _rj * _rj);
+                                        const _z = _rho > 0 ? (_vp.rho * _vp.z + _rj * (_zj || 0)) / _rho : 0;
+                                        const _k = zieheEchteKarriere(_kjD, _z, _rho);
+                                        driver._spitzeGezogen = _k ? _k.spitze : 0;
+                                        if (_k && _k.spitze > (driver.potentialPace || 0)) driver.potentialPace = _k.spitze;
+                                    }
                                     driver.pace = Math.max(40, (driver.currentPace || driver.pace)
                                         - Math.max(0, _gapYears - 1) * _flatDecay - Math.min(1, _gapYears) * _ageRate);
                                     if (driver.potentialPace && _ageRate > 0)
