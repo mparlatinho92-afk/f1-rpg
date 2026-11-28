@@ -238,7 +238,8 @@ Kraftstoff-/ERS-/DRS-Management · Persönlichkeit · Mentale Stärke
     Pace-Daten): Antonelli 77/77, Bearman 76/76, Hadjar 70/74 — Nahtstelle weiter offen; dazu nimmt ein Spielstart 2025
     SEASON_DATA statt PACE_RATINGS (Antonelli 60/65, BEFUNDE 26.11.2026). Nachtrag v0.9.21.54: Potenzial nach dem
     Datenende je Spielstand aus Pace 2025 + Junior-Elo gezogen (Antonelli Median 97, 54 % ≥ 95; Lauf ab 2025: 91–98) —
-    Nahtstelle damit gelöst; offen bleibt der Spielstart 2025
+    Nahtstelle damit gelöst. Nachtrag v0.9.21.55: Spielstart übernimmt PACE_RATINGS des Startjahrs (Start 2025
+    Antonelli 77/77, Potenzial je Lauf 77–98) — erledigt
   - **Jackie Stewart zu konstant — bestätigt (Monte Carlo, BEFUNDE 18.11.2026, `tests/fahrer-streuung.js`):** Zielplatz-SD
     1,7 statt real 2,6, Podium 56 statt 43 %, Siege 35 statt 27 %, Titel in 41 % der Saisons (real 3 von 9). Kein
     Stewart-Einzelfall: Clark 1,6 statt 2,5, Prost 1,6 statt 2,1, Lauda 2,1 statt 2,6 — den Spitzenfahrern fehlen die

@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.54</title>
+    <title>F1 RPG v0.9.21.55</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.54 (aktuell) - 28.11.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.55 (aktuell) - 28.11.2026</div>
+                            <div>&#8226; FIX: Spielstart im letzten Datenjahr trug die SEASON_DATA-Schaetzung in die Zukunft (Antonelli 60 statt 77)</div>
+                            <div>&#8226;  jetzt Pace-Daten des Startjahrs</div>
+                            <div>&#8226; FIX: Generierter Pool-Nachwuchs war doppelt ausgelesen, Zukunftsfeld 2031-2037 zu stark</div>
+                            <div>&#8226;  jetzt F1-Kaliber gewuerfelt wie bei den Junioren</div>
+                            <div class="font-bold text-slate-400">v0.9.21.54 - 28.11.2026</div>
                             <div>&#8226; FIX: Generierte Neulinge wuerfelten Potenzial 75-94 (nie ein Star, Feld driftete auf 84)</div>
                             <div>&#8226;  jetzt Karriereverlauf echter Debuetanten</div>
                             <div>&#8226; FIX: Junioren mit fester Star-Rolle (Tramnitz/Duerksen 98) - jetzt je Spielstand nach Junior-Staerke gezogen</div>
@@ -4509,7 +4514,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.54';
+        const VERSION = '0.9.21.55';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -13559,9 +13564,9 @@
                 poolGroup: 'F',
                 feederFictionalSkills: true,
                 feederElo: !!_elo,
-                // kein F1-Kaliber (Band 50–57): zählt nicht zur Nachwuchs-Mindestzahl im Pool, sonst füllen sie die
+                // kein F1-Kaliber (Band 50–57): zählt nicht zur Kaliber-Mindestzahl im Pool, sonst füllen sie die
                 // Quote und es wird kein Nachwuchs generiert (Dauerlauf 28.11.2026: Feld-Median 2034 auf 57)
-                feederBand: _band || (!!_elo && _elo[5] === 0),
+                ohneKaliber: _band || (!!_elo && _elo[5] === 0),
                 reifeVerschiebung: _elo ? _elo[2] : 0,   // starke Junioren frueher reif (assignJuniorMaturity)
                 feederInfo: { series, lastSeason }
             };
@@ -13909,13 +13914,18 @@
             // Ziel: eine frische JUNGE Talente-Warteliste (Item 5.2). Statt „Gesamt ≥ N"
             // (ließ die versiegende Feeder-Kohorte im Pool vergreisen) halten wir ≥ N JUNGE
             // Talente (Alter ≤ ERA_ROOKIE_AGE + 5) → es rücken Rookies nach statt Greise.
-            const MIN_YOUNG_TALENTS = 15;
+            // Seit 28.11.2026 zählt nur F1-KALIBER: generierter Nachwuchs würfelt es wie die Junioren (NACHWUCHS_KALIBER,
+            // real 34 % des oberen Junior-Viertels), sonst Band 50–57. Grund: die Vorlagen (echte Debütanten) sind schon
+            // ausgelesen — hielt der Pool 15 Kaliber-Kandidaten, wählten die Teams noch einmal (Dauerlauf 2031–2037
+            // Median 78–80, 22–26 % ≥ 90 statt real 14–20 %). Mindestzahl Kaliber = 15 × 0,34 ≈ 5, Band füllt auf.
+            const MIN_YOUNG_TALENTS = 15, NACHWUCHS_KALIBER = 0.34;
+            const MIN_KALIBER = Math.round(MIN_YOUNG_TALENTS * NACHWUCHS_KALIBER);
             const _youngMax = (getEraValue(ERA_ROOKIE_AGE, year) || 22) + 5;
             const _youngTalentCount = () => GAME_STATE.reservePool.filter(d =>
-                isPoolTalent(d) && !d.feederBand && d.birthYear && (year - d.birthYear) <= _youngMax).length;
+                isPoolTalent(d) && !d.ohneKaliber && d.birthYear && (year - d.birthYear) <= _youngMax).length;
             let _genCount = 0, _genGuard = 0;
             if (_tmplYears === 0) {
-                while (_youngTalentCount() < MIN_YOUNG_TALENTS && _genGuard++ < 40) {
+                while (_youngTalentCount() < MIN_KALIBER && _genGuard++ < 40) {
                     // Überwiegend junge Rookies; nationSource='motorsport' = F1-naher Trichter
                     // (sharesF1Blend) statt versiegender DECADE_NATION_POOLS → Nationen-Vielfalt.
                     const gd = generateDriver(null, year, Math.random() < 0.85, 'motorsport');
@@ -13927,6 +13937,11 @@
                     gd.generated = true;  // fiktiver Nachwuchs (kein hist. Vorbild)
                     gd.histId = null;
                     gd.contractEnd = null;
+                    if (Math.random() >= NACHWUCHS_KALIBER) {   // kein F1-Kaliber → Band wie die Junioren ohne Aufstieg
+                        gd.pace = gd.currentPace = 50 + Math.floor(Math.random() * 8);
+                        gd.potentialPace = Math.max(gd.pace, 54 + Math.floor(Math.random() * 9));
+                        gd.ohneKaliber = true;
+                    }
                     assignJuniorMaturity(gd, year);
                     GAME_STATE.reservePool.push(gd);
                     _genCount++;
@@ -15831,7 +15846,16 @@
                 
                 // Sync pace mit currentPace (für Renn-Simulation)
                 d.pace = d.currentPace;
-                
+
+                // Echter Elo-Eintrag fürs Startjahr schlägt die SEASON_DATA-Schätzung (28.11.2026) — wie in
+                // startNewSeason und simulateRace. Vorher trug ein Spielstart im letzten Datenjahr die Schätzung in
+                // die Zukunft: Start 2025 Antonelli 60/65 statt 75/81 → 77/77, in manchen Läufen sofort aussortiert.
+                const _prStart = (typeof PACE_RATINGS !== 'undefined' && d.histId) ? PACE_RATINGS[d.histId]?.[String(year)] : null;
+                if (_prStart && _prStart[0] > 0) {
+                    d.pace = d.currentPace = _prStart[0];
+                    d.potentialPace = Math.max(_prStart[0], _prStart[1] || 0);
+                }
+
                 // Status-Text für Logging
                 const status = gap === 0 ? 'ausgereizt' : gap <= 3 ? 'fast fertig' : 'entwickelt';   // Rohdiamant: s. istRohdiamant
                 logInfo('PACE', `${d.name} (${age}J, ${yearsActive}J aktiv): C:${d.currentPace} P:${d.potentialPace} [${status}]`);
