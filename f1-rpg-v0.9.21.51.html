@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.50</title>
+    <title>F1 RPG v0.9.21.51</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.50 (aktuell) - 26.11.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.51 (aktuell) - 28.11.2026</div>
+                            <div>&#8226; FIX: Fahrer verloren Pace und Konstanz fuer verpasste Rennen der Saison (bis -2,5), auch in den 50ern wegen des Indy 500</div>
+                            <div>&#8226;  Rost bleibt nur fuer Jahre ohne Einsatz</div>
+                            <div class="font-bold text-slate-400">v0.9.21.50 - 26.11.2026</div>
                             <div>&#8226; FIX: Reale Fahrer verloren nach dem Datenende jedes Jahr 4 Pace als Rost, obwohl sie weiterfuhren</div>
                             <div>&#8226;  jetzt Karriere- und Altersabbau wie bei generierten Fahrern</div>
                             <div class="font-bold text-slate-400">v0.9.21.49 - 25.11.2026</div>
@@ -23177,7 +23180,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.50';
+        const VERSION = '0.9.21.51';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -46865,18 +46868,6 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Historische Fahrer: echten Elo-Verlauf aus PACE_RATINGS verwenden
             // Generierte Fahrer: parametrische Kurve (Aufbau → Plateau → Abbau)
 
-            // Hilfsfunktion: Teilnahme-Rate eines Fahrers in einem Jahr (F1DB)
-            // Gibt null zurück wenn keine Daten, sonst 0.0–1.0
-            function getParticipationRate(histId, year) {
-                const yd = typeof F1DB_RESULTS !== 'undefined' ? F1DB_RESULTS[String(year)] : null;
-                if (!yd || yd.length === 0) return null;
-                let starts = 0;
-                for (const race of yd) {
-                    const res = race[2] || [];
-                    if (res.some(r => r[3] === histId)) starts++;
-                }
-                return starts / yd.length;
-            }
 
             GAME_STATE.drivers.forEach(driver => {
                 const newYearStr = String(newYear);
@@ -46893,18 +46884,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         // carSpeed bleibt am Team – simulateRace löst über _effCarSpeed auf
                         // Saisonstart ca. März = Jahr + 2/12
                         driver._lastPaceDate = newYear + (2 / 12);
-                        // Teilnahme-gewichteter Decay: wer nur sporadisch startete
-                        // bekommt anteiligen Inaktivitäts-Decay für die nicht gefahrenen Monate
-                        // (Elo-Wert bleibt korrekt für gefahrene Rennen, Pause wird aber bestraft)
-                        const _partRate = getParticipationRate(driver.histId, newYear);
-                        if (_partRate !== null && _partRate < 0.85) {
-                            const _inactFrac = 1 - _partRate;
-                            const _partDecay = _inactFrac * 2.5;
-                            driver.pace = Math.max(40, driver.pace - _partDecay);
-                            driver.currentPace = driver.pace;
-                            if (driver.consistency > 0)
-                                driver.consistency = Math.max(40, driver.consistency - _inactFrac * 1.5);
-                        }
+                        // Kein Abzug für verpasste Rennen derselben Saison (Nutzer 28.11.2026): wer nicht
+                        // da ist, macht nichts falsch. Vorher −2,5 Pace / −1,5 Konstanz × Anteil verpasster
+                        // Rennen unter 85 % Teilnahme (Senna 1994, 3 von 16: −2). Rost gibt es nur über
+                        // Jahre ohne Elo-Eintrag (Zweig unten, Abstand zum letzten Pace-Datum).
                     } else {
                         // Kein Elo-Eintrag für dieses Jahr → Inaktivitäts-Decay (monATSgenau)
                         // 2.5 Pace-Punkte pro Jahr Inaktivität (anteilig nach MonATSabstand)

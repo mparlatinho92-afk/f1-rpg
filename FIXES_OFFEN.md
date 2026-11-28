@@ -21,6 +21,7 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar (nur im Spiel p
 Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
 
 - ✚ Anregungen aus diesem Fremd-Projekt: https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
+- ✚ klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
 
 ---
 
@@ -196,6 +197,13 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Verluste ≥ 3 Plätze. Die jolpica-Antwort enthält die Zeiten (`Timings[].time`), `tests/scrape-jolpica-runden.js`
   speichert nur die Reihenfolge → Skript erweitern (eigene Dateien), Neuladen ≈ 14 h im eigenen Terminal, Ruhezustand
   aus. Danach: Fahrfehler-Häufigkeit nach Konstanz und Karrierejahr (BEFUNDE 25.11.2026)
+- **Pace-Daten: Dämpfung bei wenigen Rennen zieht zum Feld-Schnitt** (Nutzer 28.11.2026, aufgedeckt an Senna 1994):
+  `tests/normalize-elo.js` rechnet `pace = Elo-Pace × Rennen/20 + Feld-Schnitt × (1 − Rennen/20)`. Senna 1994
+  (3 Rennen, 3 Poles) 78 statt Vorjahr 92, Clark 1968 (1 Rennen, Pole + Sieg) 76 statt 90. Die Grenze 20 trifft auch
+  volle Saisons (2871 von 3059 Fahrer-Saisons darunter): Pace-Streuung 1950er SD 4,6 / Bester 85,5, 2020er 15,8 / 98.
+  Vorschlag: Dämpfung zum eigenen Vorjahr (Feld-Schnitt nur für Neulinge), Grenze nach Saisonlänge. Baut
+  PACE_RATINGS (`data/f1db.js`) neu und verschiebt die Balance der frühen Epochen (Punktefahrer, Auto-Gewicht,
+  Chaos-Rennen) → erst neu bauen, messen, dann entscheiden (BEFUNDE 28.11.2026)
 
 ### Fahrermarkt & Daten
 - **Red Bull Racing und Schwesterteams:** Verhältnis prüfen und festlegen, Transfer-Wahrscheinlichkeiten in beide
