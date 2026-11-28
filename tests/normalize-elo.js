@@ -18,9 +18,11 @@
 const fs   = require('fs');
 const path = require('path');
 
-const HTML_FILE       = path.join(__dirname, '..', 'index.html');
 const ELO_FILE        = path.join(__dirname, 'elo_ratings.json');
-const OUT_FILE        = path.join(__dirname, 'pace_ratings.json');
+const DATA_FILE       = path.join(__dirname, '..', 'data', 'f1db.js');
+// --out <ordner>: Ausgabe woanders hin (Vergleichslauf, ohne tests/ zu überschreiben)
+const OUT_DIR         = process.argv.includes('--out') ? path.resolve(process.argv[process.argv.indexOf('--out') + 1]) : __dirname;
+const OUT_FILE        = path.join(OUT_DIR, 'pace_ratings.json');
 const F1DB_DRV_FILE   = path.join(__dirname, '..', 'f1db-json-splitted', 'f1db-drivers.json');
 const CARSPEED_FILE   = path.join(__dirname, 'carspeed_by_team.json');
 
@@ -45,8 +47,9 @@ const VELOCITY_DOWN    = -0.05;  // max −5%  pace bei Absteiger
 // ── Hilfsfunktionen ──────────────────────────────────────────────────────────
 
 function loadF1DBResults() {
-    console.log('  Lade F1DB_RESULTS aus index.html …');
-    const html = fs.readFileSync(HTML_FILE, 'utf8');
+    // F1DB_RESULTS liegt seit v0.9.11.87 in data/f1db.js (vorher index.html)
+    console.log('  Lade F1DB_RESULTS aus data/f1db.js …');
+    const html = fs.readFileSync(DATA_FILE, 'utf8');
     const line = html.split('\n').find(l => l.includes('const F1DB_RESULTS'));
     if (!line) throw new Error('F1DB_RESULTS nicht in index.html gefunden');
     const json = line.replace(/^\s*const F1DB_RESULTS\s*=\s*/, '').replace(/;\s*$/, '');
@@ -215,21 +218,39 @@ const AVG_PACE = normalizeRelElo(0);
 // rawPace[year][slug] = pace nach Reliability (vor Velocity)
 const rawPace = {};
 
-for (const [year, drivers] of Object.entries(relData)) {
+// Dämpfung NEU (28.11.2026, --alt = vorher): vorher zog jede Saison mit < 20 Rennen zum FELD-Schnitt —
+// Senna 1994 (3 Rennen, 3 Poles) 78 statt 92, Clark 1968 (1 Rennen, Sieg) 76 statt 90, und weil die
+// Grenze 20 auch volle Saisons traf (8–10 Rennen bis in die 60er), war das Feld der 50er ein Drittel so
+// breit wie heute (SD 4,6 statt 15,8). Jetzt:
+//   • Prior = eigener Wert der letzten Saison mit Elo (Feld-Schnitt nur ohne Vorgeschichte, also Neulinge)
+//   • voll bewertet weiter ab 20 Rennen. --halbe: schon ab der halben Saison (min(20, ½ × meiste Starts
+//     eines Fahrers im Jahr)) — gemessen und verworfen: 1960er 25 % der Stammfahrer auf 97–98, 1965 fünf
+//     Fahrer gleichauf auf 98, die Spitze ist nicht mehr unterscheidbar (BEFUNDE 28.11.2026)
+const ALT = process.argv.includes('--alt');
+const maxStartsByYear = {};
+for (const [y, m] of Object.entries(raceCountByYear)) maxStartsByYear[y] = Math.max(0, ...Object.values(m));
+function reliabilityVon(year, races) {
+    if (ALT || !process.argv.includes('--halbe')) return Math.min(1.0, races / RELIABILITY_FULL);
+    const voll = Math.min(RELIABILITY_FULL, Math.max(1, 0.5 * (maxStartsByYear[year] || RELIABILITY_FULL)));
+    return Math.min(1.0, races / voll);
+}
+const letzterWert = {};   // slug → rawPace der letzten Saison (chronologisch)
+for (const year of Object.keys(relData).sort((x, y) => x - y)) {
+    const drivers = relData[year];
     rawPace[year] = {};
     for (const [slug, d] of Object.entries(drivers)) {
         if (d.relElo === undefined) continue;
         const eloPace    = normalizeRelElo(d.relElo);
         const races      = (raceCountByYear[year] || {})[slug] || 0;
-        const reliability = Math.min(1.0, races / RELIABILITY_FULL);
-
-        // Rookie (reliability < 1): zur Mitte hin gedämpft
-        // Vollständig bewertet (reliability = 1): reines elo_pace
+        const reliability = reliabilityVon(year, races);
+        const prior      = ALT ? AVG_PACE : (letzterWert[slug] ?? AVG_PACE);
         rawPace[year][slug] = {
-            pace:       eloPace * reliability + AVG_PACE * (1 - reliability),
+            pace:       eloPace * reliability + prior * (1 - reliability),
             raceCount:  races,
         };
     }
+    // erst nach dem Jahr übernehmen: Prior ist immer die VORsaison
+    for (const [slug, d] of Object.entries(rawPace[year])) if (d.raceCount > 0) letzterWert[slug] = d.pace;
 }
 
 // Velocity-Bonus: 2-Jahres-Delta im driver_elo
@@ -251,7 +272,7 @@ for (const [year, drivers] of Object.entries(rawPace)) {
             trendBonus = clamp(velocity / MAX_VELOCITY, VELOCITY_DOWN, VELOCITY_UP);
         }
 
-        const reliability = Math.min(1.0, d.raceCount / RELIABILITY_FULL);
+        const reliability = reliabilityVon(year, d.raceCount);
         const withVelocity = d.pace + trendBonus * PACE_RANGE * reliability;
 
         finalPace[year][slug] = {
@@ -445,7 +466,7 @@ for (const [slug, years] of Object.entries(eloRatings)) {
         // → gut kalibrierte Fahrer (20+ Rennen) bleiben reines Elo; Rookies/wenige Rennen nähern sich Alterskurve an
         const ageF      = ageFactor(birthYears[slug], +year);
         const ageCap    = Math.max(PACE_MIN, potFinal * ageF);
-        const ageWeight = Math.max(0, 1 - d.raceCount / RELIABILITY_FULL); // 0 = pure Elo, 1 = pure Alterskurve
+        const ageWeight = 1 - reliabilityVon(year, d.raceCount); // 0 = pure Elo, 1 = pure Alterskurve
         const curPace   = round1(d.pace - ageWeight * Math.max(0, d.pace - ageCap));
         driverOut[year] = {
             pace:           d.pace,
@@ -569,7 +590,7 @@ for (const [slug, years] of Object.entries(output)) {
     }
 }
 
-const COMPACT_FILE = path.join(__dirname, 'pace_ratings_compact.js');
+const COMPACT_FILE = path.join(OUT_DIR, 'pace_ratings_compact.js');
 const compactJs = 'const PACE_RATINGS=' + JSON.stringify(compact) + ';';
 fs.writeFileSync(COMPACT_FILE, compactJs, 'utf8');
 const kb = (compactJs.length / 1024).toFixed(1);

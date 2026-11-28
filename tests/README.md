@@ -104,6 +104,13 @@ node tests/pace-alter-real.js                          Pace-Δ desselben Fahrers
 SIMCORE_FROM_INDEX=1 node tests/pace-dauerlauf.js 2025 11 2   Pace realer Fahrer nach dem Datenende (~4 Min.)
 ```
 
+**Pace-Daten neu bauen** (`tests/normalize-elo.js`, elo_ratings.json → PACE_RATINGS): `node tests/normalize-elo.js
+[--out <ordner>] [--alt | --halbe]` schreibt `pace_ratings.json` + `pace_ratings_compact.js` (ohne `--out` nach `tests/`).
+`--alt` = Stand bis v0.9.21.51 (Dämpfung zum Feld-Schnitt), `--halbe` = verworfene Variante C. Übernahme ins Spiel:
+Spalten [0]/[1] in PACE_RATINGS von `data/f1db.js` ersetzen, [2]/[3] behalten. Gegenprobe ohne `data/f1db.js` anzufassen:
+`SIMCORE_PACE=<pace_ratings_compact.js>` vor jedem sim-core-Werkzeug (z. B. `vakuum-batch --alle 5`, ≈ 5 Min.).
+⚠ simulateRace liest PACE_RATINGS des laufenden Jahres direkt — Einzel-Saison-Tests messen die Daten also mit.
+
 ⚠ `pace-kurve-real.js` misst den Abbau gegen den eigenen Peak — das Maximum einer verrauschten Reihe, also mit
 Regression zur Mitte (zu steil). `pace-alter-real.js` misst Jahr zu Jahr, sieht aber nur, wer im Folgejahr noch
 fährt (zu flach). Die Wahrheit liegt dazwischen (Befund 26.11.2026 in `BEFUNDE.md`).

@@ -270,13 +270,33 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   Teilnahme). Betroffen 1963 von 3287 Fahrer-Saisons, Ø −1,9 Pace; je Jahrzehnt 1950er 950 · 60er 404 · 70er 290 ·
   80er 109 · 90er 101 · 2000er 60 · 2010er 32 · 2020er 17. ⚠ In den 50ern zählt das Indy 500 als Rennen → fast jeder
   Europäer lag unter 85 %. Senna 1994 jetzt 78 (Elo) statt 76. Rost bleibt für Jahre ohne Elo-Eintrag.
-- **Pace-Daten gedämpft zum Feld-Schnitt statt zum eigenen Niveau (28.11.2026, offen, Fix-Liste):** `tests/normalize-elo.js`
+- **Pace-Daten gedämpft zum Feld-Schnitt statt zum eigenen Niveau (28.11.2026, eingebaut v0.9.21.52 als Variante B, siehe unten):** `tests/normalize-elo.js`
   `pace = Elo-Pace × min(1, Rennen/20) + Feld-Schnitt × Rest`. Senna 1994 (3 Rennen, 3 Poles) 78 statt Vorjahr 92,
   Clark 1968 (1 Rennen, Pole + Sieg) 76 statt 90. Die Grenze 20 dämpft auch volle Saisons (2871 von 3059 Fahrer-Saisons
   darunter). Pace-Streuung (SD der Fahrer mit ≥ halber Saison) und Ø Bester je Jahrzehnt: 1950er 4,6 / 85,5 · 60er
   6,5 / 87,9 · 70er 9,5 / 94,3 · 80er 10,6 / 95,5 · 90er 11,8 / 96,5 · 2000er 13,0 / 97,6 · 2010er 15,6 / 97,9 · 2020er
   15,8 / 98,0 — wächst mit der Saisonlänge (8,9 → 21,8 Rennen), ist also zum großen Teil Messartefakt. ⚠ Die frühe
   Balance (Punktefahrer, Auto-Gewicht, Chaos-Rennen) ist auf diese gestauchte Skala abgestimmt.
+- **Neubau PACE_RATINGS, drei Varianten (28.11.2026, B eingebaut v0.9.21.52):** `normalize-elo.js` reproduziert den alten
+  Stand (`--alt`: 2 von 3287 Pace- und 5 Auto-Werte weichen ab, F1DB-Updates). A = alt; **B = Prior eigenes Vorjahr** (Feld-
+  Schnitt nur ohne Vorgeschichte), Grenze 20 Rennen; C = B + voll ab halber Saison (`--halbe`). Spiel: `vakuum-batch --alle 5`
+  (15 Saisons × 8, je Variante einmal, `SIMCORE_PACE`):
+
+  | | A | **B** | C |
+  |---|---|---|---|
+  | Senna 1994 / Clark 1968 | 78 / 76 | 96 / 98 | 96 / 98 |
+  | SD 1950er / 2020er | 5,9 / 15,8 | 8,0 / 16,0 | 11,8 / 16,1 |
+  | Stammfahrer ≥ 97, 1950er / 60er | 0 / 0 % | 1,4 / 8,2 % | 17,7 / 24,6 % |
+  | Punktefahrer |Δ| | 1,19 | 1,14 | 1,51 |
+  | Spearman | 0,823 | 0,826 | 0,833 |
+  | starkes Drittel |Δ| Pp | 4,79 | 3,47 | 3,73 |
+  | Ø Rangabweichung | 6,34 | 6,31 | 6,19 |
+
+  Spielwerte nah beieinander (teils Rauschen). C verworfen: Sättigung, 1965 fünf Fahrer gleichauf 98. ⚠ **Messfalle:** die
+  Dämpfung war die einzige Bremse an der Spitze — die Skala (P5/P95 über ALLE Fahrer-Saisons, relElo gegen den Schnitt aller
+  Elo-Einträge des Jahres inkl. Einmal-Starter) setzt Stammfahrer hoch an; schon im alten Stand ab 2000 11–20 % der
+  Stammfahrer auf 97–98. Negativergebnis: weiche Obergrenze (tanh ab 88) ändert nichts (Rohwerte liegen weit darüber).
+  Prüfpunkt Spiel: Senna 1994 im Lauf ab 1993 96/98 statt 76.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt

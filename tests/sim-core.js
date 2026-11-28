@@ -160,6 +160,23 @@ function getContext() {
         script = script.split(alt).join(neu);
         console.log(`[sim-core] Patch: "${alt}" → "${neu}"`);
     }
+    // Pace-Daten-Gegenversuch (28.11.2026): SIMCORE_PACE=<pace_ratings_compact.js> ersetzt PACE_RATINGS,
+    // z. B. aus `node tests/normalize-elo.js --out <ordner>`, ohne data/f1db.js anzufassen.
+    if (process.env.SIMCORE_PACE) {
+        const neuJs = fs.readFileSync(process.env.SIMCORE_PACE, 'utf8');
+        const objekt = neuJs.slice(neuJs.indexOf('{'), neuJs.lastIndexOf('}') + 1);
+        const start = script.indexOf('PACE_RATINGS=');
+        if (start < 0) throw new Error('SIMCORE_PACE: PACE_RATINGS= nicht gefunden');
+        const off = script.indexOf('{', start);
+        let tiefe = 0, ende = -1;
+        for (let i = off; i < script.length; i++) {
+            const c = script[i];
+            if (c === '{') tiefe++;
+            else if (c === '}') { tiefe--; if (tiefe === 0) { ende = i + 1; break; } }
+        }
+        script = script.slice(0, off) + objekt + script.slice(ende);
+        console.log(`[sim-core] PACE_RATINGS aus ${process.env.SIMCORE_PACE}`);
+    }
 
     // `let` → `var` für extern sichtbare Globals
     // Außerdem: Balancing-Parameter durch SIM_CONFIG ersetzen (index.html bleibt unverändert)
