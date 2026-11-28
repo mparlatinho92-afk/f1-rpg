@@ -102,6 +102,7 @@ node tests/karriere-peak-sim.js 1980 160 2010 --laeufe=3   simuliert und misst
 node tests/pace-kurve-real.js                          Zielkurve aus PACE_RATINGS
 node tests/pace-alter-real.js                          Pace-Δ desselben Fahrers zum Folgejahr, nach Alter/Karrierejahr
 SIMCORE_FROM_INDEX=1 node tests/pace-dauerlauf.js 2025 11 2   Pace realer Fahrer nach dem Datenende (~4 Min.)
+SIMCORE_FROM_INDEX=1 node tests/feld-verteilung-dauerlauf.js 2025 16 3   Pace-Verteilung im Feld je Saison (~5 Min.)
 ```
 
 **Pace-Daten neu bauen** (`tests/normalize-elo.js`, elo_ratings.json → PACE_RATINGS): `node tests/normalize-elo.js
@@ -114,6 +115,10 @@ Spalten [0]/[1] in PACE_RATINGS von `data/f1db.js` ersetzen, [2]/[3] behalten. G
 ⚠ `pace-kurve-real.js` misst den Abbau gegen den eigenen Peak — das Maximum einer verrauschten Reihe, also mit
 Regression zur Mitte (zu steil). `pace-alter-real.js` misst Jahr zu Jahr, sieht aber nur, wer im Folgejahr noch
 fährt (zu flach). Die Wahrheit liegt dazwischen (Befund 26.11.2026 in `BEFUNDE.md`).
+
+⚠ **Doppelte Auslese** (`feld-verteilung-dauerlauf.js`, 28.11.2026): Vorlagen aus echten F1-Debütanten sind schon
+ausgelesen. Wer Pool-Kandidaten daraus zieht und die Teams dann die Besten wählen lässt, misst ein zu starkes Feld
+(Feld-Median 87 statt ~76). Vorher würfeln, ob jemand überhaupt F1-Kaliber ist.
 
 **Drei Gruppen, eine Metrik.** `karriere-peak.js` vergleicht immer:
 

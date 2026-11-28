@@ -314,6 +314,26 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   Saisons × 3, Stand B und neu gleich: ab 2035 kein Fahrer ≥ 95 (Potenzial ≥ 95 ab 2034 0 %), Median 71 (2030) → 84 (2040),
   SD 14 → 8–10. Ziel nach derselben Regel wie real: Median ≈ 76, SD ≈ 10, 5–10 % ≥ 95. Verdacht: Junior-Umrechnung
   (Tramnitz/Dürksen-Punkt) und Fahrerentwicklung.
+- **Erfundene Karrieren aus echten (28.11.2026, eingebaut v0.9.21.54):** Ursache der Zukunft oben: `generateDriver` würfelte
+  Neulinge mit Potenzial 75–94 gleichverteilt (Pace 12–17 darunter), Erfahrene 72–86 — nie ≥ 95, Mittel 84,5. Echte
+  Debütanten (375, ≥ 3 Saisons, Debüt ≤ 2020) auf der Saison-Skala: Debüt-Pace Median 71 / P90 76, Karriere-Spitze Median
+  75 / P75 85 / P90 97, 10,7 % ≥ 95. Jetzt eine Regel (`zieheEchteKarriere`): Pace-Verlauf + Spitze eines echten Fahrers
+  (217 Vorlagen: Debüt als Stammfahrer ≥ 5 Rennen, Debüt ≤ 2020), mit Vorhersage z und Güte rho verschoben. Junioren
+  oben: z aus der Junior-Elo, rho 0,39 (Spearman Junior-Elo ↔ echte Spitze 0,37, n 21). Offene Karrieren am Datenende
+  (≤ 4 Elo-Jahre): Pace im Karrierejahr (rho 0,60 im 1. Jahr, 0,77 im 2.) + Junior-Elo, einmal je Spielstand.
+  Ziehung (4000×): Neuling Spitze Median 74 / 14 % ≥ 95 · Tramnitz (z 1,36) 85 / 28 % · Dürksen 85 / 30 % · Antonelli
+  (77, z 1,25) 97 / 54 % · Bearman 92 / 39 % · Hadjar 77 / 11 %. Lauf ab 2025 × 6: Antonelli Potenzial 91–98, Bearman meist
+  94–98, Hadjar 69–85.
+  ⚠ **Messfalle doppelte Auslese:** die echten Debütanten sind schon ausgelesen. Zogen alle Junioren „oben“ aus ihnen,
+  wählten die Teams noch einmal → Cockpit-Feeder 2029 Potenzial-Median 98, Feld-Median 87 (2031). Fix: erst würfeln, OB
+  F1-Kaliber (real 34 % des oberen Viertels; logistisch in z: untere Hälfte 26 %, obere 42 %, n 47 → logit −2,45 + 1,3·z,
+  `FEEDER_ELO[6]`), sonst Band 50–57. Folgefehler: das Band füllte die Nachwuchs-Quote des Pools (MIN_YOUNG_TALENTS 15) →
+  kein generierter Nachwuchs, Feld-Median 2034 auf 57; jetzt zählt `feederBand` nicht mit.
+  Dauerlauf (`tests/feld-verteilung-dauerlauf.js 2025 16 3`), vorher → nachher: Median 2030 72 → 75, 2035 71 → 80, 2040 84 →
+  76; ≥ 95 2035 0 → 15 %, 2040 0 → 5 %; Maximum 2036 89 → 97; SD 2040 10,5 → 10,4. Rest: 2031–2037 Median 78–80 und
+  22–26 % ≥ 90 (real 14–20 %) — generierte Neulinge im Cockpit Potenzial-Median 86–92, also wieder Auslese aus dem Pool
+  (15 Kandidaten aus der ausgelesenen Verteilung). Historisch (`vakuum-batch --alle 5`): Punktefahrer |Δ| 1,03 → 1,17,
+  Spearman 0,834 → 0,828, Rang 6,25 → 6,38 — im Rauschen.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt

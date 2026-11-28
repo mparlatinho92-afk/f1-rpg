@@ -132,7 +132,7 @@ function anker(wert) {
     for (const [name, { w }] of Object.entries(wert)) {
         const slug = f1Slug(name); if (!slug || !PR[slug]) continue;
         const jahre = Object.keys(PR[slug]).map(Number).sort((a, b) => a - b);
-        out.push({ name, w, pot: PR[slug][jahre[0]][1], debut: PR[slug][jahre[0]][0] });
+        out.push({ name, w, pot: PR[slug][jahre[0]][1], debut: PR[slug][jahre[0]][0], spitze: Math.max(...jahre.map(j => PR[slug][j][0])) });
     }
     return out;
 }
@@ -167,7 +167,7 @@ const UNTEN_PACE = [50, 57], UNTEN_POT = [54, 62];
 const spearman = pt => { const rang = v => { const s = v.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]), r = []; s.forEach(([, i], k) => r[i] = k); return r; };
     const rx = rang(pt.map(p => p[0])), ry = rang(pt.map(p => p[1])); return regression(rx.map((x, i) => [x, ry[i]])).r; };
 console.log(`  Spearman Rang Junior-Elo ↔ Rang F1-Potenzial: ${spearman(a.map(x => [x.w, x.pot])).toFixed(2)} (n ${a.length})`);
-let AUC = NaN, q1 = NaN;
+let AUC = NaN, q1 = NaN, F1_LOGIT = null;
 // Zweite Prüfung mit großer Stichprobe: trennt die Elo, wer in die F1 kam? (Auswahl echter Teams)
 // Gezählt nur, wer seine letzte Junior-Saison bis 2023 fuhr — Jüngere hatten noch keine Chance.
 {
@@ -182,6 +182,20 @@ let AUC = NaN, q1 = NaN;
     console.log(`  Reale F1-Aufsteiger je Elo-Drittel (oben/Mitte/unten): ${drittel.join(' / ')} von ${ja.length} → oben ${(100 * drittel[0] / ja.length).toFixed(0)} %, unten ${(100 * drittel[2] / ja.length).toFixed(0)} %`);
     const quart = pool.map(p => p[0]).sort((p, q) => q - p); q1 = quart[Math.floor(quart.length / 4)];
     const obenF1 = pool.filter(p => p[0] >= q1), untenF1 = pool.filter(p => p[0] < q1);
+    // F1-Quote im oberen Viertel nach Stärke (28.11.2026): logistisch in z (gleiche Skala wie FEEDER_ELO[4]),
+    // Maximum-Likelihood per Gitter. Gegen die doppelte Auslese: wer im Spiel „oben“ steht, ist nur mit dieser
+    // Wahrscheinlichkeit F1-Kaliber — sonst zöge jeder aus den echten Debütanten und die Teams wählten noch einmal.
+    const zw = pool.map(p => p[0]), zm = zw.reduce((x, y) => x + y, 0) / zw.length;
+    const zs = Math.sqrt(zw.reduce((x, y) => x + (y - zm) ** 2, 0) / zw.length);
+    let best = null;
+    for (let A = -6; A <= 3; A += 0.05) for (let B = 0; B <= 6; B += 0.05) {
+        let ll = 0; for (const p of obenF1) { const z = (p[0] - zm) / zs, pr = 1 / (1 + Math.exp(-(A + B * z))); ll += p[1] ? Math.log(pr) : Math.log(1 - pr); }
+        if (!best || ll > best.ll) best = { ll, A, B };
+    }
+    F1_LOGIT = { a: Math.round(best.A * 100) / 100, b: Math.round(best.B * 100) / 100, zm, zs };
+    const zo = obenF1.map(p => (p[0] - zm) / zs).sort((x, y) => x - y), hal = zo[zo.length >> 1];
+    const quote = arr => (100 * arr.filter(p => p[1]).length / Math.max(1, arr.length)).toFixed(0);
+    console.log(`  F1-Quote oberes Viertel: untere Hälfte ${quote(obenF1.filter(p => (p[0] - zm) / zs < hal))} %, obere ${quote(obenF1.filter(p => (p[0] - zm) / zs >= hal))} % (n ${obenF1.length}) → logit ${F1_LOGIT.a} + ${F1_LOGIT.b}·z (z gegen den Pool bis 2023)`);
     console.log(`  F1-Aufstieg: AUC ${auc.toFixed(2)} (0,5 = Zufall) · oberstes Viertel ${(100 * obenF1.filter(p => p[1]).length / obenF1.length).toFixed(0)} % in der F1, Rest ${(100 * untenF1.filter(p => p[1]).length / untenF1.length).toFixed(0)} % (n ${ja.length} von ${pool.length})`);
 }
 const feederWerte = [];
@@ -212,6 +226,13 @@ for (const g of ['oben', 'unten']) {
 const _g = g => mit.filter(([, v]) => v.gruppe === g).length;
 console.log(`  Skala: F1 ${_g('F1')} · oben ${_g('oben')} (Wert ≥ ${q1.toFixed(0)}, Leiter offen) · unten ${_g('unten')} · echte Rookies ${REAL_VON}–${REAL_BIS} n ${realC.length}, Pace ${realC[0]}–${realC[realC.length - 1]}`);
 const ws = mit.map(x => x[1].w), mw = ws.reduce((p, q) => p + q, 0) / ws.length, sd = Math.sqrt(ws.reduce((p, q) => p + (q - mw) ** 2, 0) / ws.length);
+// Stärke als Abstand zum Junior-Mittel (z) — das Spiel würfelt daraus die Karriere-Spitze (28.11.2026). Vorher legte
+// die Gruppe „oben“ den RANG fest auf die Rookie-Potenziale: Tramnitz, Dürksen, Dunne in jedem Spielstand 98.
+// Zusammenhang Junior-Elo ↔ spätere Spitze an den Ankern (Spearman → Pearson-Äquivalent 2·sin(π·r/6)).
+const rsSpitze = spearman(a.map(x => [x.w, x.spitze]));
+const FEEDER_RHO = Math.max(0, Math.round(2 * Math.sin(Math.PI * rsSpitze / 6) * 100) / 100);
+console.log(`  Spearman Junior-Elo ↔ echte Karriere-Spitze: ${rsSpitze.toFixed(2)} (n ${a.length}) → Rho ${FEEDER_RHO}`);
+for (const [, v] of mit) v.z = Math.round((v.w - mw) / sd * 100) / 100;
 // Reife-Verschiebung: eine Standardabweichung besser = ein Jahr früher reif, gedeckelt ±2
 for (const [, v] of mit) v.reife = Math.max(-2, Math.min(2, -Math.round((v.w - mw) / sd)));
 console.log(`\nFEEDER: ${mit.length} von ${FEEDER.length} mit Junior-Elo (ohne: ${feederWerte.filter(x => !x[1]).map(x => x[0]).join(', ') || '–'})`);
@@ -224,11 +245,22 @@ for (const n of ['Frederik Vesti', 'Théo Pourchaire', 'Ricardo Escotto', 'Carl 
 if (WRITE) {
     const ziel = path.join(ROOT, 'data', 'feeder-elo.js');
     const rangW = mit.map(([, v]) => v.w).sort((p, q) => p - q), perz = w => Math.round(100 * rangW.filter(x => x < w).length / Math.max(1, rangW.length - 1));
-    const obj = {}; for (const [n, v] of mit) obj[n] = [v.pot, v.deb, v.reife, perz(v.w)];
+    const obj = {}, zSlug = {};
+    for (const [n, v] of mit) {
+        const pF1 = v.gruppe === 'oben' && F1_LOGIT ? Math.round(100 / (1 + Math.exp(-(F1_LOGIT.a + F1_LOGIT.b * (v.w - F1_LOGIT.zm) / F1_LOGIT.zs)))) / 100 : 0;
+        obj[n] = [v.pot, v.deb, v.reife, perz(v.w), v.z, v.gruppe === 'oben' ? 1 : v.gruppe === 'F1' ? 2 : 0, pF1];
+        const sl = f1Slug(n); if (sl && PR[sl]) zSlug[sl] = v.z;
+    }
+    // auch echte F1-Fahrer, die nicht im Feeder-Kader stehen (Antonelli, Piastri …): alle Anker, gleiche Skala
+    for (const x of a) { const sl = f1Slug(x.name); if (sl && zSlug[sl] == null) zSlug[sl] = Math.round((x.w - mw) / sd * 100) / 100; }
     fs.writeFileSync(ziel, `// FEEDER_ELO — GENERIERT von tools/junior-elo.js (${new Date().toISOString().slice(0, 10)}) — NICHT von Hand editieren.\n`
         + `// Junior-Elo aus F2/F3/FRECA-Rennergebnissen (Wikipedia). Elo = Reihenfolge. Skala: F1-Aufsteiger echte Debuetwerte,\n`
         + `// offene Leiter + oberstes Viertel → echte Rookies ${REAL_VON}–${REAL_BIS}, Rest darunter (Pace ${UNTEN_PACE.join('–')}). Geprueft: trennt den spaeteren F1-Aufstieg mit AUC ${AUC.toFixed(2)}.\n`
-        + `// Format: Name → [Potenzial, Debuet-Pace, Reife-Verschiebung in Jahren, Elo-Perzentil unter den Feedern 0–100 (fuer Messwerkzeuge)].\n`
-        + `const FEEDER_ELO = ${JSON.stringify(obj)};\n`);
+        + `// Format: Name → [Potenzial, Debuet-Pace, Reife-Verschiebung in Jahren, Elo-Perzentil unter den Feedern 0–100 (fuer Messwerkzeuge),\n`
+        + `//   z = Abstand zum Junior-Mittel in Standardabweichungen, Gruppe 0 unten / 1 oben / 2 F1, F1-Kaliber-Wahrscheinlichkeit].\n`
+        + `//   Gruppe oben: mit dieser Wahrscheinlichkeit F1-Kaliber (real ${F1_LOGIT ? '34' : '?'} % des oberen Viertels), dann wuerfelt das\n`
+        + `//   Spiel Potenzial und Debuet je Spielstand (zieheEchteKarriere mit FEEDER_RHO); die Werte hier sind nur Rueckfall.\n`
+        + `// FEEDER_Z_SLUG: z der Feeder mit F1-Laufbahn (histId) — fuer offene Karrieren am Datenende.\n`
+        + `const FEEDER_ELO = ${JSON.stringify(obj)};\nconst FEEDER_RHO = ${FEEDER_RHO};\nconst FEEDER_Z_SLUG = ${JSON.stringify(zSlug)};\n`);
     console.log('→ ' + path.relative(ROOT, ziel) + ' geschrieben (' + mit.length + ' Fahrer)');
 }
