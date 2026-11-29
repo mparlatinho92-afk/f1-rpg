@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.56</title>
+    <title>F1 RPG v0.9.21.57</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.56 (aktuell) - 29.11.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.57 (aktuell) - 29.11.2026</div>
+                            <div>&#8226; FIX: Rost nach Pausen nach realen Rückkehrern: ab 12 Monaten, mit Erfahrung schwächer, nach 14 Rennen wieder weg</div>
+                            <div>&#8226; FIX: Generierte Fahrer rosten jetzt auch</div>
+                            <div>&#8226; FIX: Kein Dauer-Abzug mehr für Fahrer ohne Jahreswert, die durchfahren</div>
+                            <div>&#8226; NEU: Messwerkzeuge rost-real und rost-spiel</div>
+                            <div class="font-bold text-slate-400">v0.9.21.56 - 29.11.2026</div>
                             <div>&#8226; FIX: Junior-Elo zieht den Erfahrungszuwachs von Folgesaisons ab (Tramnitz, Dürksen zu stark)</div>
                             <div>&#8226; FIX: Junior-Saisons nach dem Datenende zählen nicht mehr</div>
                             <div>&#8226; NEU: Geburtsjahre der Junioren (Werkzeug), Alter als Signal geprüft und verworfen</div>
@@ -4519,7 +4524,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.56';
+        const VERSION = '0.9.21.57';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -17261,6 +17266,8 @@
                 // Nation dauerhaft sichern (auch für generierte Fahrer, sonst nach Ausscheiden "UNBEKANNT")
                 if (!ad.nation) { const _n = _iocOf(driverObj?.nation) || (typeof lookupNationByName === 'function' ? lookupNationByName(r.name) : null); if (_n) ad.nation = _n; }
                 ad.races++;
+                // Rost: Rückkehr erkennen, Abbau über gefahrene Rennen, letztes Renndatum (29.11.2026)
+                if (driverObj) rostNachRennen(driverObj, rostDatum(GAME_STATE.currentYear, raceResult.raceIndex ?? (GAME_STATE.currentRace - 1), (GAME_STATE.races || []).length));
                 ad.points += r.points;
                 if (r.position === 1 && !r.dnf) ad.wins++;
                 if (r.position <= 3 && !r.dnf) ad.podiums++;
@@ -26912,6 +26919,65 @@
             return years.length > 0 ? years[0] : null;
         }
 
+        // ── Rost nach einer Pause (29.11.2026, BEFUNDE „Rost real“, tests/rost-real.js) ──────────
+        // Biologie setzt an (Monate seit dem letzten Rennen, Kalender sind verschieden lang), Routine baut ab
+        // (gefahrene Rennen — in den 1950ern mit 7–8 Rennen je Jahr also langsamer). Real: bis ~12 Monate kein
+        // messbarer Rost; 18–30 Mon. Jahreswert −1,2, 30–54 Mon. −2,6, im Quali nach ~12–16 Rennen weg;
+        // mit > 100 Starts kaum Rost. Startwert ≈ doppelter Jahreswert, weil der Jahreswert die Abbau-Rennen
+        // mittelt (linear über 14 Rennen ≈ 0,47 × Start bei 16 Rennen). Konstanz-Anteil 0,6 = alte Raten 1,5/2,5,
+        // nicht gemessen. Wirkt auf pace/consistency im Fahrerobjekt → Quali, Rennen, Ticker erben es.
+        // Vorher: −2,5 Pace je Jahr Abstand am Saisonstart, dauerhaft, generierte Fahrer gar nicht.
+        const ROST = { abMonate: 12, jeJahr: 2.0, max: 6, rennen: 14, konstanz: 0.6 };
+        function rostDatum(year, raceIndex, nRennen) {        // März … November als Dezimaljahr
+            return year + (2 + 8 * (nRennen > 1 ? raceIndex / (nRennen - 1) : 0)) / 12;
+        }
+        function _letztesRennenVon(d, year) {
+            if (typeof d._letztesRennen === 'number') return d._letztesRennen;
+            if (!d.histId) return null;                         // generiert ohne Rennen: Neuling, kein Rost
+            const lp = getLastPaceYear(d.histId, year + 1);
+            const hl = (typeof HIST_DRIVERS !== 'undefined' && HIST_DRIVERS[d.histId]) ? HIST_DRIVERS[d.histId][7] : null;
+            const j = lp ?? hl;
+            return j != null && j < year + 1 ? j + 10 / 12 : null;   // letztes echtes Jahr, Rennen ≈ November
+        }
+        // Rost setzen, wenn seit dem letzten Rennen mehr als ROST.abMonate vergangen sind (einmal je Pause)
+        function rostPruefen(d, datum) {
+            const letzte = _letztesRennenVon(d, Math.floor(datum));
+            if (letzte == null || (d._rost && d._rost.seit === letzte)) return;
+            const mon = (datum - letzte) * 12;
+            if (mon <= ROST.abMonate) return;
+            const starts = GAME_STATE.allTimeStATS?.drivers?.[d.histId || d.id]?.races || 0;
+            const erf = starts <= 30 ? 1 : starts <= 100 ? 0.75 : 0.5;
+            const r = Math.min(ROST.max, ROST.jeJahr * (mon - ROST.abMonate) / 12) * erf;
+            if (r < 0.5) return;
+            const rk = d.consistency > 0 ? r * ROST.konstanz : 0;
+            d.pace = Math.max(40, (d.currentPace || d.pace || 70) - r);
+            d.currentPace = d.pace;
+            if (rk) d.consistency = Math.max(30, d.consistency - rk);
+            d._rost = { pace: r, kon: rk, rest: ROST.rennen, seit: letzte };
+        }
+        // Nach jedem gefahrenen Rennen (applyRaceResults): Rückkehr mitten in der Saison erkennen, ein
+        // Vierzehntel zurückgeben (nie über das Potenzial), letztes Renndatum merken.
+        function rostNachRennen(d, datum) {
+            rostPruefen(d, datum);
+            const r = d._rost;
+            if (r && r.rest > 0) {
+                const p = d.currentPace || d.pace || 70;
+                d.pace = Math.min(p + r.pace / ROST.rennen, Math.max(p, d.potentialPace || 99));
+                d.currentPace = d.pace;
+                if (r.kon && d.consistency > 0) d.consistency = Math.min(95, d.consistency + r.kon / ROST.rennen);
+                if (--r.rest <= 0) delete d._rost;
+            }
+            d._letztesRennen = datum;
+        }
+        // Saisonstart: die Konstanz wird dort neu gesetzt (konstanzReife) → Rest-Rost der Konstanz wieder
+        // abziehen (die Pace trägt ihn über currentPace schon), dann neue Pausen prüfen.
+        function rostSaisonstart(d, year) {
+            const r = d._rost;
+            if (r && r.rest > 0 && r.kon && d.consistency > 0)
+                d.consistency = Math.max(30, d.consistency - r.kon * r.rest / ROST.rennen);
+            rostPruefen(d, year + 2 / 12);
+        }
+
         // ═══════════════════════════════════════════════════════════════
         // DUMMY-JUNIOR-SERIEN (Last-Generator für Stresstests, v0.9.14.3)
         // REINER DATENBALLAST: wird nur gespeichert/geladen/exportiert, von KEINER
@@ -28314,6 +28380,7 @@
                         // carSpeed bleibt am Team – simulateRace löst über _effCarSpeed auf
                         // Saisonstart ca. März = Jahr + 2/12
                         driver._lastPaceDate = newYear + (2 / 12);
+                        delete driver._rost;   // echter Jahreswert enthält den echten Rost schon
                         // Kein Abzug für verpasste Rennen derselben Saison (Nutzer 28.11.2026): wer nicht
                         // da ist, macht nichts falsch. Vorher −2,5 Pace / −1,5 Konstanz × Anteil verpasster
                         // Rennen unter 85 % Teilnahme (Senna 1994, 3 von 16: −2). Rost gibt es nur über
@@ -28370,12 +28437,15 @@
                                         driver._spitzeGezogen = _k ? _k.spitze : 0;
                                         if (_k && _k.spitze > (driver.potentialPace || 0)) driver.potentialPace = _k.spitze;
                                     }
-                                    driver.pace = Math.max(40, (driver.currentPace || driver.pace)
-                                        - Math.max(0, _gapYears - 1) * _flatDecay - Math.min(1, _gapYears) * _ageRate);
+                                    // Pausen-Rost seit 29.11.2026 über rostSaisonstart (Monate, Abbau über Rennen)
+                                    driver.pace = Math.max(40, (driver.currentPace || driver.pace) - Math.min(1, _gapYears) * _ageRate);
                                     if (driver.potentialPace && _ageRate > 0)
                                         driver.potentialPace = Math.max(50, driver.potentialPace - _ageRate);
                                 } else {
-                                    const _decayRate = Math.max(_flatDecay, _ageRate);
+                                    // Nach dem echten Karriereende: Verfall −4/Jahr (Nutzer 28.11.2026: so lassen).
+                                    // Innerhalb der echten Karriere nur Alter — Pausen-Rost über rostSaisonstart
+                                    // (vorher −2,5 je Jahr Abstand, auch für Durchfahrende).
+                                    const _decayRate = _pastF1Career ? Math.max(_flatDecay, _ageRate) : _ageRate;
                                     driver.pace = Math.max(40, (driver.currentPace || driver.pace) - _gapYears * _decayRate);
                                 }
                                 driver.currentPace = driver.pace;
@@ -28385,8 +28455,9 @@
                                 // reale Fahrer verloren nach dem Datenende stetig Konstanz (F1DB: kein Altersabbau).
                                 if (driver.consistency > 0) {
                                     const _consDecayRate = _pastF1Career ? 2.5 : 1.5;
+                                    // Pausen-Rost der Konstanz seit 29.11.2026 über rostSaisonstart
                                     driver.consistency = KONSTANZ_MODELL.aktiv
-                                        ? Math.max(40, Math.round(konstanzReife(driver, newYear) - Math.max(0, _gapYears - 1) * _consDecayRate))
+                                        ? Math.max(40, Math.round(konstanzReife(driver, newYear)))
                                         : Math.max(40, driver.consistency - _gapYears * _consDecayRate);
                                 }
                             }
@@ -28421,6 +28492,9 @@
                     driver.currentPace = driver.pace; // sync: developDriverPace() könnte pace verändert haben
                     if (KONSTANZ_MODELL.aktiv && driver.consistency > 0) driver.consistency = konstanzReife(driver, newYear);
                 }
+                // Pausen-Rost für reale UND generierte Fahrer ohne echten Jahreswert (29.11.2026)
+                if (!(driver.histId && typeof PACE_RATINGS !== 'undefined' && PACE_RATINGS[driver.histId]?.[newYearStr]))
+                    rostSaisonstart(driver, newYear);
             });
             // ── Phase 4b: Reserve-Pool altert mit (Reserve-Drain-Fix, Item 3) ────────
             // Wartende Pool-Talente bekommen denselben ära-relativen Pace-Verfall wie
