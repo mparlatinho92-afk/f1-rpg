@@ -44,8 +44,34 @@ versehentlich zurück.
 | Vornamen mit Anführungszeichen und klein: `"nathan"`, `Nicolo'`, „de Jesus" (12.11.2026) | Ära-Kurven (Paket I), Namens-Pools (Paket A), `nameAnzeigeFix`, `tests/namen-anzeige.js` |
 | Nationsnamen: 51 von 119 Generator-Nationen nur als Kürzel (05.11.2026) | `nationDisplayName`, `NATION_OPTIONS`, `Intl.DisplayNames` |
 | Ära-Abhängigkeit: das Auto zählt heute mehr | Auto/Fahrer-Verhältnis, Spearman-Fallen (⚠ `ERA_CAR_WEIGHT` wieder entfernt) |
+| **Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026)** | `initReservePool` careerOk/`_stillToCome`, Pool-Gruppen A/B, `tests/vor-start-beendet.js` |
 
 ---
+
+## Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026, behoben v0.9.21.58)
+
+Nutzer-Spielstand `F1RPG_1982_R16_2026-11-29` (Start 1972, frisch, 10 Saisons): Pedro Rodríguez (†1971) 1973 als
+Ersatzfahrer bei March (Pool-Gruppe B). Vermutet war wieder das Sonderzeichen (í) — **falsch**, der Name passt überall.
+- **Ursache:** `initReservePool` prüfte `careerOk` („steht ab dem Startjahr noch in einer SEASON_DATA-Saison") NUR
+  bei `year === Startjahr`. Ab der 2. Saison holten Gruppe A (letzte 3–10 Jahre) und B (letzte 2 Jahre) die vor dem
+  Start Verstorbenen und Zurückgetretenen herein — sie waren nie im Spiel, `isKnown` kannte sie also nicht.
+- **Ausmaß im Spielstand:** 18 Fahrer mit realem Karriereende vor 1972 im Feld, u. a. Jim Clark (†1968) und Bruce
+  McLaren (†1970) 1973, Jo Siffert (†1971) 1974, Silvio Moser 1976; dazu Rücktritte von 1963–1971 (Jim Hall, Tony Maggs …).
+  Schon in `tests/rost-spiel.js` (29.11.2026) aufgefallen: Rodríguez 1976 bei Start 1975.
+- **Fix:** `_stillToCome` wird jede Saison gebildet, Bezug bleibt das Startjahr. Wer zum Start im Spiel ist, steht
+  ohnehin in einer Saison ≥ Startjahr — Rückkehrer aus dem Spiel bleiben erlaubt.
+- **Gegentest** (`tests/vor-start-beendet.js`, Start 1972, 10 Saisons): 1 statt 18 — François Mazet, der in
+  SEASON_DATA 1972 noch steht (Connew), also zu Recht. Ø Starter je Rennen 23,2–25,2, Pool 63–90 (läuft nicht leer).
+  Start 1955: 19 Indy-Fahrer schon beim Start im Pool — das gewollte Indy-Fenster (`INDY_CAREER_WINDOW` 3), unverändert.
+
+## Generierte Fahrer im selben Spielstand (30.11.2026, Analyse, nicht behoben)
+
+6 generierte in 10 Saisons. „Außenwelt zulassen" (`externalTransfers`) ist NICHT die Ursache — es schaltet den Pool
+echter Fahrer zu; aus heißt mehr Generierte. 5 von 6 tragen `_genReason: 'pool-empty'` (echt gesucht, keiner passte).
+- **Japaner** (Kaito Oki 1976 bei Maki, Ersatz Christian Sugimoto): `NATIONALITY_ONLY_CONSTRUCTORS.maki = ['JPN']`
+  (data/hist.js) widerspricht F1DB — Maki fuhr Ganley (NZL) 1974, Fushida (JPN) 1975, Trimmer (GBR) 1975–76.
+- **Mexikaner** (Enrique Salas, WM 1981 mit Pace 98; Guillermo Hernández, WM 1980; Javier Gonzales): offen. Salas
+  trägt KEINEN `_genReason` — erzeugt auf einem Weg ohne Echt-Suche. Kandidat (unbelegt): `rebaque = ['MEX']`.
 
 ## Ewiger Privateer, Rückkehr nach Karriereende (Spielstände 1980–1988, 23.11.2026)
 
@@ -372,7 +398,7 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   30–54 −2,6 ±2,1 (10; Schumacher 2006→2010 −4, Brabham 1990→94 −6) · Kubica 2010→2019 −29 (Verletzung, Sonderfall).
   Im 2. Jahr zurück keine weitere Erholung (±1). Spiel heute: −2,5 je Jahr Abstand, nach dem echten Karriereende −4,
   dauerhaft (nur developDriverPace holt zurück) — Schumacher-Fall im Spiel ≈ −8 + Alter statt −4.
-  (B) Quali-Rückstand auf den Teamkollegen ab 1983, Rennen nach der Rückkehr minus eigener Wert in Rennen 17–40: Pausen
+  (B) Quali-Rückstand auf den Teamkollegen ab 1983 (⚠ unnötig: Quali-Zeiten gibt es ab 1950 zu ≥ 93 %, siehe (C) unten), Rennen nach der Rückkehr minus eigener Wert in Rennen 17–40: Pausen
   bis 18 Mon. im Rauschen (±0,1 %). 18–30 Mon. (n 9): Rennen 2–12 +0,3 bis +0,6 %, Rennen 13–16 weg; 30–54 (n 4) +0,5 bis
   +0,85 %, nach 16 Rennen noch +0,5. Erfahrung (Pause > 6 Mon. gegen Winter): ≤ 30 Starts davor ~+0,2 % über 8 Rennen
   (Winter 0), 31–100 ~+0,15, > 100 Starts kein Rost (n 21). ⚠ Messfallen: nur wer zurückkam (Auslese der Guten); kleine
@@ -389,6 +415,19 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   1,19, Spearman 0,827 → 0,824 / 0,823, Rang 6,39 → 6,37 / 6,38, starkes Drittel |Δ| 3,69 → 4,29 / 4,27 Pp. Rang und
   Spearman gleich; |Δ| beide Male etwas höher, aber im Bereich früherer Läufe (1,03–1,28 / 3,47–4,51) — möglicher Grund:
   Spiel-Rückkehrer ohne echten Jahreswert waren vorher dauerhaft schwächer und seltener in den Punkten.
+- **Rost: Erfahrungs-Dämpfung und Konstanz-Anteil nicht belegbar (29.11.2026, `tests/rost-real.js` (C), `tests/rost-konstanz.js`):**
+  Beide Annahmen aus v0.9.21.57 nachgemessen, nur Pausen > 12 Monate (wo ROST ansetzt). **Erfahrung**, Quali-Rückstand
+  Rennen 1–8 minus Winter gleicher Erfahrung, alle Jahre, je Jahr über 12 Monate — Basis nach der Rückkehr / vor der Pause:
+  ≤ 30 Starts +0,13 / +0,16 % (n 26 / 22) · 31–100 +0,44 / +0,27 % (12 / 36) · > 100 −0,06 / +0,29 % (6 / 10), SE je
+  ±0,13–0,27. Der ab-1983-Wert „> 100 Starts kein Rost (n 21)" hält nicht: mit Basis vor der Pause rosten Erfahrene so
+  wie alle. Keine Dämpfung messbar, aber auch keine ausschließbar. **Konstanz**: Ausreißerquote (Zähllogik von
+  build-consistency.js) Rennen 1–14 nach der Rückkehr minus eigene Basis, gegen den Winter, Spielskala × 1,6:
+  > 12 Mon. −2,8 ±4,0 (n 40, Basis Rennen 17–60 danach) / −0,5 ±3,4 (n 71, Basis Rennen −40…−1) Konstanzpunkte bei
+  Pace-Rost −1,8 ±1,0 (PACE_RATINGS, n 63) → Verhältnis 1,55 / 0,28, Modell 0,6 liegt dazwischen, 0 ebenso. ⚠ 6–12 Mon.
+  mit Basis vorher −6,8 (n 151), mit Basis nachher −0,3 (n 130) — widersprüchlich, also Karriereverlauf, kein Rost.
+  Nebenbefund Pace (PACE_RATINGS): 12–24 Mon. −1,9 ±1,0 (n 45), > 24 Mon. −1,8 ±2,6 (n 18) — eher Stufe als linear
+  wachsend; das Modell gibt 12–24 Mon. ≈ −0,8, 36 Mon. −4 (Jahreswert mittelt die Abbau-Rennen, also ×~0,6 vergleichen).
+  Grenze der Daten: gut 70 Rückkehrer nach > 12 Monaten in 75 Jahren; mehr gibt F1DB nicht her.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt

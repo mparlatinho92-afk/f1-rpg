@@ -110,3 +110,30 @@ for (const [lo, hi] of [[1, 30], [31, 100], [101, 999]]) {
     zeile(`Pause, ${lo}–${hi === 999 ? '…' : hi} Starts davor`, kurve(pausen.filter(p => ab(p) && p.mon > 6 && p.erfahrung >= lo && p.erfahrung <= hi)));
     zeile(`Winter, ${lo}–${hi === 999 ? '…' : hi} Starts davor`, kurve(pausen.filter(p => ab(p) && p.mon <= 6 && p.erfahrung >= lo && p.erfahrung <= hi)));
 }
+
+// ── (C) Erfahrung: alle Jahre (Quali-Zeiten gibt es ab 1950 zu ≥ 93 %), nur Pausen > 12 Monate (= wo ROST ansetzt) ──
+// Je Gruppe Rost in Rennen 1–8 und je Jahr über der 12-Monats-Grenze (Gruppen haben verschieden lange Pausen),
+// gegen den normalen Winter gleicher Erfahrung. Dazu Basis VOR der Pause (Rennen −30…−1) als Gegenprobe:
+// bindet mehr Fälle ein (kein Weiterfahren nach der Rückkehr nötig), trägt aber Alter/Karriereverlauf mit.
+function rost18(p, vorher) {
+    const a = starts[p.d], basis = [];
+    if (vorher) { for (let k = 1; k <= 30 && p.idx - k >= 0; k++) { const g = rueck[p.d + '|' + a[p.idx - k].id]; if (g != null) basis.push(g); } }
+    else for (let k = 16; k < 40 && p.idx + k < a.length; k++) { const g = rueck[p.d + '|' + a[p.idx + k].id]; if (g != null) basis.push(g); }
+    if (basis.length < 8) return null;
+    const v = []; for (let k = 0; k < 8 && p.idx + k < a.length; k++) { const g = rueck[p.d + '|' + a[p.idx + k].id]; if (g != null) v.push(g); }
+    return v.length >= 3 ? mw(v) - mw(basis) : null;
+}
+console.log('\n(C) Quali-Rückstand Rennen 1–8 nach der Rückkehr (% auf den Teamkollegen), alle Jahre, Pause > 12 Monate, nach Erfahrung');
+console.log('    minus normaler Winter gleicher Erfahrung. „je Jahr“ = geteilt durch mittlere (Pause − 12 Mon.)/12, Modell: 2,0 × Faktor');
+for (const vorher of [false, true]) {
+    console.log(`  Basis ${vorher ? 'Rennen −30…−1 vor der Pause' : 'Rennen 17–40 nach der Rückkehr'}:`);
+    const reihe = [];
+    for (const [lo, hi] of [[1, 30], [31, 100], [101, 999]]) {
+        const w = pausen.filter(p => p.mon <= 6 && p.erfahrung >= lo && p.erfahrung <= hi).map(p => rost18(p, vorher)).filter(v => v != null);
+        const ps = pausen.filter(p => p.mon > 12 && p.erfahrung >= lo && p.erfahrung <= hi).map(p => ({ p, r: rost18(p, vorher) })).filter(x => x.r != null);
+        const r = ps.map(x => x.r - mw(w)), ueber = mw(ps.map(x => Math.min(3, (x.p.mon - 12) / 12)));
+        reihe.push(mw(r) / ueber);
+        console.log(`    ${lo}–${hi === 999 ? '…' : hi} Starts`.padEnd(20) + `Rost ${f(mw(r), 2)} ±${se(r).toFixed(2)} %  (n ${ps.length}, Winter n ${w.length}, Pause Ø ${mw(ps.map(x => x.p.mon)).toFixed(0)} Mon.)`.padEnd(68)
+            + `je Jahr ${f(mw(r) / ueber, 2)} %   relativ zu 1–30: ${(mw(r) / ueber / reihe[0]).toFixed(2)}`);
+    }
+}
