@@ -366,6 +366,29 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   Roh sind F2-Aufsteiger jünger (21,3 gegen 22,6 J.), aber das erklärt die Elo schon. An der Karriere-Spitze (n 21):
   Spearman Alter 0,29, Elo 0,50, um Elo bereinigtes Alter 0,12 (Rauschen). Das Alter kommt deshalb nicht in die Werte.
   Tramnitz war in seiner besten Saison 19 (FRECA-Schnitt 19,3), Dürksen 22 (F2-Schnitt 22,6), also nicht auffällig jung.
+- **Rost real: klein und nach ~12–16 Rennen weg (29.11.2026, `tests/rost-real.js`, eingebaut v0.9.21.57):** Pause = Monate
+  zwischen letztem Rennen davor und erstem danach (Winter ≈ 3–5). (A) PACE_RATINGS, Rückkehrjahr ≥ halbe Saison, minus
+  Altersverlauf ohne Pause: Winter ≤ 6 Mon. −0,1 (n 1124) · 6–11 +0,3 (235) · 11–18 −1,1 ±0,9 (48) · 18–30 −1,2 ±1,9 (18) ·
+  30–54 −2,6 ±2,1 (10; Schumacher 2006→2010 −4, Brabham 1990→94 −6) · Kubica 2010→2019 −29 (Verletzung, Sonderfall).
+  Im 2. Jahr zurück keine weitere Erholung (±1). Spiel heute: −2,5 je Jahr Abstand, nach dem echten Karriereende −4,
+  dauerhaft (nur developDriverPace holt zurück) — Schumacher-Fall im Spiel ≈ −8 + Alter statt −4.
+  (B) Quali-Rückstand auf den Teamkollegen ab 1983, Rennen nach der Rückkehr minus eigener Wert in Rennen 17–40: Pausen
+  bis 18 Mon. im Rauschen (±0,1 %). 18–30 Mon. (n 9): Rennen 2–12 +0,3 bis +0,6 %, Rennen 13–16 weg; 30–54 (n 4) +0,5 bis
+  +0,85 %, nach 16 Rennen noch +0,5. Erfahrung (Pause > 6 Mon. gegen Winter): ≤ 30 Starts davor ~+0,2 % über 8 Rennen
+  (Winter 0), 31–100 ~+0,15, > 100 Starts kein Rost (n 21). ⚠ Messfallen: nur wer zurückkam (Auslese der Guten); kleine
+  n ab 18 Monaten; Jahreswert mittelt die Rost-Rennen mit ein.
+  Eingebaut (Nutzer: Biologie setzt an, Routine baut ab): `rostPruefen` ab 12 Monaten seit dem letzten Rennen
+  −2,0 Pace je Pausenjahr darüber (max 6; Start ≈ doppelter Jahreswert, weil der Jahreswert die Abbau-Rennen mittelt)
+  × Erfahrung (≤ 30 Starts 1, ≤ 100 0,75, sonst 0,5 — 0,5 statt der gemessenen ~0 als Annahme, n 21), Konstanz × 0,6 (nicht
+  gemessen). `rostNachRennen` gibt je gefahrenem Rennen 1/14 zurück (1950er mit 7–8 Rennen: zwei Saisons). Gilt jetzt auch
+  für generierte Fahrer (vorher gar kein Rost). Weg: der alte Dauer-Abzug −2,5 je Jahr Abstand (auch für Durchfahrende
+  ohne Jahreswert) und der Konstanz-Rost am Saisonstart; der Verfall −4/Jahr nach dem echten Karriereende bleibt.
+  Spiel (`tests/rost-spiel.js`): ab 1975, 8 Saisons: 3,5 Rost-Fälle je Saison, Ø Pause 25 Mon., Ø −1,9 Pace / −1,1 Konstanz
+  (12–18 Mon. −0,7 · 18–30 −1,7 · 30–54 −5,2); ab 2025, 10 Saisons: 1,2 je Saison, 1 generierter Fall (28 Mon. −2,0).
+  `ticker-paritaet --alle 40` erfüllt. `vakuum-batch --alle 5` vorher → nachher (zwei Läufe): Punktefahrer |Δ| 1,06 → 1,28 /
+  1,19, Spearman 0,827 → 0,824 / 0,823, Rang 6,39 → 6,37 / 6,38, starkes Drittel |Δ| 3,69 → 4,29 / 4,27 Pp. Rang und
+  Spearman gleich; |Δ| beide Male etwas höher, aber im Bereich früherer Läufe (1,03–1,28 / 3,47–4,51) — möglicher Grund:
+  Spiel-Rückkehrer ohne echten Jahreswert waren vorher dauerhaft schwächer und seltener in den Punkten.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt

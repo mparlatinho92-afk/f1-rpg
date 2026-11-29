@@ -3,7 +3,7 @@
 Bereinigte Fassung der Google-Doc-Sammelliste **„F1 RPG neue Fixes"**
 (Original-Doc `1-bE5uXu5dFeq-eBJ4V2zm1mIdTbtNknb5wty1M4CICg`, zuletzt bearbeitet 2026-08-07 — bleibt unverändert).
 
-**Abgeglichen gegen:** v0.9.21.56, Prüfdatum **2026-11-29** (vorher 2026-11-28 @ v0.9.21.55). v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
+**Abgeglichen gegen:** v0.9.21.57, Prüfdatum **2026-11-29** (vorher 2026-11-29 @ v0.9.21.56). v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
 **Methode:** Code, Changelog und Git-Log. „Erledigt" heißt: Mechanik im Code nachweisbar — **nicht** funktional im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -23,6 +23,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Anregungen aus diesem Fremd-Projekt: https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
 - ✚ klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
 - ✚ Fahrer-Steckbrief: Pace-Verlauf wohl gleicher Fehler wie Konstanz: Potenzial wird nicht immer angezeigt. Bindestrich heißt ja Potenzial wurde erreicht. Bei Abbau dann nicht mehr. Die Dartstellung ist irreführend. Aber die Balken, die den Unterschied zwischen Pace und Potenzial ausmachen, sind an sich eine gute Idee
+- ✚ für unser 3D-Spiel ära-typische Vorlagen: https://formulareaders.com/de/historia/autos/
 
 ---
 
@@ -79,7 +80,7 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 - ✅ Inaktivitäts-Abbau −2,5 Pace/Jahr, monatsgenau (v0.9.9.95–.99); Altersabbau repariert
   („verpuffte, weil potentialPace stehenblieb")
 - ❔ inaktive Top-Fahrer (häufig Vettel) ohne Alters-/Inaktivitäts-Degradierung — im Spiel prüfen, ob damit erledigt
-- ❌ **Inaktivitäts-Malus als sichtbare Zahl** in Pace-Verlauf und Steckbrief (Fall Jan Lammers); Abbau von
+- ◐ **Inaktivitäts-Malus als sichtbare Zahl** in Pace-Verlauf und Steckbrief (Fall Jan Lammers); Abbau je gefahrenem Rennen seit v0.9.21.57 (Rost, 1/14 je Rennen, BEFUNDE 29.11.2026), die sichtbare Zahl fehlt weiter; Abbau von
   Rennwochenende zu Rennwochenende, Idee: gefahrene Kilometer inkl. Training und Quali (Runden × km/Runde)
 
 ### Bewertungssystem (eigenes Teilprojekt)

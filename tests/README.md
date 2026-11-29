@@ -102,6 +102,8 @@ node tests/karriere-peak.js <export.json>              Export gegen F1DB, drei G
 node tests/karriere-peak-sim.js 1980 160 2010 --laeufe=3   simuliert und misst
 node tests/pace-kurve-real.js                          Zielkurve aus PACE_RATINGS
 node tests/pace-alter-real.js                          Pace-Δ desselben Fahrers zum Folgejahr, nach Alter/Karrierejahr
+node tests/rost-real.js                                Rost real: Pace nach Pausen (Monate) und Quali-Rückstand auf den Teamkollegen je Rennen nach der Rückkehr
+SIMCORE_FROM_INDEX=1 node tests/rost-spiel.js 1975 8 1  Rost im Spiel: Ereignisse je Saison, Pause, Rost real/generiert (~2 Min.)
 SIMCORE_FROM_INDEX=1 node tests/pace-dauerlauf.js 2025 11 2   Pace realer Fahrer nach dem Datenende (~4 Min.)
 SIMCORE_FROM_INDEX=1 node tests/feld-verteilung-dauerlauf.js 2025 16 3   Pace-Verteilung im Feld je Saison (~5 Min.)
 ```
