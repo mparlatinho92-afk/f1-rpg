@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.57</title>
+    <title>F1 RPG v0.9.21.58</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.57 (aktuell) - 29.11.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.58 (aktuell) - 30.11.2026</div>
+                            <div>&#8226; FIX: Fahrer, die vor dem Startjahr verstorben oder zurueckgetreten sind, kamen ab der 2. Saison ueber den Reserve-Pool zurueck (Pedro Rodriguez, Jim Clark, Bruce McLaren u. a.)</div>
+                            <div>&#8226; NEU: Waechter vor-start-beendet</div>
+                            <div class="font-bold text-slate-400">v0.9.21.57 - 29.11.2026</div>
                             <div>&#8226; FIX: Rost nach Pausen nach realen Rückkehrern: ab 12 Monaten, mit Erfahrung schwächer, nach 14 Rennen wieder weg</div>
                             <div>&#8226; FIX: Generierte Fahrer rosten jetzt auch</div>
                             <div>&#8226; FIX: Kein Dauer-Abzug mehr für Fahrer ohne Jahreswert, die durchfahren</div>
@@ -4524,7 +4527,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.57';
+        const VERSION = '0.9.21.58';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -13728,9 +13731,9 @@
             // damit auch Ruecktritte (Jackie Stewart, letztes Jahr 1973) — die kamen
             // ueber Gruppe B herein, nicht ueber A.
             //
-            // NUR beim Spielstart. Danach schreibt das Spiel seine eigene Geschichte:
-            // wer einmal drin war, darf bleiben, und in spaeteren Saisons ist ein
-            // Rueckkehrer aus Gruppe A voellig legitim.
+            // Bezugspunkt ist immer das Startjahr (geprüft wird seit 30.11.2026 jede Saison).
+            // Danach schreibt das Spiel seine eigene Geschichte: wer einmal drin war, darf
+            // bleiben, und in spaeteren Saisons ist ein Rueckkehrer aus Gruppe A voellig legitim.
             // ⚠ Verglichen wird ueber den NAMEN, nicht ueber die Kurz-ID. Die Kurz-IDs
             // sind die ersten sechs Buchstaben des Namens und damit NICHT eindeutig:
             // 93 von 726 sind mehrdeutig. Ueber d[0] verglichen rutschten genau die
@@ -13755,7 +13758,11 @@
             // ⚠ Nur waehrend Indy WM-Lauf war. Ab 1961 gibt es kein Indy 500 im Kalender,
             //   ein aufgenommener Indy-Fahrer laege nur nutzlos im Pool.
             const INDY_CAREER_WINDOW = 3;
-            if (year === _simStart) {
+            // ⚠ JEDE Saison, nicht nur beim Start (30.11.2026): sonst holten Gruppe A/B ab der 2. Saison die vor dem
+            //   Start Verstorbenen/Zurückgetretenen doch herein — sie waren nie im Spiel, galten also als unbekannt.
+            //   Start 1972, 10 Saisons: 18 Fahrer, u. a. Jim Clark (†1968), Bruce McLaren (†1970), Pedro Rodríguez
+            //   (†1971) 1973 im Feld. Wer im Spiel war, steht ohnehin in einer Saison ≥ Startjahr.
+            {
                 _stillToCome = new Set();
                 for (const k of Object.keys(SEASON_DATA)) {
                     const yy = parseInt(k);

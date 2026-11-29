@@ -82,6 +82,8 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 - ❔ inaktive Top-Fahrer (häufig Vettel) ohne Alters-/Inaktivitäts-Degradierung — im Spiel prüfen, ob damit erledigt
 - ◐ **Inaktivitäts-Malus als sichtbare Zahl** in Pace-Verlauf und Steckbrief (Fall Jan Lammers); Abbau je gefahrenem Rennen seit v0.9.21.57 (Rost, 1/14 je Rennen, BEFUNDE 29.11.2026), die sichtbare Zahl fehlt weiter; Abbau von
   Rennwochenende zu Rennwochenende, Idee: gefahrene Kilometer inkl. Training und Quali (Runden × km/Runde)
+- ❌ **Rost: Erfahrungs-Dämpfung wegnehmen** (ROST in index.html, rostPruefen: ≤ 30 Starts 1, ≤ 100 0,75, sonst 0,5 → überall 1). Gemessen keine Dämpfung (BEFUNDE 29.11.2026, rost-real.js (C)); Routine steckt im Abbau je Rennen
+- ❌ **Rost: Konstanz-Anteil 0,6 bestätigen oder auf 0** (ROST.konstanz). Gemessen 0,28–1,55, 0 nicht ausschließbar (BEFUNDE 29.11.2026, rost-konstanz.js); Empfehlung: 0,6 lassen
 
 ### Bewertungssystem (eigenes Teilprojekt)
 - ✅ v0.9.18.20 Bewertung und Ansehen relativ zum Auto + Rohdiamant-Konzept; Ansehen als Marktwert mit
