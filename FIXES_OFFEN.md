@@ -3,7 +3,7 @@
 Bereinigte Fassung der Google-Doc-Sammelliste **„F1 RPG neue Fixes"**
 (Original-Doc `1-bE5uXu5dFeq-eBJ4V2zm1mIdTbtNknb5wty1M4CICg`, zuletzt bearbeitet 2026-08-07 — bleibt unverändert).
 
-**Abgeglichen gegen:** v0.9.21.55, Prüfdatum **2026-11-28** (vorher 2026-11-28 @ v0.9.21.54). v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
+**Abgeglichen gegen:** v0.9.21.56, Prüfdatum **2026-11-29** (vorher 2026-11-28 @ v0.9.21.55). v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
 **Methode:** Code, Changelog und Git-Log. „Erledigt" heißt: Mechanik im Code nachweisbar — **nicht** funktional im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -196,7 +196,7 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 - **Rundenzeiten 1996–2024 herunterladen** (Nutzer 25.11.2026: „evtl. am Wochenende“): kleine Fahrfehler ohne
   Platzverlust (auffällig langsamer Umlauf ohne Box) sind bisher unsichtbar — `tests/fahrfehler-real.js` sieht nur
   Verluste ≥ 3 Plätze. Die jolpica-Antwort enthält die Zeiten (`Timings[].time`), `tests/scrape-jolpica-runden.js`
-  speichert nur die Reihenfolge → Skript erweitern (eigene Dateien), Neuladen ≈ 14 h im eigenen Terminal, Ruhezustand
+  speichert nur die Reihenfolge → Skript erweitern (eigene Dateien; seit 29.11.2026 fertig: `tests/scrape-jolpica-zeiten.js`, 1996–2025, Download steht aus), Neuladen ≈ 15 h im eigenen Terminal, Ruhezustand
   aus. Danach: Fahrfehler-Häufigkeit nach Konstanz und Karrierejahr (BEFUNDE 25.11.2026)
 
 ### Fahrermarkt & Daten
@@ -230,7 +230,10 @@ Kraftstoff-/ERS-/DRS-Management · Persönlichkeit · Mentale Stärke
     Einzelsaison je Serie (F2, F3, FRECA, EFO, GB3, Eurocup-3), keine Karriere, kein Kart. Nutzer 18.11.2026: Werkzeug
     nochmals prüfen; falls Kart dazukäme, anders gewichten. Nachtrag v0.9.21.54: kein fester Rang mehr — je Spielstand
     erst F1-Kaliber (Tramnitz 38 %, Dürksen 41 %), dann Karriere-Spitze aus echten Debütanten nach Junior-Stärke gezogen
-    (Tramnitz Median 85, 28 % ≥ 95). Offen: warum Tramnitz/Dürksen in den Junior-Daten so stark stehen (Datensatz verzerrt?)
+    (Tramnitz Median 85, 28 % ≥ 95). Nachtrag v0.9.21.56: Ursache für die Stärke in den Junior-Daten war ein
+    Wiederholer-Fehler. Die zweite Saison in einer Serie bringt Elo durch Erfahrung (FRECA +102), aber keine höhere F1-Quote.
+    Der Zuwachs wird jetzt abgezogen, Junior-Saisons 2026 sind draußen. Tramnitz z 1,39 → 1,03 (F1-Kaliber 38 → 26 %),
+    Dürksen 1,54 → 1,45 (seine erste FRECA-Saison war schon stark). Das Alter als Zusatzsignal bringt nichts (BEFUNDE 29.11.2026)
   - **Kimi Antonelli zu unbedeutend:** `PACE_RATINGS` 2025 = Pace 75, Potenzial 81, Konstanz 69 (Russell 98/98), real
     2025 150 Punkte. Bearman 74/74, Hadjar 58/73 ebenso. Ursache: am Datenende fehlt dem Potenzial die Rückschau, die
     Junior-Skala hat sie → **Nahtstelle F1-Pace ↔ Junior-Pace** passt nicht (Junior ohne F1-Platz 98, Rookie mit Podien 81).
