@@ -344,6 +344,28 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   7–10 %, ≥ 95 3–7 %; real 14–20 / 7–12 %). Antonelli ab 2025 × 6: Start 77/77, alle sechs Läufe im Feld, Potenzial 77–98.
   Historisch (`vakuum-batch --alle 5`): Punktefahrer |Δ| 1,15, Spearman 0,834, Rang 6,23 (vorher 1,17 / 0,828 / 6,38);
   `ticker-paritaet --alle 10` erfüllt. ⚠ Pool wächst durch Band-Nachwuchs (2036 587 statt ~470), Altersgrenze hält ihn.
+- **Junior-Elo: Wiederholer-Fehler — warum Tramnitz und Dürksen so stark standen (29.11.2026, eingebaut v0.9.21.56):**
+  Die Junior-Elo wird über die Jahre weitergetragen, gezählt wird die beste Einzelsaison je Serie. Eine zweite Saison in
+  derselben Serie liegt deshalb im Schnitt höher, ohne dass mehr Fahrer in die F1 kommen (Fahrer mit beiden Saisons,
+  ≥ 8 Rennen; Elo 1. → 2. Saison, F1-Quote): F2 1508 → 1600, 22 → 26 % · F3 1493 → 1560, 10 → 10 % · FRECA 1513 → 1625,
+  5 → 3 %. Der Zuwachs ist Erfahrung, kein Talent. Tramnitz' bester Wert war seine zweite FRECA-Saison (2023, 2098), Dürksen
+  holte seinen in der zweiten F2-Saison. Antonelli dagegen kam schon im ersten FRECA-Jahr auf 2064. Dazu standen
+  Junior-Saisons 2026 in den Daten, die es im Spiel noch nicht gibt.
+  Fix: Standard `--erfahrung abzug --bis 2025`. Jede Folgesaison verliert den mittleren Erfahrungszuwachs ihrer Serie (bis
+  2025: F2 S2 +42 / S3 −22, F3 +82 / +52, FRECA +102 / +18, EFO +56 / +112, GB3 +42 / +88, EC3 +72 / −60), gewichtet mit
+  n/(n+10). Vergleich roh / abzug / nur erste Saison je Serie: AUC F1-Aufstieg 0,93 / 0,92 / 0,87 · Spearman Elo ↔ echte
+  Karriere-Spitze 0,37 / 0,50 / 0,62 (n 21 bzw. 20, ±0,2 Rauschen) · Tramnitz z 1,39 / 1,03 / 1,09 · Dürksen 1,54 / 1,45 /
+  1,28 · Dunne 1,16 / 1,29 / 1,48. „Erste“ sagt die Spitze am besten voraus, verliert aber Fahrer ohne volle Erstsaison
+  und trifft den Aufstieg schlechter. Neu: FEEDER_RHO 0,39 → 0,52, logit −3 + 1,6·z. FEEDER_ELO: Tramnitz 81/76 → 74/70
+  (F1-Kaliber 38 → 26 %), Dürksen 87/77 (41 → 37 %), Antonelli z 1,25 → 1,40, Bearman 1,18, Hadjar 0,82.
+  Dauerlauf (`feld-verteilung-dauerlauf.js 2025 16 3`), .55 → neu: ≥ 90 2029–2033 26–32 → 21–26 %; 2036–2040 7–10 →
+  8–14 %; Median 73–81 (2029 81, sonst 71–77), SD 11–15, ≥ 95 2–8 %.
+  **Negativergebnis Alter:** Geburtsjahre für 463 von 466 Junioren (`tools/junior-geburtsjahre.js`: FEEDER_DRIVERS 144,
+  F1DB 26, Wikipedia-Infobox 293; Alter in der ersten Junior-Saison meist 16–20). Alter in der besten Saison zusätzlich zur
+  Elo (Pool bis 2023, n 189): AUC 0,923 → 0,925, Likelihood-Gewinn 0,2 (nötig ≥ 1,9), Koeffizient sogar +0,10 je Jahr.
+  Roh sind F2-Aufsteiger jünger (21,3 gegen 22,6 J.), aber das erklärt die Elo schon. An der Karriere-Spitze (n 21):
+  Spearman Alter 0,29, Elo 0,50, um Elo bereinigtes Alter 0,12 (Rauschen). Das Alter kommt deshalb nicht in die Werte.
+  Tramnitz war in seiner besten Saison 19 (FRECA-Schnitt 19,3), Dürksen 22 (F2-Schnitt 22,6), also nicht auffällig jung.
 - **Fahrfehler OHNE Ausfall: kein Erfahrungseffekt** (`tests/fahrfehler-real.js`, Platzverlust ≥ 3 in einer Runde ohne Box,
   1996–2024). Abweichung vom eigenen Mittel je Karrierejahr 1 / 2 / 3 / 4–5 / 6–8 / 9–12 / 13+: 1996–2009 −0,6 / +0,4 / −0,8 /
   −0,7 / +0,3 / −0,3 / +0,5 Pp, 2010–24 −0,0 / +0,2 / +0,3 / +0,1 / −0,4 / +0,7 / +0,1 Pp (Basis 3,3 %) — Rauschen. Der Effekt

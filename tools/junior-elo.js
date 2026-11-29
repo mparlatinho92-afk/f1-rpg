@@ -57,7 +57,13 @@ function f1Slug(name) {
 }
 
 // ── 1. Elo je Serie, chronologisch ─────────────────────────────────────────
+// --bis J: nur Junior-Saisons bis J. Standard 2025 = Datenende, das Spiel kennt 2026 noch nicht
+const BIS = process.argv.includes('--bis') ? +process.argv[process.argv.indexOf('--bis') + 1] : 2025;
+// --erfahrung abzug (Standard) | roh | erste (Gegenprobe 28.11.2026): Wiederholer-Saisons tragen die weitergeführte Elo plus
+// Erfahrung — zweite Saison Ø +70…+110 Elo, aber keine höhere F1-Quote (BEFUNDE 28.11.2026)
+const ERFAHRUNG = process.argv.includes('--erfahrung') ? process.argv[process.argv.indexOf('--erfahrung') + 1] : 'abzug';
 const daten = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'quellen', 'junior-results.json'), 'utf8'))
+    .filter(s => s.jahr <= BIS)
     .sort((a, b) => a.jahr - b.jahr || SERIEN_RANG[a.serie] - SERIEN_RANG[b.serie]);
 const elo = {};                    // serie|name → Wert (wird über die Jahre weitergetragen)
 const saisons = [];                // { serie, jahr, name, team, elo, n }
@@ -76,6 +82,19 @@ for (const s of daten) {
     }
     for (const name of Object.keys(n)) saisons.push({ serie: s.serie, jahr: s.jahr, name, team: s.teams[name] || '?', elo: elo[s.serie + '|' + name], n: n[name] });
 }
+// Saison-Nummer je Fahrer und Serie; Erfahrungszuwachs = Ø Elo-Δ derselben Fahrer von Saison k−1 zu k (je Serie)
+{
+    const nr = {}; for (const x of saisons) { const k = x.name + '|' + x.serie; x.nr = nr[k] = (nr[k] || 0) + 1; }
+    const idx = {}; for (const x of saisons) idx[x.name + '|' + x.serie + '|' + x.nr] = x;
+    const zuwachs = {};
+    for (const x of saisons) if (x.nr > 1 && x.n >= MIN_RENNEN) {
+        const v = idx[x.name + '|' + x.serie + '|' + (x.nr - 1)]; if (!v || v.n < MIN_RENNEN) continue;
+        const z = zuwachs[x.serie + '|' + Math.min(x.nr, 3)] ??= []; z.push(x.elo - v.elo);
+    }
+    const mz = {}; for (const [k, a] of Object.entries(zuwachs)) mz[k] = a.reduce((p, q) => p + q, 0) / a.length;
+    for (const x of saisons) { let abz = 0; for (let k = 2; k <= x.nr; k++) abz += mz[x.serie + '|' + Math.min(k, 3)] || 0; x.erfahrung = abz; }
+    if (ERFAHRUNG !== 'roh') console.log('  Erfahrungszuwachs je Folgesaison: ' + Object.entries(mz).map(([k, v]) => k.replace('|', ' S') + ' ' + (v >= 0 ? '+' : '') + v.toFixed(0)).join(' · '));
+}
 
 // ── 2. Teamkorrektur, Serienabstand, Fahrerwert ─────────────────────────────
 function fahrerWerte(teamGewicht) {
@@ -84,8 +103,10 @@ function fahrerWerte(teamGewicht) {
     const rel = x => { const t = teamSchnitt[x.serie + x.jahr + x.team]; const m = t.reduce((a, b) => a + b, 0) / t.length;
         const v = x.elo - teamGewicht * (m - START_ELO); return START_ELO + (v - START_ELO) * x.n / (x.n + SHRINK_RENNEN); };
     // Serienabstand: Fahrer mit Saison in Serie A (Jahr y) und Serie B höher (Jahr y+1)
-    const bester = {};             // name|serie → bester rel-Wert einer Saison mit ≥ MIN_RENNEN
-    for (const x of saisons) { if (x.n < MIN_RENNEN) continue; const k = x.name + '|' + x.serie, v = rel(x); if (bester[k] == null || v > bester[k]) bester[k] = v; }
+    const bester = {}, besterJahr = {};   // name|serie → bester rel-Wert einer Saison mit ≥ MIN_RENNEN (+ ihr Jahr)
+    for (const x of saisons) { if (x.n < MIN_RENNEN) continue; if (ERFAHRUNG === 'erste' && x.nr > 1) continue;
+        const k = x.name + '|' + x.serie, v = rel(x) - (ERFAHRUNG === 'abzug' ? x.erfahrung * x.n / (x.n + SHRINK_RENNEN) : 0);
+        if (bester[k] == null || v > bester[k]) { bester[k] = v; besterJahr[k] = x.jahr; } }
     const off = { F2: 0 };
     for (const [unten, oben] of [['F3', 'F2'], ['FRECA', 'F3']]) {
         const d = [];
@@ -110,7 +131,7 @@ function fahrerWerte(teamGewicht) {
         off['_n' + serie] = d.length;
     }
     const wert = {};
-    for (const [k, v] of Object.entries(bester)) { const [name, serie] = k.split('|'); const w = v + off[serie]; if (wert[name] == null || w > wert[name].w) wert[name] = { w, serie }; }
+    for (const [k, v] of Object.entries(bester)) { const [name, serie] = k.split('|'); const w = v + off[serie]; if (wert[name] == null || w > wert[name].w) wert[name] = { w, serie, jahr: besterJahr[k] }; }
     // Rückfall NUR für Feeder ohne eine volle Saison (Escotto: Indy NXT, Bennett: Langstrecke):
     // beste Teilsaison. Der Zuverlässigkeitsfaktor n/(n+10) zieht sie ohnehin stark zur Serienmitte.
     // Fließt nicht in die Prüfgrößen (Anker, AUC) — dort zählt nur `wert`.
@@ -197,6 +218,32 @@ let AUC = NaN, q1 = NaN, F1_LOGIT = null;
     const quote = arr => (100 * arr.filter(p => p[1]).length / Math.max(1, arr.length)).toFixed(0);
     console.log(`  F1-Quote oberes Viertel: untere Hälfte ${quote(obenF1.filter(p => (p[0] - zm) / zs < hal))} %, obere ${quote(obenF1.filter(p => (p[0] - zm) / zs >= hal))} % (n ${obenF1.length}) → logit ${F1_LOGIT.a} + ${F1_LOGIT.b}·z (z gegen den Pool bis 2023)`);
     console.log(`  F1-Aufstieg: AUC ${auc.toFixed(2)} (0,5 = Zufall) · oberstes Viertel ${(100 * obenF1.filter(p => p[1]).length / obenF1.length).toFixed(0)} % in der F1, Rest ${(100 * untenF1.filter(p => p[1]).length / untenF1.length).toFixed(0)} % (n ${ja.length} von ${pool.length})`);
+    // Alter als Zusatzsignal (29.11.2026, nur Diagnose): Alter in der besten Saison, Geburtsjahre aus
+    // tools/quellen/junior-geburtsjahre.json (tools/junior-geburtsjahre.js). Logit F1 ~ z + Alter, Gitter-ML.
+    const gebDatei = path.join(ROOT, 'tools', 'quellen', 'junior-geburtsjahre.json');
+    if (fs.existsSync(gebDatei)) {
+        const geb = JSON.parse(fs.readFileSync(gebDatei, 'utf8'));
+        const alterVon = n => geb[n] && wert[n] && wert[n].jahr ? wert[n].jahr - geb[n].jahr : null;
+        const pa = Object.entries(wert).filter(([n]) => letzte[n] <= 2023 && alterVon(n) != null)
+            .map(([n, v]) => ({ z: (v.w - zm) / zs, al: alterVon(n), f1: f1Slug(n) && PR[f1Slug(n)] ? 1 : 0, serie: v.serie }));
+        const am = pa.reduce((x, p) => x + p.al, 0) / pa.length;
+        const fit = mitAlter => { let b = null;
+            for (let A = -8; A <= 2; A += 0.1) for (let B = 0; B <= 5; B += 0.1) for (let C = mitAlter ? -2 : 0; C <= (mitAlter ? 1 : 0); C += 0.05) {
+                let ll = 0; for (const p of pa) { const pr = 1 / (1 + Math.exp(-(A + B * p.z + C * (p.al - am)))); ll += p.f1 ? Math.log(pr) : Math.log(1 - pr); }
+                if (!b || ll > b.ll) b = { ll, A, B, C }; } return b; };
+        const f0 = fit(false), f1 = fit(true);
+        const aucVon = sc => { const j = pa.filter(p => p.f1), n = pa.filter(p => !p.f1); let g = 0;
+            for (const x of j) for (const y of n) g += sc(x) > sc(y) ? 1 : sc(x) === sc(y) ? 0.5 : 0; return g / (j.length * n.length); };
+        console.log(`  Alter (n ${pa.length} von ${pool.length}, Ø ${am.toFixed(1)} J. in der besten Saison): AUC nur z ${aucVon(p => p.z).toFixed(3)}, z + Alter ${aucVon(p => f1.B * p.z + f1.C * (p.al - am)).toFixed(3)} · logit ${f1.A.toFixed(1)} + ${f1.B.toFixed(1)}·z ${f1.C >= 0 ? '+' : '−'} ${Math.abs(f1.C).toFixed(2)}·(Alter − Ø) · Likelihood-Gewinn ${(f1.ll - f0.ll).toFixed(1)} (χ² 1 FG: ≥ 1,9 = p < 0,05)`);
+        for (const s of ['F2', 'F3', 'FRECA']) { const t = pa.filter(p => p.serie === s); if (!t.length) continue;
+            const ja = t.filter(p => p.f1), ne = t.filter(p => !p.f1), m = x => x.length ? (x.reduce((q, p) => q + p.al, 0) / x.length).toFixed(1) : '–';
+            console.log(`    beste Saison in ${s}: Alter F1-Aufsteiger ${m(ja)} (n ${ja.length}), übrige ${m(ne)} (n ${ne.length})`); }
+        const ak = a.filter(x => alterVon(x.name) != null);
+        const res = regression(ak.map(x => [x.w, alterVon(x.name)]));   // Alter bereinigt um Elo
+        console.log(`  Alter ↔ echte Karriere-Spitze (Anker n ${ak.length}): Spearman ${spearman(ak.map(x => [-alterVon(x.name), x.spitze])).toFixed(2)}, Elo ${spearman(ak.map(x => [x.w, x.spitze])).toFixed(2)}, Elo-bereinigtes Alter ${spearman(ak.map(x => [-(alterVon(x.name) - res.a - res.b * x.w), x.spitze])).toFixed(2)}`);
+        for (const n of ['Tim Tramnitz', 'Joshua Dürksen', 'Alex Dunne', 'Andrea Kimi Antonelli', 'Oliver Bearman', 'Isack Hadjar'])
+            if (wert[n]) console.log(`    ${n.padEnd(22)} beste Saison ${wert[n].serie} ${wert[n].jahr}, Alter ${alterVon(n) ?? '?'}`);
+    }
 }
 const feederWerte = [];
 for (const f of FEEDER) {
@@ -237,10 +284,10 @@ for (const [, v] of mit) v.z = Math.round((v.w - mw) / sd * 100) / 100;
 for (const [, v] of mit) v.reife = Math.max(-2, Math.min(2, -Math.round((v.w - mw) / sd)));
 console.log(`\nFEEDER: ${mit.length} von ${FEEDER.length} mit Junior-Elo (ohne: ${feederWerte.filter(x => !x[1]).map(x => x[0]).join(', ') || '–'})`);
 const zeig = mit.slice().sort((p, q) => q[1].w - p[1].w);
-const fmt = ([n, v]) => `    ${n.padEnd(24)} ${v.serie.padEnd(5)} Wert ${v.w.toFixed(0)} ${v.gruppe.padEnd(5)} → Potenzial ${v.pot}, Debüt ${v.deb}, Reife ${v.reife >= 0 ? '+' : ''}${v.reife}`;
+const fmt = ([n, v]) => `    ${n.padEnd(24)} ${v.serie.padEnd(5)} Wert ${v.w.toFixed(0)} ${v.gruppe.padEnd(5)} → Potenzial ${v.pot}, Debüt ${v.deb}, Reife ${v.reife >= 0 ? "+" : ""}${v.reife}, z ${v.z}`;
 console.log('  Spitze:'); zeig.slice(0, 8).forEach(x => console.log(fmt(x)));
 console.log('  Ende:'); zeig.slice(-5).forEach(x => console.log(fmt(x)));
-for (const n of ['Frederik Vesti', 'Théo Pourchaire', 'Ricardo Escotto', 'Carl Bennett']) { const x = mit.find(y => y[0] === n); if (x) console.log('  ' + fmt(x).trim()); }
+for (const n of ['Frederik Vesti', 'Théo Pourchaire', 'Ricardo Escotto', 'Carl Bennett', 'Tim Tramnitz', 'Joshua Dürksen', 'Alex Dunne']) { const x = mit.find(y => y[0] === n); if (x) console.log('  ' + fmt(x).trim()); }
 
 if (WRITE) {
     const ziel = path.join(ROOT, 'data', 'feeder-elo.js');
