@@ -105,6 +105,7 @@ node tests/pace-alter-real.js                          Pace-Δ desselben Fahrers
 node tests/rost-real.js                                Rost real: Pace nach Pausen (Monate), Quali-Rückstand auf den Teamkollegen je Rennen nach der Rückkehr, (C) nach Erfahrung alle Jahre
 node tests/rost-konstanz.js                            Rost real an der Konstanz: Ausreißerquote (wie build-consistency.js) nach der Rückkehr, Verhältnis zum Pace-Rost
 SIMCORE_FROM_INDEX=1 node tests/vor-start-beendet.js 1972 10   Wächter: vor dem Start Verstorbene/Zurückgetretene später im Spiel? Soll 0 (~4 Min.)
+node tests/nationen-soll.js [maki …]                 SOLL: Fahrer-Nationen je Konstrukteur und Saison in % (F1DB) → tests/output/nationen-soll.json, Abgleich Landsmann-Liste
 SIMCORE_FROM_INDEX=1 node tests/rost-spiel.js 1975 8 1  Rost im Spiel: Ereignisse je Saison, Pause, Rost real/generiert (~2 Min.)
 SIMCORE_FROM_INDEX=1 node tests/pace-dauerlauf.js 2025 11 2   Pace realer Fahrer nach dem Datenende (~4 Min.)
 SIMCORE_FROM_INDEX=1 node tests/feld-verteilung-dauerlauf.js 2025 16 3   Pace-Verteilung im Feld je Saison (~5 Min.)

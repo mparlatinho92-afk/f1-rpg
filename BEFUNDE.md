@@ -64,6 +64,20 @@ Ersatzfahrer bei March (Pool-Gruppe B). Vermutet war wieder das Sonderzeichen (�
   SEASON_DATA 1972 noch steht (Connew), also zu Recht. Ø Starter je Rennen 23,2–25,2, Pool 63–90 (läuft nicht leer).
   Start 1955: 19 Indy-Fahrer schon beim Start im Pool — das gewollte Indy-Fenster (`INDY_CAREER_WINDOW` 3), unverändert.
 
+## Nationen je Konstrukteur: SOLL-Inventur aus F1DB (30.11.2026, `tests/nationen-soll.js`)
+
+Jede Rennmeldung 1950–2025 (auch DNQ/DNPQ, ohne Indy 500), Fahrer-Nation je Konstrukteur und Saison in %:
+153 Konstrukteure, 961 Konstrukteur-Saisons → `tests/output/nationen-soll.json`.
+- **Landsmann-Liste** (`NATIONALITY_ONLY_CONSTRUCTORS`, 35 Einträge) gegen F1DB: 31 zu 100 % erfüllt. Abweichend:
+  **Maki** JPN nur 25 % (GBR 50, NZL 25 — Ganley, Trimmer), **Amon** NZL 80 % (AUS 20 — Larry Perkins 1974).
+  `talbot` (nur Werkseinsätze) misst F1DB nicht getrennt: Talbot-Lago gesamt FRA 69 · BEL 19 · MON 7 (Privatiers
+  eingeschlossen). `belsa` steht nicht in F1DB.
+- **Nicht in der Liste, aber ≥ 90 % einer Nation** (≥ 5 Meldungen): Lancia ITA 92 % (13), BRP GBR 100 % (19), Trojan
+  AUS 100 % (8), Merzario ITA 100 % (32).
+- **Landsleute im Feld** (Fahrer-Nation = Land des Konstrukteurs) je Jahrzehnt: 1950er 47 % · 60er 40 · 70er 26 ·
+  80er 37 · 90er 25 · 2000er 16 · 2010er 12 · 2020er 15 %.
+- ⚠ Messgrenze: Konstrukteur, nicht Rennstall — Werks- und Privat-Einsätze desselben Chassis sind zusammen gezählt.
+
 ## Generierte Fahrer im selben Spielstand (30.11.2026, Analyse, nicht behoben)
 
 6 generierte in 10 Saisons. „Außenwelt zulassen" (`externalTransfers`) ist NICHT die Ursache — es schaltet den Pool
