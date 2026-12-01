@@ -121,6 +121,40 @@ Ursache — es schaltet den Pool echter Fahrer zu; aus heißt mehr Generierte.
 je Rennen, ohne Indy 500): 146 Konstrukteur-Saisons — 1950er 33 %, 1960er 28 %, 1970er 31 %, 1980er 14 %, 1990er 4 %,
 ab 2000 0 %. Darunter große Namen (Ligier 1976, Wolf 1977, Williams 1978, Renault 1977/78, Fittipaldi 1975/78). Im Spiel
 (Start 1950, 2 Läufe bis 2025): 130 davon gemeldet, **88 (68 %) fahren mit ≥ 2 Wagen**, in 750 von 1 465 Team-Rennen.
+- **Je Rennen** (gleiches Werkzeug, Konstrukteur × Strecke): real 1 Wagen, im Spiel ≥ 2 — 1950er 67 % · 1960er 67 % ·
+  1970er 50 % · 1980er 58 % · 1990er 26 %; Spitzen Fittipaldi 1975–79, AGS/March 1987, Ligier 1977, Ensign 1982.
+  ⚠ **Messfalle „weniger als real"** (1950er 54 % der Team-Rennen): F1DB zählt Kundenwagen zum Konstrukteur (jeder
+  Privat-Maserati = „maserati"), das Spiel führt sie teils als eigene Teams/Gäste — nicht als Fehlbestand lesen.
+- **Plan (Nutzer 01.12.2026):** Saison-Soll aus F1DB (Rennen mit 0/1/2/3 Wagen je Konstrukteur), zum Saisonstart
+  GEWICHTET auf die Rennen verteilt (nicht exakt je Rennen, nicht völlig frei). Kein eigener Rennstall-Begriff.
+- **Gewichte aus F1DB** (`tests/team-heimrennen.js`, Teilsaisons, Odds-Verhältnis gegen Zufall): Heimrennen — kleine
+  Teams (≤ ⅓ der Rennen) 5,8 (1950er 11,6 · 1960er 5,1 · 1970er 5,3 · 1980er 1,7), mittlere (≤ ⅔) 1,7, große 1,1.
+  Kontinent unter den Auswärtsrennen: klein 1,4 · mittel 1,4 · groß 1,1; Nordamerika klein 16,8 (n 8 Saisons, 13
+  Meldungen — dünn). Ab 1990 keine Vorliebe mehr messbar (n 6). ⚠ Messfalle: Kontinent NICHT über alle Meldungen
+  messen — der Heimsog verdrängt ihn rechnerisch (erste Fassung zeigte 1950er klein 0,2 statt 1,2). „Klein" enthält
+  die festen Heimteams (`HOME_ONLY_CONSTRUCTORS`: LDS, Kojima …), die ohnehin eine harte Regel haben.
+- **Heimsog hängt an der ZAHL der Rennen, nicht am Jahrzehnt** (F1DB bis 1989, Teams mit Heimrennen im Kalender):
+  1 Rennen 69 % zu Hause gegen 12 % Zufall (Gewicht **16,5**, 70 Saisons) · 2 Rennen 4,9 · ≥ 3 und ≤ ⅓ 1,8 · mehr 1,3.
+  Die Einteilung nach Kalenderanteil × Dekade verwässerte die Ein-Rennen-Teams (Aintree 1955 19,6 statt 26).
+
+**Umgesetzt (02.12.2026):** `getTeamPresence` würfelt Teilsaisons: Anzahl aus `TEAM_PRESENCE`, Strecken gewichtet
+(Heim nach Rennzahl, Kontinent, `VENUE_PULL` auf Auswärtsrennen), einmal je Team und Saison (`_praesenzWurf` am Team).
+`applyTeamPresenceToPlans` erhält die Rennzahl eines Fahrerplans (sonst Schnittmenge: 1955 −0,9 Meldungen je Rennen).
+Wagen-Soll `data/team-cars.js` (`tests/build-team-cars.js`, 413 von 961 Konstrukteur-Saisons) und `getTeamCarsAt` sind
+eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
+- **Warum aus — Zerlegung** (Meldungen je Rennen, 6 Sims): 1965 ohne 20,6 · nur Würfel 20,5 · nur Wagen 19,2 · beides
+  19,1; 1975 24,9 · 24,8 · 23,0 · 22,6. Der Würfel ist neutral, der Wagendeckel kostet 1,4–1,9: die überzähligen
+  Zweitwagen sind meist ECHTE Fahrer im falschen Team (real eigener March, im Spiel zweiter Fittipaldi) und
+  verschwinden, statt zu ihrem Team zu wechseln. Scharf geschaltet: 1975 Meldungen +0,1 → −3,3, DNQ 2,4 → 0,5 (real
+  1,4). Vor dem Einschalten braucht es die Gast-Umleitung zu einem Team mit freiem Soll-Platz (Zielkonflikt
+  Programmtreue/Startfeld, 31.08.2026 vertagt). Wagen je Rennen mit Deckel: real 1 Wagen, im Spiel ≥ 2 — 1950er
+  67 → 32 %, 1970er 50 → 13 %, 1980er 58 → 13 % (`tests/wagen-je-rennen.js`).
+- **Ergebnis Würfel allein** (`mc-entries-dnq`, 20 Sims, Meldungen je Rennen gegen real, vorher → nachher): 1955
+  −0,3 → −0,3 · 1960 −0,6 → −0,5 · 1975 +0,1 → +0,2 · 1985 −1,1 → −0,9. Ticker-Parität 40/40.
+- **Bekannte Abweichung je Strecke:** Aintree 1955 25,0 → 19,6 (real 26) — britische Teams brachten zum Heimrennen
+  MEHR Wagen, das steckt im (ausgeschalteten) Wagen-Soll. Kyalami 1985 19,2 → 24,2 (real 21): der reale Boykott
+  (Ligier, Renault) ist ein Grund, den der Würfel nicht kennt. Streuung über die Strecken ab 1980 kleiner (1985 SD
+  1,7 → 0,7), weil `VENUE_PULL` dort bewusst 1,0 ist.
 
 ## Ewiger Privateer, Rückkehr nach Karriereende (Spielstände 1980–1988, 23.11.2026)
 
