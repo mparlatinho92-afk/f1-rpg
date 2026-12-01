@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.59</title>
+    <title>F1 RPG v0.9.21.60</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.59 (aktuell) - 01.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.60 (aktuell) - 02.12.2026</div>
+                            <div>&#8226; NEU: Teams mit Teilsaison treten so oft an wie real, die Strecken werden gewichtet gewuerfelt - Heimrennen, Kontinent und beliebte Strecken bevorzugt</div>
+                            <div>&#8226; NEU: Wagen-Soll je Konstrukteur aus F1DB eingebaut (noch ausgeschaltet)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.59 - 01.12.2026</div>
                             <div>&#8226; FIX: Teams mit Landsmann-Regel nehmen einen echten Fahrer anderer Nation, statt einen Landsmann zu erfinden (Rebaque, Kojima, Amon)</div>
                             <div>&#8226; FIX: Stirbt der Besitzer eines Ein-Mann-Konstrukteurs, steigt das Team sofort aus - kein Ersatzfahrer</div>
                             <div>&#8226; NEU: Meldeliste zeigt den verstorbenen Besitzer durchgestrichen mit Grund</div>
@@ -4119,6 +4122,7 @@
     <script src="data/era-first-names.js"></script>
     <script src="data/circuit-layouts.js"></script>
     <script src="data/presence.js"></script>
+    <script src="data/team-cars.js"></script>
     <script src="data/driver-starts.js"></script>
     <script src="data/venue-pull.js"></script>
     <script src="data/race-grid.js"></script>
@@ -4531,7 +4535,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.59';
+        const VERSION = '0.9.21.60';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -8940,7 +8944,8 @@
             return (w[0] || roh || '???').substring(0, 3).toUpperCase();
         }
 
-        function getTeamPresence(team, year) {
+        // Reale Praesenz aus TEAM_PRESENCE: 1 = volle Saison, [circuit…] = Teilsaison, null = unbekannt.
+        function _teamPresenceReal(team, year) {
             if (typeof TEAM_PRESENCE === 'undefined' || !team) return null;
             const row = TEAM_PRESENCE[year];
             if (!row) return null;
@@ -8949,6 +8954,90 @@
             if (row[k1] !== undefined) return row[k1];
             const k2 = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
             return row[k2] !== undefined ? row[k2] : null;
+        }
+
+        // === SAISON-SOLL STATT EXAKTER STRECKEN (01.12.2026, Nutzer) ===
+        // Teilsaison: WIE VIELE Rennen ein Team bestreitet, kommt aus der Realitaet (Laenge der TEAM_PRESENCE-Liste),
+        // WELCHE, wird zum Saisonstart gewichtet gewuerfelt — „spannend bleibt, wann gemeldet wird". Nicht voellig frei:
+        // Heimsog und Kontinent aus F1DB (tests/team-heimrennen.js, Odds gegen Zufall, BEFUNDE.md): Heim nach Zahl der
+        // Rennen 16,5 / 4,9 / 1,8 / 1,3 (s. unten), ab 1990 keiner; Kontinent unter den Auswaertsrennen 1,4 (gross 1,1),
+        // nordamerikanische Kleinteams 16,8; Streckensog VENUE_PULL auf Auswaertsrennen.
+        // HOME_ONLY_CONSTRUCTORS bleiben hart auf ihren Heimrennen. Am selben Wurf haengt der Wagenplan (TEAM_CARS:
+        // Rennen mit 1/2/3+ Wagen), den applyConstructorCarCap je Rennen liest — ersetzt dort _carsThisSeason.
+        // DER WURF FAELLT EINMAL je Team und Saison (wie _carsRoll, v0.9.16.10) und liegt am Team (_praesenzWurf),
+        // damit Startplaene, Grid-Fueller und Gastauftritte dieselbe Liste sehen — auch nach dem Laden.
+        const _kalenderJahr = {};
+        function _praesenzWurf(team, year) {
+            if (!team) return null;
+            if (team._praesenzWurf && team._praesenzWurf.jahr === year) return team._praesenzWurf;
+            const real = _teamPresenceReal(team, year);
+            const key = String(team.histId || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const soll = (typeof TEAM_CARS !== 'undefined' && TEAM_CARS[year]) ? TEAM_CARS[year][key] : null;
+            if (real == null && !soll) return null;
+            const cal = _kalenderJahr[year] || (_kalenderJahr[year] = (buildRacesForYear(year) || []).filter(r => !istIndy500(r) && r.circuitId));
+            if (!cal.length) return null;
+            const ids = cal.map(r => r.circuitId.toLowerCase());
+            const land = r => { const c = r.country; if (!c) return null; const i = c.length === 3 ? c : convertEmojiToIOC(c);
+                return i ? ((typeof HOME_NATION_ALIAS !== 'undefined' && HOME_NATION_ALIAS[i]) || i) : null; };
+            let strecken = null;   // null = volle Saison (getTeamPresence liefert dann weiter 1)
+            if (Array.isArray(real)) {
+                const idSet = new Set(ids);
+                const n = real.filter(c => idSet.has(c)).length;
+                const heim = homeOnlyConstructorNations(team);
+                const tn = team.nation || (typeof CONSTRUCTOR_NATIONS !== 'undefined' && CONSTRUCTOR_NATIONS[String(team.id || '').toUpperCase()]) || '';
+                const tIoc = tn ? (tn.length === 3 ? tn : convertEmojiToIOC(tn)) : null;
+                const region = r => (typeof VENUE_REGION !== 'undefined' && VENUE_REGION[r.circuitId.toLowerCase()]) || 'EU';
+                const tRegion = tIoc ? (cal.find(r => land(r) === tIoc) ? region(cal.find(r => land(r) === tIoc))
+                    : (EU_NATIONS.has(tIoc) ? 'EU' : (['USA', 'CAN', 'MEX'].includes(tIoc) ? 'NA' : null))) : null;
+                const anteil = n / cal.length, dek = year < 1960 ? 0 : year < 1970 ? 1 : year < 1980 ? 2 : year < 1990 ? 3 : 4;
+                // Heimsog nach ZAHL der Rennen (F1DB bis 1989, Teams mit Heimrennen im Kalender): 1 Rennen 16,5 (69 %
+                // zu Hause gegen 12 % Zufall), 2 Rennen 4,9, ≥ 3 und ≤ ⅓ 1,8, mehr 1,3. Die erste Fassung nach Anteil ×
+                // Dekade verwaesserte die Ein-Rennen-Teams: Aintree 1955 19,6 statt real 26 Meldungen.
+                const wHeim = dek >= 4 ? 1 : n === 1 ? 16.5 : n === 2 ? 4.9 : anteil <= 1 / 3 ? 1.8 : 1.3;
+                const wKont = dek >= 4 ? 1 : anteil > 2 / 3 ? 1.1 : (tRegion === 'NA' && anteil <= 1 / 3 ? 16.8 : 1.4);
+                let kand = cal.map((r, i) => i);
+                if (heim) kand = kand.filter(i => heim.includes(land(cal[i])));
+                // Streckensog (VENUE_PULL, wie _pickPrivateerRaces) nur auf Auswaertsrennen — er ist ohne Landsleute
+                // gemessen. Ohne ihn halbierte sich 1955 die Streuung der Meldungen ueber die Strecken (4,1 → 2,3).
+                const vp = i => { if (typeof VENUE_PULL === 'undefined' || year >= 1980) return 1;
+                    const e = VENUE_PULL[cal[i].circuitId.toLowerCase()]; return e ? (e[String(Math.floor(year / 10) * 10)] || e['*'] || 1) : 1; };
+                const w = kand.map(i => land(cal[i]) && land(cal[i]) === tIoc ? wHeim : (tRegion && region(cal[i]) === tRegion ? wKont : 1) * vp(i));
+                strecken = _weightedDraw(kand, w, Math.min(n, kand.length)).sort((a, b) => a - b).map(i => ids[i]);
+            } else if (real !== 1 && real != null) return null;
+            // Wagenplan: Soll-Anteile auf die bestrittenen Rennen verteilt, zufaellig welche.
+            let wagen = null;
+            if (soll) {
+                const bestritten = strecken || ids, tot = soll[0] + soll[1] + soll[2];
+                if (tot > 0) {
+                    const n3 = Math.round(bestritten.length * soll[2] / tot), n2 = Math.round(bestritten.length * soll[1] / tot);
+                    const misch = bestritten.slice();
+                    for (let i = misch.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [misch[i], misch[j]] = [misch[j], misch[i]]; }
+                    wagen = {};
+                    misch.forEach((c, i) => { wagen[c] = i < n3 ? 3 : i < n3 + n2 ? 2 : 1; });
+                }
+            }
+            team._praesenzWurf = { jahr: year, strecken, wagen };
+            return team._praesenzWurf;
+        }
+
+        function getTeamPresence(team, year) {
+            const real = _teamPresenceReal(team, year);
+            if (!Array.isArray(real)) return real;
+            const w = _praesenzWurf(team, year);
+            return (w && w.strecken) ? w.strecken : real;
+        }
+
+        // Wagen-Soll dieses Teams an dieser Strecke (1, 2 oder 3 = „3+"), null = kein Plan (Aera-Deckel gilt).
+        // ⚠ AUS bis zur Umleitung (Nutzer 02.12.2026): scharf geschaltet kostete es 1,4–1,9 Meldungen je Rennen
+        //   (1965/1975), weil die ueberzaehligen Zweitwagen meist ECHTE Fahrer im falschen Team sind — sie
+        //   verschwanden statt zu ihrem Team zu wechseln. Erst mit Gast-Umleitung zu einem Team mit freiem
+        //   Soll-Platz einschalten (BEFUNDE.md, Ein-Auto-Teams; Zielkonflikt Programmtreue/Startfeld).
+        const WAGEN_SOLL_AKTIV = false;
+        function getTeamCarsAt(team, year, circuitId) {
+            if (!WAGEN_SOLL_AKTIV || !team || !circuitId) return null;
+            const w = _praesenzWurf(team, year);
+            const n = w && w.wagen ? w.wagen[String(circuitId).toLowerCase()] : null;
+            return n == null ? null : n;
         }
 
         // === GASTAUFTRITTE: FAHRER ZIEHT KURZ ZU EINEM ANDEREN TEAM (v0.9.15.89) ===
@@ -9834,12 +9923,26 @@
             }
             const allowedSet = new Set(allowed);
             _programm[t.id] = allowed;
+            // Gewuerfelte Teamliste (getTeamPresence, 01.12.2026): ein Plan auf den ECHTEN Strecken schrumpfte beim
+            // Beschneiden auf die Schnittmenge — 1955 −0,9 Meldungen je Rennen. Der Fahrer behaelt deshalb seine
+            // Rennzahl (so viele, wie er real beim Team gefahren waere) und bekommt sie auf den gewuerfelten Strecken.
+            const _real = _teamPresenceReal(t, year);
+            const _realSet = Array.isArray(_real) && p !== _real ? new Set(_real) : null;
             drivers.forEach(d => {
                 if (d.team !== t.id) return;
                 // Werksfahrer (kein Plan = jedes Rennen) bekommen die realen Strecken,
                 // alle mit Plan werden darauf beschnitten.
                 if (Array.isArray(d.scheduledRaces)) {
-                    if (!nurOhnePlan) d.scheduledRaces = d.scheduledRaces.filter(c => allowedSet.has(c));
+                    if (!nurOhnePlan) {
+                        const vorher = d.scheduledRaces;
+                        d.scheduledRaces = vorher.filter(c => allowedSet.has(c));
+                        if (_realSet) {
+                            const ziel = Math.min(allowed.length, vorher.filter(c => _realSet.has(c)).length);
+                            const frei = allowed.filter(c => !d.scheduledRaces.includes(c));
+                            while (d.scheduledRaces.length < ziel && frei.length)
+                                d.scheduledRaces.push(frei.splice(Math.floor(Math.random() * frei.length), 1)[0]);
+                        }
+                    }
                 } else d.scheduledRaces = allowed.slice();
             });
         });
@@ -10762,15 +10865,19 @@
             return activeDrivers;
         }
 
-        function applyConstructorCarCap(drivers, teams, year) {
+        // circuitId (seit 01.12.2026): Wagen-Soll dieses Rennens aus dem Saisonwurf (getTeamCarsAt, TEAM_CARS) —
+        // ersetzt den Saisonwuerfel _carsThisSeason, wo Daten da sind. 3 = „3+" → Aera-Deckel.
+        function applyConstructorCarCap(drivers, teams, year, circuitId) {
             const capEra = _maxCarsPerConstructor(year);
             const byTeam = {};
             drivers.forEach(d => { if (d.team) (byTeam[d.team] = byTeam[d.team] || []).push(d); });
             const out = new Set(drivers.filter(d => !d.team));
             for (const [tid, ds] of Object.entries(byTeam)) {
                 const t = (teams || []).find(x => x.id === tid);
+                const _soll = (t && circuitId) ? getTeamCarsAt(t, year, circuitId) : null;
                 const cap = isSingleSeatConstructor(t || tid)
                     ? 1
+                    : _soll != null ? (_soll >= 3 ? capEra : Math.min(capEra, _soll))
                     : Math.min(capEra, (t && t._carsThisSeason) || capEra);
                 if (ds.length <= cap) { ds.forEach(d => out.add(d)); continue; }
                 ds.slice().sort((a, b) => (b.pace || 0) - (a.pace || 0))
@@ -16353,7 +16460,7 @@
             if (!isIndyRace) {
                 activeDrivers = activeDrivers.filter(d => privateerEntersRace(d, race));
                 // [SYNC simulateRace] Ära-Wagenlimit je Konstrukteur (v0.9.14.96)
-                activeDrivers = applyConstructorCarCap(activeDrivers, GAME_STATE.teams, GAME_STATE.currentYear);
+                activeDrivers = applyConstructorCarCap(activeDrivers, GAME_STATE.teams, GAME_STATE.currentYear, race && race.circuitId);
                 if (_dnpqOut.size) activeDrivers = activeDrivers.filter(d => !_dnpqOut.has(d.id));
             }
 
@@ -17510,7 +17617,7 @@
                 });
                 // [SYNC simulateRace] Logik zentral in privateerEntersRace.
                 activeDrivers = activeDrivers.filter(d => privateerEntersRace(d, race));
-                activeDrivers = applyConstructorCarCap(activeDrivers, GAME_STATE.teams, GAME_STATE.currentYear);
+                activeDrivers = applyConstructorCarCap(activeDrivers, GAME_STATE.teams, GAME_STATE.currentYear, race && race.circuitId);
             }
 
             // Training-Performance (mehr Varianz als Qualifying – Freie Session, Setup-Läufe)
@@ -17656,7 +17763,7 @@
             if (!isIndyRace) {
                 // [SYNC simulateRace] Logik zentral in privateerEntersRace.
                 activeDrivers = activeDrivers.filter(d => privateerEntersRace(d, race));
-                activeDrivers = applyConstructorCarCap(activeDrivers, GAME_STATE.teams, GAME_STATE.currentYear);
+                activeDrivers = applyConstructorCarCap(activeDrivers, GAME_STATE.teams, GAME_STATE.currentYear, race && race.circuitId);
                 // [SYNC simulateRace] Zu duennes Feld schon HIER auffuellen, nicht erst im
                 // Rennen — sonst stehen am Start Fahrer, die nie eine Zeit gefahren sind.
                 const _gs = getGridSize(GAME_STATE.currentYear, race);
