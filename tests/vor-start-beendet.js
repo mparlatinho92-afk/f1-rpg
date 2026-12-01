@@ -4,7 +4,7 @@
  * Zählt Fahrer mit histId, deren letzte reale Saison (HIST_DRIVERS[7]) vor dem Startjahr liegt, in Feld oder Pool.
  * Soll: 0 — Ausnahmen mit Meldung in SEASON_DATA ≥ Startjahr (z. B. Mazet 1972) und das Indy-Fenster (Start ≤ 1960).
  * Dazu Ø Starter je Rennen und Poolgröße je Saison (der Pool darf nicht leerlaufen).
- * Aufruf: SIMCORE_FROM_INDEX=1 node tests/vor-start-beendet.js [Startjahr=1972] [Saisons=10]   (~4 Min.)
+ * Aufruf: SIMCORE_FROM_INDEX=1 node tests/vor-start-beendet.js [Startjahr=1972] [Saisons=10]
  */
 const { getContext } = require('./sim-core');
 const [JAHR = 1972, SAISONS = 10] = process.argv.slice(2).map(Number);

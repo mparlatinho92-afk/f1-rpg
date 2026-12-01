@@ -45,6 +45,7 @@ versehentlich zurück.
 | Nationsnamen: 51 von 119 Generator-Nationen nur als Kürzel (05.11.2026) | `nationDisplayName`, `NATION_OPTIONS`, `Intl.DisplayNames` |
 | Ära-Abhängigkeit: das Auto zählt heute mehr | Auto/Fahrer-Verhältnis, Spearman-Fallen (⚠ `ERA_CAR_WEIGHT` wieder entfernt) |
 | **Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026)** | `initReservePool` careerOk/`_stillToCome`, Pool-Gruppen A/B, `tests/vor-start-beendet.js` |
+| **Generierte Fahrer in historischen Saisons: die Landsmann-Regel (01.12.2026)** | `NATIONALITY_ONLY_CONSTRUCTORS`, `enforceNationalityOnlySeats`, `_teamNationOk`, `_besitzerTodAusstieg`, Ein-Auto-Teams, `tests/notnagel-waechter.js` |
 
 ---
 
@@ -78,14 +79,48 @@ Jede Rennmeldung 1950–2025 (auch DNQ/DNPQ, ohne Indy 500), Fahrer-Nation je Ko
   80er 37 · 90er 25 · 2000er 16 · 2010er 12 · 2020er 15 %.
 - ⚠ Messgrenze: Konstrukteur, nicht Rennstall — Werks- und Privat-Einsätze desselben Chassis sind zusammen gezählt.
 
-## Generierte Fahrer im selben Spielstand (30.11.2026, Analyse, nicht behoben)
+## Generierte Fahrer in historischen Saisons: die Landsmann-Regel (30.11./01.12.2026, B + Besitzer-Tod behoben)
 
-6 generierte in 10 Saisons. „Außenwelt zulassen" (`externalTransfers`) ist NICHT die Ursache — es schaltet den Pool
-echter Fahrer zu; aus heißt mehr Generierte. 5 von 6 tragen `_genReason: 'pool-empty'` (echt gesucht, keiner passte).
-- **Japaner** (Kaito Oki 1976 bei Maki, Ersatz Christian Sugimoto): `NATIONALITY_ONLY_CONSTRUCTORS.maki = ['JPN']`
-  (data/hist.js) widerspricht F1DB — Maki fuhr Ganley (NZL) 1974, Fushida (JPN) 1975, Trimmer (GBR) 1975–76.
-- **Mexikaner** (Enrique Salas, WM 1981 mit Pace 98; Guillermo Hernández, WM 1980; Javier Gonzales): offen. Salas
-  trägt KEINEN `_genReason` — erzeugt auf einem Weg ohne Echt-Suche. Kandidat (unbelegt): `rebaque = ['MEX']`.
+**Anlass:** Spielstand Start 1972, 10 Saisons, 6 Generierte. „Außenwelt zulassen" (`externalTransfers`) ist NICHT die
+Ursache — es schaltet den Pool echter Fahrer zu; aus heißt mehr Generierte.
+
+**Messung** `tests/notnagel-waechter.js` (220 Läufe, 22 Startjahre 1950–2013 × 10, je bis 2025; 8 854 Saisons,
+152 782 Rennen; Echt-Anteil 100 %): 304 Erfundene, **252 in GP-Rennen eingesetzt** (Soll 0), 52 nie gefahren.
+- **Alle 252 sitzen bei Teams der Landsmann-Liste** (`NATIONALITY_ONLY_CONSTRUCTORS`): Rebaque MEX 98 · Kojima JPN 60
+  · Amon NZL 50 · Apollon SUI 11 · Maki JPN 11 · ENB BEL 7 · Martini FRA 6 · Parnelli USA 5 · Eifelland GER 2 · Stebro,
+  Bellasi je 1. Jahrzehnt: 1970er 244, 1960er 8; ab Start 1980 null.
+- **Strukturell, kein Zufall:** je Team genau EIN Jahr (Rebaque nur 1979, Kojima 1976/77, Amon 1974) — fast jeder Lauf,
+  der das Jahr durchläuft, erfindet dort einen Fahrer.
+- **Echte Fahrer waren frei:** 248 von 252 mit > 0 freien echten Kandidaten (Ø 66–94), nur keiner der Nation; 4 Fälle
+  passend frei (ungeklärt). Pool wirklich leer: 0.
+- **Pfad:** 205 `enforceNationalityOnlySeats` beim Saisonstart (ein anderer Weg setzt einen Nicht-Landsmann, die
+  Räumung wirft ihn hinaus und erfindet einen Landsmann — ohne `_genReason`), 25 `processMidSeasonDismissals`, 13
+  `applyPendingNonWMDeaths` (Tod bei Nicht-WM-Rennen), Rest Einzelfälle. Zeitpunkt: 209 Saisonwechsel, 43 in der Saison.
+- **F1DB-Gegenprobe, gab es Landsleute?** Rebaque 1979: 3 Meldungen, ein Auto, nur Héctor Rebaque — der einzige
+  Mexikaner 1975–82. Das Spiel gibt dem Team zwei Sitze → der zweite braucht einen Mexikaner, den es nie gab. Kojima:
+  drei echte Japaner (Hasemi, Hoshino, Takahara), alle Einmal-Melder beim Heimrennen. Amon 1974: NZL-Fahrer gab es
+  (Hulme, Ganley, Nicholson), alle anderweitig gebunden; real fuhr dort auch Perkins (AUS).
+- **Wirkung:** die 252 fuhren 13 049 Rennen in 1 269 Saisons und gewannen **1 181** (9 % ihrer Starts; 51 mit ≥ 10
+  Siegen), Pace beim Erzeugen Ø 73,5 (18 ≥ 90). Spielstand 1972: Salas (Rebaque → Tyrrell) WM 1981, Hernández WM 1980.
+- **Liste gegen F1DB** (`tests/nationen-soll.js`): `maki = ['JPN']` falsch (25 % JPN), `amon = ['NZL']` 80 %.
+- ⚠ **Messfalle:** `_genReason` fehlt auf den Pfaden `enforceNationalityOnlySeats` und Indy/GP-Räumung — wer nur
+  „pool-empty" zählt, übersieht 205 der 252.
+
+**Behoben (01.12.2026, Nutzerentscheid):**
+- **Besitzer-Tod:** Identitäts-Team (`CONSTRUCTOR_IDENTITY_DRIVERS`) steigt beim Tod des Besitzers SOFORT aus, kein
+  Ersatz (`_besitzerTodAusstieg`, an allen vier Todesstellen); Meldeliste zeigt den Besitzer durchgestrichen mit
+  „(✝ verstorben – Team ausgestiegen)". Kein Plot Armor — der Tod bleibt gewürfelt. Erzwungener Test (Purley/LEC 1977
+  nach Rennen 9): danach 0 LEC-Wagen, 0 Erfundene, 1978 Team weg. Ticker-Parität 40/40.
+- **B, Landsmann-Regel weich:** kein freier echter Landsmann → bester echter Fahrer jeder Nation (`_findRealSeatCandidate`,
+  `acquireSeatDriver`); `enforceNationalityOnlySeats` räumt nur noch, wenn ein echter Landsmann frei ist
+  (`nurLandsleute`). Wächter Start 1974/1977 × 10 Läufe: vorher 31 eingesetzte Erfundene, danach **0**.
+- **Kehrseite gemessen:** Fremde in Landsmann-Teams je Meldung: Start 1955 0,7 % (1 von 143), Start 1972 4,0 % (7 von
+  173; Rebaque 1979 Nilsson/Takahara = zweiter Sitz, Apollon 1977, Parnelli 1974 Pilette). Die Regel hält.
+
+**Ein-Auto-Teams (01.12.2026, gemessen, noch nicht umgesetzt):** F1DB (Konstrukteur je Saison, höchstens eine Meldung
+je Rennen, ohne Indy 500): 146 Konstrukteur-Saisons — 1950er 33 %, 1960er 28 %, 1970er 31 %, 1980er 14 %, 1990er 4 %,
+ab 2000 0 %. Darunter große Namen (Ligier 1976, Wolf 1977, Williams 1978, Renault 1977/78, Fittipaldi 1975/78). Im Spiel
+(Start 1950, 2 Läufe bis 2025): 130 davon gemeldet, **88 (68 %) fahren mit ≥ 2 Wagen**, in 750 von 1 465 Team-Rennen.
 
 ## Ewiger Privateer, Rückkehr nach Karriereende (Spielstände 1980–1988, 23.11.2026)
 
