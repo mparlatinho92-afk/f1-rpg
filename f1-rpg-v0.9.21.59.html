@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.58</title>
+    <title>F1 RPG v0.9.21.59</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.58 (aktuell) - 30.11.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.59 (aktuell) - 01.12.2026</div>
+                            <div>&#8226; FIX: Teams mit Landsmann-Regel nehmen einen echten Fahrer anderer Nation, statt einen Landsmann zu erfinden (Rebaque, Kojima, Amon)</div>
+                            <div>&#8226; FIX: Stirbt der Besitzer eines Ein-Mann-Konstrukteurs, steigt das Team sofort aus - kein Ersatzfahrer</div>
+                            <div>&#8226; NEU: Meldeliste zeigt den verstorbenen Besitzer durchgestrichen mit Grund</div>
+                            <div class="font-bold text-slate-400">v0.9.21.58 - 30.11.2026</div>
                             <div>&#8226; FIX: Fahrer, die vor dem Startjahr verstorben oder zurueckgetreten sind, kamen ab der 2. Saison ueber den Reserve-Pool zurueck (Pedro Rodriguez, Jim Clark, Bruce McLaren u. a.)</div>
                             <div>&#8226; NEU: Waechter vor-start-beendet</div>
                             <div class="font-bold text-slate-400">v0.9.21.57 - 29.11.2026</div>
@@ -23215,7 +23219,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.58';
+        const VERSION = '0.9.21.59';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -30032,6 +30036,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         && (dismissedFromTeamId ? d._dismissedFromTeam !== dismissedFromTeamId : true)),
                     ...(GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _compat(p) && _excl(p))
                 ];
+                // B (01.12.2026): Landsmann-Team ohne freien echten Landsmann → echte Fahrer jeder Nation,
+                // bevor generiert wird (Indy/GP-Trennung bleibt). Vorher erfand das Spiel den Landsmann.
+                if (!noCockpit.length && team && typeof getNationalityOnlyNations === 'function' && (getNationalityOnlyNations(team.histId || team.id) || []).length) {
+                    const _basis = d => { const i = d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id); return teamIsIndy ? i : !i; };
+                    noCockpit.push(
+                        ...GAME_STATE.drivers.filter(d => !_isGeneratedId(d.id) && !d.team && (!d.status || d.status === 'active') && _basis(d) && _excl(d)
+                            && (dismissedFromTeamId ? d._dismissedFromTeam !== dismissedFromTeamId : true)),
+                        ...(GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _basis(p) && _excl(p)));
+                }
                 const profile = arr => wantRookie ? arr.filter(_isBeginner) : arr.filter(d => !_isBeginner(d));
                 let freeReal = profile(noCockpit).sort((a, b) => _effPace(b) - _effPace(a));
                 // v0.9.15.21: „echt" schlägt das Rookie/Erfahren-Profil. Gibt es keinen echten Fahrer
@@ -30311,6 +30324,33 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             return !!ioc && allowed.includes(ioc);
         }
 
+        // === BESITZER TOT → IDENTITAETS-TEAM STEIGT SOFORT AUS (01.12.2026) ===
+        // Team und Fahrer sind eins (CONSTRUCTOR_IDENTITY_DRIVERS, data/hist.js): stirbt der Besitzer,
+        // gibt es keinen Ersatz fuer die restlichen Rennen. Vorher holte jede Todesstelle per
+        // acquireSeatDriver einen Nachfolger, wegen der Landsmann-Regel meist einen erfundenen
+        // (Apollon: 11 erfundene Schweizer in 220 Laeufen, tests/notnagel-waechter.js, BEFUNDE.md).
+        // Kein Plot Armor: der Tod bleibt gewuerfelt wie bei jedem Fahrer (Nutzer 01.12.2026).
+        // Das Team bleibt bis Saisonende in GAME_STATE.teams (Wertung, Meldeliste mit dem
+        // durchgestrichenen Besitzer); ausgetragen wird es im Identitaets-Block von processSeasonEndEvents.
+        // abRennen = Index des ersten Rennens ohne das Team. Liefert true, wenn ausgestiegen (dann KEIN Ersatz).
+        function _besitzerTodAusstieg(driver, abRennen) {
+            if (!driver || !driver.team || !driver.histId || typeof CONSTRUCTOR_IDENTITY_DRIVERS === 'undefined') return false;
+            const team = (GAME_STATE.teams || []).find(t => t.id === driver.team);
+            if (!team) return false;
+            const norm = String(team.histId || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const key = Object.keys(CONSTRUCTOR_IDENTITY_DRIVERS).find(k => norm === k || norm.startsWith(k));
+            if (!key || CONSTRUCTOR_IDENTITY_DRIVERS[key] !== driver.histId) return false;
+            const year = GAME_STATE.currentYear;
+            team._ausgestiegen = { jahr: year, abRennen, grund: 'Besitzer verstorben', fahrerId: driver.id, fahrerName: driver.name };
+            (GAME_STATE.drivers || []).forEach(d => {
+                if (d === driver || d.team !== team.id) return;
+                d.team = null;
+                d._teamExit = { team: team.name, year };   // Ausstieg, keine Entlassung (s. applyTeamExits)
+            });
+            logInfo('EXIT', `💀 ${team.name} steigt sofort aus – Besitzer ${driver.name} verstorben`);
+            return true;
+        }
+
         // Letzte Verteidigungslinie: nach ALLEN Platzierungen die Landsmann-Regel
         // durchsetzen. Sieben Wege ins Cockpit einzeln zu prüfen hat nicht gereicht —
         // Jo Siffert stand danach immer noch bei einem südafrikanischen Team. Statt
@@ -30371,6 +30411,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 (GAME_STATE.drivers || []).forEach(d => {
                     if (d.team !== t.id || (d.status && d.status !== 'active')) return;
                     if (_teamNationOk(t, d)) return;
+                    // B (01.12.2026): nur raeumen, wenn ein ECHTER Landsmann frei ist. Sonst bleibt der Fremde —
+                    // vorher wurde er hinausgeworfen und ein Landsmann ERFUNDEN: 205 der 252 erfundenen Fahrer
+                    // in historischen Saisons kamen hierueber (Rebaque 1979, Kojima 1976, Amon 1974; BEFUNDE.md).
+                    if (!_findRealSeatCandidate(t.id, { nurLandsleute: true })) return;
                     d.team = null; d.contractEnd = null; d.isReserve = true;
                     geraeumt++;
                     logInfo('TRANSFER', `↩️ ${d.name} passt nicht zu ${t.name} (nur ${allowed.join('/')}) – wieder frei`);
@@ -30389,24 +30433,29 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // v0.9.15.24: reiner Finder — bester verfügbarer ECHTER/Feeder-Fahrer für ein Team
         // (Free Agent → Reserve-Pool, ohne Tier/Pace-Gate, nur Indy-/Nation-Kompatibilität).
         // KEINE Seiteneffekte. Rückgabe { driver, source, fromPool } oder null.
-        function _findRealSeatCandidate(teamId) {
+        // B (01.12.2026): ist kein Landsmann frei, der beste echte Fahrer jeder Nation (vor dem Generieren).
+        // opts.nurLandsleute = strenge Suche (enforceNationalityOnlySeats: raeumen nur mit echtem Landsmann).
+        function _findRealSeatCandidate(teamId, opts = {}) {
             const team = GAME_STATE.teams.find(t => t.id === teamId);
             const teamIsIndy = !!team && (isIndyOnlyConstructor(team.id) || isIndyOnlyConstructor(team.histId));
             const _compat = d => { const isIndy = d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id); return teamIsIndy ? isIndy : !isIndy; };
             const allowed = (typeof getNationalityOnlyNations === 'function') ? getNationalityOnlyNations(team && (team.histId || team.id)) : null;
             const _nationOk = d => !allowed || (typeof driverIOC === 'function' ? allowed.includes(driverIOC(d)) : true);
             // v0.9.15.67: poolMinAgeOk sperrt „Talente (kommend)" (unter 19) gegen Verpflichtung
-            const _ok = d => !_isGeneratedId(d.id) && _compat(d) && _nationOk(d)
-                && poolMinAgeOk(d, GAME_STATE.currentYear);
             const _pace = d => d.currentPace || d.pace || 0;
-            let pick = GAME_STATE.drivers.filter(d => !d.team && (!d.status || d.status === 'active') && _ok(d))
-                .sort((a, b) => _pace(b) - _pace(a))[0];
-            if (pick) return { driver: pick, source: 'freeagent', fromPool: false };
-            pick = (GAME_STATE.reservePool || []).filter(d => _ok(d)
-                && !GAME_STATE.drivers.some(x => x.histId && x.histId === d.histId))
-                .sort((a, b) => _pace(b) - _pace(a))[0];
-            if (pick) return { driver: pick, source: 'pool', fromPool: true };
-            return null;
+            const _suche = mitNation => {
+                const _ok = d => !_isGeneratedId(d.id) && _compat(d) && (!mitNation || _nationOk(d))
+                    && poolMinAgeOk(d, GAME_STATE.currentYear);
+                let pick = GAME_STATE.drivers.filter(d => !d.team && (!d.status || d.status === 'active') && _ok(d))
+                    .sort((a, b) => _pace(b) - _pace(a))[0];
+                if (pick) return { driver: pick, source: 'freeagent', fromPool: false };
+                pick = (GAME_STATE.reservePool || []).filter(d => _ok(d)
+                    && !GAME_STATE.drivers.some(x => x.histId && x.histId === d.histId))
+                    .sort((a, b) => _pace(b) - _pace(a))[0];
+                if (pick) return { driver: pick, source: 'pool', fromPool: true };
+                return null;
+            };
+            return _suche(true) || (allowed && !opts.nurLandsleute ? _suche(false) : null);
         }
         // Gibt es überhaupt einen echten Fahrer für dieses Team? (für den Pool-leer-Hinweis)
         function _realDriverAvailable(teamId) { return !!_findRealSeatCandidate(teamId); }
@@ -35460,12 +35509,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                             // v0.9.15.17: geteilte Ersatzfahrer-Quelle (Tier + realPreference + poachPreference).
                             // Ersetzt die alte top/mid/back-Verzweigung; Tier + Top=0 stecken im Helper.
                             const _victimTeam = GAME_STATE.teams.find(t => t.id === driver.team);
-                            const _rep = acquireSeatDriver(driver.team, GAME_STATE.currentYear, {
+                            // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
+                            const _rep = _besitzerTodAusstieg(driver, raceIndex + 1) ? null : acquireSeatDriver(driver.team, GAME_STATE.currentYear, {
                                 excludeIds: usedReplacementsThisRace,
                                 replacedVictim: { id: driver.id, name: driver.name }
                             });
-                            usedReplacementsThisRace.add(_rep.driver.id);
-                            logInfo('DRIVER', `${_victimTeam?.name || '?'}: ${_rep.driver.name} ersetzt ${driver.name} (${_rep.source})`);
+                            if (_rep) {
+                                usedReplacementsThisRace.add(_rep.driver.id);
+                                logInfo('DRIVER', `${_victimTeam?.name || '?'}: ${_rep.driver.name} ersetzt ${driver.name} (${_rep.source})`);
+                            }
                             GAME_STATE.seasonDeaths.push({
                                 driver: driver.id,
                                 name: driver.name,
@@ -35474,10 +35526,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                 raceName: race.name,
                                 raceCountry: race.country,
                                 fatalSession: 'race',
-                                replacement: _rep.driver.name,
-                                replacementId: _rep.driver.id,
-                                replacementTeam: _rep.driver.team,
-                                replacementOrigin: _seatOriginInfo(_rep)   // v0.9.15.19 Herkunft
+                                replacement: _rep ? _rep.driver.name : null,
+                                replacementId: _rep ? _rep.driver.id : null,
+                                replacementTeam: _rep ? _rep.driver.team : null,
+                                replacementOrigin: _rep ? _seatOriginInfo(_rep) : null   // v0.9.15.19 Herkunft
                             });
                         }
                 }
@@ -36197,7 +36249,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     victim.deathRace = race.name;
                     logError('DEATH', `💀 ${victim.name} ist im Training bei ${race.name} tödlich verunglückt`);
 
-                    const _rep = acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name } });
+                    // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
+                    const _rep = _besitzerTodAusstieg(victim, raceIndex) ? null : acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name } });
 
                     if (!GAME_STATE.seasonDeaths) GAME_STATE.seasonDeaths = [];
                     GAME_STATE.seasonDeaths.push({
@@ -36208,10 +36261,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         raceName: race.name,
                         raceCountry: race.country,
                         fatalSession: 'training',
-                        replacement: _rep.driver.name,
-                        replacementId: _rep.driver.id,
-                        replacementTeam: _rep.driver.team,
-                        replacementOrigin: _seatOriginInfo(_rep)   // v0.9.15.19 Herkunft
+                        replacement: _rep ? _rep.driver.name : null,
+                        replacementId: _rep ? _rep.driver.id : null,
+                        replacementTeam: _rep ? _rep.driver.team : null,
+                        replacementOrigin: _rep ? _seatOriginInfo(_rep) : null   // v0.9.15.19 Herkunft
                     });
                 }
             }
@@ -36450,7 +36503,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     victim.deathRace = race.name;
                     logError('DEATH', `💀 ${victim.name} ist im Qualifying bei ${race.name} tödlich verunglückt`);
 
-                    const _rep = acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name } });
+                    // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
+                    const _rep = _besitzerTodAusstieg(victim, raceIndex) ? null : acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name } });
 
                     if (!GAME_STATE.seasonDeaths) GAME_STATE.seasonDeaths = [];
                     GAME_STATE.seasonDeaths.push({
@@ -36461,10 +36515,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         raceName: race.name,
                         raceCountry: race.country,
                         fatalSession: 'qualifying',
-                        replacement: _rep.driver.name,
-                        replacementId: _rep.driver.id,
-                        replacementTeam: _rep.driver.team,
-                        replacementOrigin: _seatOriginInfo(_rep)   // v0.9.15.19 Herkunft
+                        replacement: _rep ? _rep.driver.name : null,
+                        replacementId: _rep ? _rep.driver.id : null,
+                        replacementTeam: _rep ? _rep.driver.team : null,
+                        replacementOrigin: _rep ? _seatOriginInfo(_rep) : null   // v0.9.15.19 Herkunft
                     });
                 }
             }
@@ -40285,9 +40339,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 }
                 let replacement = null, _repOrigin = null;
                 if (completedCount < nRaces && d.team && !p.fromPool) {
-                    const _rep = acquireSeatDriver(d.team, year, { replacedVictim: { id: d.id, name: d.name } });
-                    replacement = _rep.driver;
-                    _repOrigin = _seatOriginInfo(_rep);
+                    // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
+                    const _rep = _besitzerTodAusstieg(d, completedCount) ? null : acquireSeatDriver(d.team, year, { replacedVictim: { id: d.id, name: d.name } });
+                    replacement = _rep ? _rep.driver : null;
+                    _repOrigin = _rep ? _seatOriginInfo(_rep) : null;
                 }
                 GAME_STATE.seasonDeaths.push({
                     driver: d.id, name: d.name, team: teamName,
@@ -51283,6 +51338,17 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         })
                         .sort((a, b) => a.isPrivateer - b.isPrivateer); // Werksfahrer zuerst
 
+                    // Identitaets-Team nach dem Tod des Besitzers sofort ausgestiegen (_besitzerTodAusstieg):
+                    // der Besitzer bleibt durchgestrichen mit Grund stehen (Nutzer 01.12.2026). Er fehlt in
+                    // driversData, weil der Aufrufer nur aktive Fahrer uebergibt.
+                    const _aus = team._ausgestiegen;
+                    if (_aus && _aus.jahr === yearData.year && !teamDrivers.some(x => x.id === _aus.fahrerId)) {
+                        const _b = (GAME_STATE.drivers || []).find(x => x.id === _aus.fahrerId);
+                        teamDrivers.push({ id: _aus.fahrerId, histId: _b?.histId, name: _aus.fahrerName, nation: _b?.nation || '🏁',
+                            points: yearData.driverStandings?.[_aus.fahrerId]?.points || 0, wins: yearData.driverStandings?.[_aus.fahrerId]?.wins || 0,
+                            birthYear: _b?.birthYear, ausgestiegen: `✝ verstorben – Team ausgestiegen` });
+                    }
+
                     const teamStanding = yearData.teamStandings?.[team.id] || {};
                     const _thisTeamRan = isIndyOnlyConstructor(team.id)
                         ? (teamStanding.points || 0) > 0
@@ -52081,7 +52147,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                 <div class="flex items-center gap-2 flex-1 min-w-0">
                                     ${driver.number ? `<span class="text-tertiary">#${driver.number}</span>` : ''}
                                     <span>${renderFlag(driver.nation, driver.name, year)}</span>
-                                    <span class="driver-link truncate ${driver.isChampion ? 'font-bold accent-gold' : ''}" onclick="openDriverProfile('${driver.id || driver.name.toLowerCase().replace(/\s+/g, '-')}')">${driver.name}</span>
+                                    <span class="driver-link truncate ${driver.isChampion ? 'font-bold accent-gold' : ''}" onclick="openDriverProfile('${driver.id || driver.name.toLowerCase().replace(/\s+/g, '-')}')"${driver.ausgestiegen ? ' style="text-decoration:line-through;color:var(--text-tertiary)"' : ''}>${driver.name}</span>
+                                    ${driver.ausgestiegen ? `<span class="text-xs text-tertiary" style="white-space:nowrap">(${driver.ausgestiegen})</span>` : ''}
                                     ${getBadgeSettings().showHistChampion && driver.isChampion ? '<span class="text-xs">🏆</span>' : ''}
                                     ${renderTVBadge(prevYearChampId && (driver.id === prevYearChampId || driver.histId === prevYearChampId), year - 1)}
                                     ${driver.isDebut ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(34,197,94,0.15);color:' + lesbareTextfarbe('#22C55E') + ';white-space:nowrap">Debüt</span>' : ''}
