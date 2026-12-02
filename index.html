@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.60</title>
+    <title>F1 RPG v0.9.21.61</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.60 (aktuell) - 02.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.61 (aktuell) - 02.12.2026</div>
+                            <div>&#8226; NEU: Cockpitzahl je Saison - Teams, die real nur einen Wagen meldeten, nehmen nur einen Fahrer unter Vertrag</div>
+                            <div>&#8226; NEU: Chronik-Eintrag Cockpit gestrichen (weder Ausstieg noch Entlassung)</div>
+                            <div>&#8226; FIX: Gast-Vermerk der Wagen-Umleitung blieb nach dem Saisonende stehen</div>
+                            <div class="font-bold text-slate-400">v0.9.21.60 - 02.12.2026</div>
                             <div>&#8226; NEU: Teams mit Teilsaison treten so oft an wie real, die Strecken werden gewichtet gewuerfelt - Heimrennen, Kontinent und beliebte Strecken bevorzugt</div>
                             <div>&#8226; NEU: Wagen-Soll je Konstrukteur aus F1DB eingebaut (noch ausgeschaltet)</div>
                             <div class="font-bold text-slate-400">v0.9.21.59 - 01.12.2026</div>
@@ -4535,7 +4539,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.60';
+        const VERSION = '0.9.21.61';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -9004,19 +9008,16 @@
                 const w = kand.map(i => land(cal[i]) && land(cal[i]) === tIoc ? wHeim : (tRegion && region(cal[i]) === tRegion ? wKont : 1) * vp(i));
                 strecken = _weightedDraw(kand, w, Math.min(n, kand.length)).sort((a, b) => a - b).map(i => ids[i]);
             } else if (real !== 1 && real != null) return null;
-            // Wagenplan: Soll-Anteile auf die bestrittenen Rennen verteilt, zufaellig welche.
-            let wagen = null;
+            // Wagenplan: nur die Soll-ANZAHLEN stehen hier fest; WELCHE Rennen 2 oder 3 Wagen bekommen, legt
+            // getTeamCarsAt beim ersten Abruf fest (dann stehen die Startplaene) — zufaellig verteilt passten die
+            // Mehrwagen-Rennen nicht zu den Plaenen, Folge 22 Umleitungs-Gaeste je Saison statt 0,8 (02.12.2026).
+            let sollWagen = null;
             if (soll) {
                 const bestritten = strecken || ids, tot = soll[0] + soll[1] + soll[2];
-                if (tot > 0) {
-                    const n3 = Math.round(bestritten.length * soll[2] / tot), n2 = Math.round(bestritten.length * soll[1] / tot);
-                    const misch = bestritten.slice();
-                    for (let i = misch.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [misch[i], misch[j]] = [misch[j], misch[i]]; }
-                    wagen = {};
-                    misch.forEach((c, i) => { wagen[c] = i < n3 ? 3 : i < n3 + n2 ? 2 : 1; });
-                }
+                if (tot > 0) sollWagen = { strecken: bestritten.slice(),
+                    n3: Math.round(bestritten.length * soll[2] / tot), n2: Math.round(bestritten.length * soll[1] / tot) };
             }
-            team._praesenzWurf = { jahr: year, strecken, wagen };
+            team._praesenzWurf = { jahr: year, strecken, wagen: null, sollWagen };
             return team._praesenzWurf;
         }
 
@@ -9028,16 +9029,30 @@
         }
 
         // Wagen-Soll dieses Teams an dieser Strecke (1, 2 oder 3 = „3+"), null = kein Plan (Aera-Deckel gilt).
-        // ⚠ AUS bis zur Umleitung (Nutzer 02.12.2026): scharf geschaltet kostete es 1,4–1,9 Meldungen je Rennen
+        // Ohne Umleitung (Nutzer 02.12.2026 zunaechst aus) kostete es 1,4–1,9 Meldungen je Rennen
         //   (1965/1975), weil die ueberzaehligen Zweitwagen meist ECHTE Fahrer im falschen Team sind — sie
-        //   verschwanden statt zu ihrem Team zu wechseln. Erst mit Gast-Umleitung zu einem Team mit freiem
+        //   verschwanden statt zu ihrem Team zu wechseln. Deshalb mit Gast-Umleitung zu einem Team mit freiem
         //   Soll-Platz einschalten (BEFUNDE.md, Ein-Auto-Teams; Zielkonflikt Programmtreue/Startfeld).
         const WAGEN_SOLL_AKTIV = false;
         function getTeamCarsAt(team, year, circuitId) {
             if (!WAGEN_SOLL_AKTIV || !team || !circuitId) return null;
             const w = _praesenzWurf(team, year);
-            const n = w && w.wagen ? w.wagen[String(circuitId).toLowerCase()] : null;
-            return n == null ? null : n;
+            const c = String(circuitId).toLowerCase();
+            if (w && w.sollWagen && !w.wagen) {
+                // Mehrwagen-Rennen dorthin, wo die meisten Fahrer des Teams laut Plan melden (Gleichstand: Zufall).
+                const kader = (GAME_STATE.drivers || []).filter(d => d.team === team.id && (!d.status || d.status === 'active'));
+                const melder = x => kader.filter(d => !Array.isArray(d.scheduledRaces) || d.scheduledRaces.includes(x)).length;
+                const sw = w.sollWagen, reihe = sw.strecken.map(x => ({ x, m: melder(x), z: Math.random() }))
+                    .sort((a, b) => (b.m - a.m) || (a.z - b.z));
+                w.wagen = {};
+                reihe.forEach((r, i) => { w.wagen[r.x] = i < sw.n3 ? 3 : i < sw.n3 + sw.n2 ? 2 : 1; });
+            }
+            if (w && w.wagen) return w.wagen[c] != null ? w.wagen[c] : null;
+            // Kein TEAM_CARS-Eintrag, aber bekannte Praesenz = real JEDES Rennen genau 2 Wagen (build-team-cars
+            // laesst diesen Fall weg). Ohne das konnten diese Teams nie freie Plaetze fuer die Umleitung anbieten.
+            const p = getTeamPresence(team, year);
+            if (p === 1 || (Array.isArray(p) && p.includes(c))) return 2;
+            return null;
         }
 
         // === GASTAUFTRITTE: FAHRER ZIEHT KURZ ZU EINEM ANDEREN TEAM (v0.9.15.89) ===
@@ -9521,7 +9536,7 @@
                     // Nur zurückholen, wenn es dieselbe Saison ist — ein Rest aus dem
                     // Vorjahr würde den Fahrer sonst in ein längst verlassenes Team werfen.
                     if (d._guestYear === jahr) { d.team = d._guestFrom; bewegt++; }
-                    d._guestFrom = null; d._guestYear = null;
+                    d._guestFrom = null; d._guestYear = null; d._sollGast = null;
                 }
             }
 
@@ -9568,6 +9583,58 @@
                             .filter(c => c !== cid);
                         zuviel--; bewegt++;
                     });
+            }
+            bewegt += _sollUmleitung(race, jahr, cid);
+            return bewegt;
+        }
+
+        // === WAGEN-SOLL: UEBERZAEHLIGE FAHREN ALS GAST BEI EINEM TEAM MIT FREIEM PLATZ (02.12.2026) ===
+        // Der Wagendeckel je Rennen (getTeamCarsAt, TEAM_CARS) allein kostete 1,4–1,9 Meldungen je Rennen: die
+        // ueberzaehligen Zweitwagen sind meist ECHTE Fahrer, die das Spiel dem falschen Team zugeteilt hat (real eigener
+        // March, im Spiel zweiter Fittipaldi). Statt zu verschwinden, faehrt der Langsamste ueber dem Soll dieses Rennen
+        // als Gast bei einem Team, das hier laut Soll noch einen Wagen frei hat (Option 4 vom 31.08.2026, Zielkonflikt
+        // Programmtreue/Startfeld). Laeuft NACH der Ist-Zaehlung des Regelkreises (BEWEGUNG_QUOTEN bleibt unberuehrt);
+        // zurueck geht es beim naechsten Rennen ueber den normalen _guestFrom-Weg oben. Kein Platz frei: der Deckel
+        // in applyConstructorCarCap kappt wie bisher.
+        const SOLL_UMLEITUNG_WERK = true;   // Messschalter: duerfen Werksfahrer umgeleitet werden?
+        function _sollUmleitung(race, jahr, cid) {
+            if (typeof WAGEN_SOLL_AKTIV === 'undefined' || !WAGEN_SOLL_AKTIV || !race || istIndy500(race)) return 0;
+            const teams = (GAME_STATE.teams || []).filter(t => !t.isIndyOnly
+                && !(typeof isIndyOnlyConstructor === 'function' && (isIndyOnlyConstructor(t.id) || isIndyOnlyConstructor(t.histId))));
+            const capEra = _maxCarsPerConstructor(jahr);
+            const melder = {}, soll = {};
+            for (const t of teams) {
+                melder[t.id] = (GAME_STATE.drivers || []).filter(d => d.team === t.id && (!d.status || d.status === 'active')
+                    && privateerEntersRace(d, race));
+                const n = getTeamCarsAt(t, jahr, cid);
+                soll[t.id] = n == null ? null : (n >= 3 ? capEra : n);
+            }
+            const frei = t => soll[t.id] != null && !isSingleSeatConstructor(t) && melder[t.id].length < soll[t.id];
+            let bewegt = 0;
+            for (const t of teams) {
+                const s = soll[t.id];
+                if (s == null || melder[t.id].length <= s) continue;
+                // wie applyConstructorCarCap: die Schnellsten bleiben, der Rest waere gekappt
+                const ueber = melder[t.id].slice().sort((a, b) => ((a.isPrivateer ? 1 : 0) - (b.isPrivateer ? 1 : 0)) || ((b.pace || 0) - (a.pace || 0))).slice(s);
+                for (const d of ueber) {
+                    if (d._guestFrom || d._homeOnlyCurated || d.homeOnly) continue;   // laufender Gast / Heimrennen-Melder
+                    // Nur Privatiers wandern — ein Werksfahrer (Depailler bei Tyrrell) wurde sonst wegen seiner Pace
+                    // zum Gast bei Hesketh. Bleibt der Ueberschuss bei Werksfahrern, kappt der Deckel wie bisher.
+                    if (!d.isPrivateer && !SOLL_UMLEITUNG_WERK) continue;
+                    const kand = teams.filter(z => z.id !== t.id && frei(z) && _teamNationOk(z, d));
+                    if (!kand.length) continue;
+                    // Dasselbe Ziel wie zuletzt in dieser Saison, solange dort frei (Kundenwagen bei EINEM Team) —
+                    // sonst pendelte ein Fahrer Rennen fuer Rennen zu einem anderen Team (van Lennep: Hesketh, Tyrrell, Lotus).
+                    const alt = d._sollGastZiel && d._sollGastZiel.jahr === jahr ? kand.find(z => z.id === d._sollGastZiel.team) : null;
+                    const ziel = alt || kand[Math.floor(Math.random() * kand.length)];
+                    d._sollGastZiel = { jahr, team: ziel.id };
+                    d._guestFrom = d.team; d._guestYear = jahr; d._sollGast = true;
+                    d.team = ziel.id;
+                    if (Array.isArray(d.scheduledRaces) && !d.scheduledRaces.includes(cid)) d.scheduledRaces = d.scheduledRaces.concat([cid]);
+                    melder[t.id] = melder[t.id].filter(x => x !== d);
+                    melder[ziel.id].push(d);
+                    bewegt++;
+                }
             }
             return bewegt;
         }
@@ -10671,6 +10738,22 @@
             return !!SINGLE_DRIVER_CONSTRUCTORS[key];
         }
 
+        // === COCKPITS JE SAISON (02.12.2026, Nutzer: „erst cockpitanzahl pro saison angehen") ===
+        // Wie viele Stammfahrer ein Team fuer diese Saison unter Vertrag nimmt: 1, wenn es real in KEINEM Rennen
+        // mehr als einen Wagen meldete (TEAM_CARS ohne Rennen mit 2 oder 3+), oder bei Ein-Fahrer-Konstrukteuren;
+        // sonst 2. Gemischte Saisons (mal 1, mal 2 Wagen) behalten 2 — den Zweitwagen braucht es an einzelnen Rennen.
+        // Ohne Daten (unbekannt, nach 2025) bleibt es bei 2.
+        // Vorher fuellten fillEmptyTeamSeats, processTeamChanges und das Sicherheitsnetz in startNewSeason stur auf 2:
+        // ab der zweiten Simsaison hatten 78 % der reinen Ein-Wagen-Team-Saisons zwei Werksfahrer (101 von 129,
+        // Start 1972, 8 Saisons, 3 Sims); in der Startsaison fast nie, dort kommt der Kader aus den Daten.
+        function _cockpitSoll(team, year) {
+            if (isSingleSeatConstructor(team)) return 1;
+            if (typeof TEAM_CARS === 'undefined' || !team || !TEAM_CARS[year]) return 2;
+            const key = String(team.histId || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const v = TEAM_CARS[year][key];
+            return v && !v[1] && !v[2] ? 1 : 2;
+        }
+
         // Wer wegfällt, wird nach Pace entschieden: der schnellste sitzt im Auto.
         // === NICHT ANGETRETEN (DNS) — Ära-Kurve aus F1DB (v0.9.17.13) ===
         // Nutzer: „falls einige fahrer doch nicht starteten, z.b. wagen nicht bereit? …
@@ -10880,8 +10963,11 @@
                     : _soll != null ? (_soll >= 3 ? capEra : Math.min(capEra, _soll))
                     : Math.min(capEra, (t && t._carsThisSeason) || capEra);
                 if (ds.length <= cap) { ds.forEach(d => out.add(d)); continue; }
-                ds.slice().sort((a, b) => (b.pace || 0) - (a.pace || 0))
-                  .slice(0, cap).forEach(d => out.add(d));
+                // Beim Wagen-Soll: Werksfahrer vor Privatiers, dann Pace (sonst flog Depailler fuer einen
+                // schnelleren Privatier raus). Ohne Soll bleibt es beim reinen Pace-Vergleich.
+                const _rang = _soll != null ? (a, b) => ((a.isPrivateer ? 1 : 0) - (b.isPrivateer ? 1 : 0)) || ((b.pace || 0) - (a.pace || 0))
+                                            : (a, b) => (b.pace || 0) - (a.pace || 0);
+                ds.slice().sort(_rang).slice(0, cap).forEach(d => out.add(d));
             }
             return drivers.filter(d => out.has(d));
         }
@@ -21802,7 +21888,7 @@
                 if (!d._guestFrom) continue;
                 if (d._guestYear === GAME_STATE.currentYear
                     && (GAME_STATE.teams || []).some(t => t.id === d._guestFrom)) d.team = d._guestFrom;
-                d._guestFrom = null; d._guestYear = null;
+                d._guestFrom = null; d._guestYear = null; d._sollGast = null;   // _sollGast blieb sonst ewig stehen
             }
             // Voller historischer Modus (alle Regeln aus) = alles eingefroren wie früher aiSimulation=false.
             // Sonst laufen die Stat-Updates immer, die roster-verändernden Teile self-gaten intern.
@@ -24526,6 +24612,17 @@
                         });
                         return;
                     }
+                    // Cockpit gestrichen (Team meldet nur noch einen Wagen, _cockpitSoll): neutral wie Ausstieg
+                    if (t.type === 'cockpitcut') {
+                        vertragsEntries.push({
+                            t,
+                            left: `Cockpit gestrichen (${t.fromTeam}, ein Wagen)`,
+                            right: 'ohne Cockpit',
+                            color: 'var(--text-secondary)',
+                            order: 3
+                        });
+                        return;
+                    }
                     // Entlassen (Vertrag ausgelaufen, kein neues Team) → Verlässt die Formel 1
                     if (t.type === 'dismissed') {
                         vertragsEntries.push({
@@ -25155,7 +25252,8 @@
 
                 // Ein-Fahrer-Konstrukteure NICHT auf zwei auffuellen (v0.9.16.8) — bei
                 // ihnen hat es ein zweites Cockpit nie gegeben, s. isSingleSeatConstructor.
-                const _sollSitze = isSingleSeatConstructor(t) ? 1 : 2;
+                // Seit 02.12.2026 allgemein: Cockpitzahl je Saison aus TEAM_CARS (_cockpitSoll).
+                const _sollSitze = _cockpitSoll(t, year);
                 let guard = 0;
                 while (seatCount() < _sollSitze && guard++ < 4) {
                     // 1. Free Agent (aktiver Fahrer ohne Team) – echte Ex-Fahrer zuerst.
@@ -26351,11 +26449,12 @@
                 const pendingForTeam = (GAME_STATE.pendingAssignments || []).find(
                     p => p.teamId === team.id && p.fromYear === currentYear + 1
                 );
+                const _sollCockpits = _cockpitSoll(team, currentYear + 1);
                 if (pendingForTeam) {
                     const poolDriver = (GAME_STATE.reservePool || []).find(d => d.id === pendingForTeam.driverId);
                     if (poolDriver) {
                         // Falls kein Platz: schwächsten Fahrer freisetzen
-                        if (teamDrivers.length >= 2) {
+                        if (teamDrivers.length >= _sollCockpits) {
                             const weakest = [...teamDrivers].sort((a, b) => (a.pace || 0) - (b.pace || 0))[0];
                             if (weakest) {
                                 weakest.team = null;
@@ -26384,9 +26483,32 @@
                     }
                 }
 
-                if (teamDrivers.length >= 2) return; // Kein Bedarf
+                // VERKLEINERUNG (02.12.2026): mehr Stammfahrer als Cockpits in der kommenden Saison (_cockpitSoll) →
+                // die schwaechsten ohne Schutz werden frei. Kein Teamausstieg (das Team faehrt weiter, _teamExit
+                // wuerde es in applyTeamExits als ausgestiegen zaehlen) und keine Entlassung (kein Makel):
+                // eigener Vermerk _cockpitGestrichen, Typ 'cockpitcut' in der Transfer-Chronik.
+                // NUR bei Soll 1: Kader ueber 2 sind sonst normal (Privatiers / dritter Wagen, markPrivateers) —
+                // ohne diese Grenze strich es Musso bei Ferrari 1959 und Scheckter bei McLaren 1973 (6,8 je Wechsel).
+                if (_sollCockpits === 1 && teamDrivers.length > 1 && !teamIsIndy) {
+                    teamDrivers.filter(d => !_isLockedOwner(d) && !d._lifetimeContract)
+                        .sort((a, b) => (a.currentPace || a.pace || 0) - (b.currentPace || b.pace || 0))
+                        .slice(0, teamDrivers.length - _sollCockpits)
+                        .forEach(d => {
+                            d.team = null;
+                            d.contractEnd = null;
+                            d.isPrivateer = false;
+                            d._movedThisSeason = true;
+                            d._cockpitGestrichen = { team: team.name, year: currentYear };
+                            teamDrivers = teamDrivers.filter(x => x.id !== d.id);
+                            changes.push({ driverId: d.id, driverName: d.name, type: 'cockpitcut', typeEmoji: '✂️',
+                                typeText: 'Cockpit gestrichen', fromTeam: team.name, toTeam: null });
+                            logInfo('TRANSFER', `✂️ ${d.name} frei: ${team.name} meldet ${currentYear + 1} nur ${_sollCockpits} Wagen`);
+                        });
+                }
 
-                const spotsNeeded = 2 - teamDrivers.length;
+                if (teamDrivers.length >= _sollCockpits) return; // Kein Bedarf
+
+                const spotsNeeded = _sollCockpits - teamDrivers.length;
 
                 for (let i = 0; i < spotsNeeded; i++) {
                     // Indy-Teams: echte Indy-Fahrer (Free Agent → Reserve-Pool) vor Generierung (v0.9.15.23)
@@ -28840,12 +28962,13 @@
                     const teamDrivers = GAME_STATE.drivers.filter(
                         d => d.team === team.id && (!d.status || d.status === 'active')
                     );
-                    if (teamDrivers.length >= 2) return;
+                    const _sollSN = _cockpitSoll(team, newYear);   // 02.12.2026, s. _cockpitSoll
+                    if (teamDrivers.length >= _sollSN) return;
 
                     // Indy-Teams: echte Indy-Fahrer vor Generierung (v0.9.15.23)
                     if (_teamIsIndy) {
                         let _guard = 0;
-                        while (teamDrivers.length < 2 && _guard++ < 4) {
+                        while (teamDrivers.length < _sollSN && _guard++ < 4) {
                             const _r = _signIndyDriver(team.id, newYear);
                             teamDrivers.push(_r.driver);
                             logInfo('DRIVER', `🇺🇸 SNetz Indy: ${_r.driver.name} (${_r.source === 'generated' ? 'generiert' : 'echt'}) → ${team.name}`);
@@ -28860,7 +28983,7 @@
                     const isTopTeam_ = _rank <= 3;
                     const isMidTeam_ = !isTopTeam_ && _rank <= Math.ceil(_total * 0.65);
 
-                    while (teamDrivers.length < 2) {
+                    while (teamDrivers.length < _sollSN) {
                         // Unified candidate pool (gleiche Logik wie Phase 3 processTeamChanges)
                         const _sn_cands = [];
                         const _tierTarget_ = isTopTeam_ ? 88 : isMidTeam_ ? 78 : 68;
@@ -35200,6 +35323,8 @@
                     let main, emoji = e.typeEmoji || '🔄';
                     if (e.type === 'teamexit') {
                         main = `<b>${name}</b> ohne Cockpit${from ? ` (${from} ausgestiegen)` : ' (Team ausgestiegen)'} → Free Agent`;
+                    } else if (e.type === 'cockpitcut') {
+                        main = `<b>${name}</b> ohne Cockpit (Cockpit bei ${from || 'Team'} gestrichen, ein Wagen) → Free Agent`;
                     } else if (e.type === 'released' || e.type === 'early_release' || e.type === 'dismissed') {
                         main = `<b>${name}</b> ${e.type === 'dismissed' ? 'entlassen' : 'freigesetzt'}${from ? ` (${from})` : ''} → Free Agent`;
                     } else if (e.type === 'contract_expired') {
