@@ -155,6 +155,44 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
   MEHR Wagen, das steckt im (ausgeschalteten) Wagen-Soll. Kyalami 1985 19,2 → 24,2 (real 21): der reale Boykott
   (Ligier, Renault) ist ein Grund, den der Würfel nicht kennt. Streuung über die Strecken ab 1980 kleiner (1985 SD
   1,7 → 0,7), weil `VENUE_PULL` dort bewusst 1,0 ist.
+- **Gast-Umleitung versucht (02.12.2026, AUS; Code bleibt, `WAGEN_SOLL_AKTIV = false`):** `_sollUmleitung` (Ende von `applyGuestMoves`) schickt den
+  Überzähligen eines Rennens als Gast zu einem Team mit freiem Soll-Platz; Teams ohne TEAM_CARS-Eintrag mit bekannter
+  Präsenz zählen als Soll 2; Mehrwagen-Rennen werden dorthin gelegt, wo die meisten Fahrer laut Plan melden.
+  Meldungen je Rennen gegen real (20 Sims), 1955/1960/1975/1985:
+  | Variante | 1955 | 1960 | 1975 | 1985 | Gastfahrer je Saison (1975) |
+  |---|---|---|---|---|---|
+  | Soll aus (Stand .60) | −0,3 | −0,5 | −0,3 | −0,9 | 0,8 |
+  | Soll an, ohne Umleitung | — | −2,0* | −3,3 | −2,1 | — |
+  | Umleitung, jeder Fahrer | −0,2 | −0,3 | −0,4 | −0,8 | **19,1** |
+  | Umleitung, nur Privatiers | −0,5 | −0,8 | **−2,2** | −1,4 | 5,7 |
+  (* 1965.) Darf jeder wandern, stimmt das Feld, aber Werksfahrer pendeln (Depailler Tyrrell → Hesketh, van Lennep
+  Rennen für Rennen zu einem anderen Team). Nur Privatiers: der Überschuss bleibt, weil er überwiegend aus
+  **Werksfahrern** besteht — Ein-Wagen-Teams haben im Spiel zwei Vertragscockpits (Sitzfüller/Markt füllen auf 2).
+  **Wurzel:** die Cockpitzahl je Team und Saison muss dem Soll-Maximum folgen (Ein-Wagen-Team = ein Vertrag), dann
+  sitzt der zweite Fahrer bei einem anderen Team, statt Rennen für Rennen umgeleitet zu werden.
+- **Cockpitzahl je Saison umgesetzt (02.12.2026), Wagen-Soll bleibt AUS:** `_cockpitSoll(team, jahr)` = 1, wenn das
+  Team real in KEINEM Rennen der Saison mehr als einen Wagen meldete (TEAM_CARS) oder Ein-Fahrer-Konstrukteur ist,
+  sonst 2. Gilt in `fillEmptyTeamSeats`, `processTeamChanges` (Phase 3, Soll der kommenden Saison) und im
+  Sicherheitsnetz von `startNewSeason`. Hat ein Team mit Soll 1 mehr Fahrer, wird der schwächste ohne Schutz frei
+  (Vermerk `_cockpitGestrichen`, Chronik-Typ `cockpitcut`, weder Ausstieg noch Entlassung — `_teamExit` hätte das Team
+  in `applyTeamExits` als ausgestiegen gezählt). Fortgesetzte Saisons, Start 1972, 8 Saisons, 3 Sims (Wegwerf-Skripte):
+  reine Ein-Wagen-Team-Saisons mit ≥ 2 Werksfahrern **78 % → 2 %** (101 → 3 von 129; Rest Merzario/Apollon,
+  Besitzer-Teams). Meldungen je Rennen gegen real, Mittel der 8 Saisons, Stand .60 → neu: Start 1958 +0,4 → +0,7 ·
+  1972 +2,6 → +1,1 · 1983 +0,8 → −0,9; 0 erfundene Melder. Gestrichen je Saisonwechsel: 1958 1,0 · 1972 1,8 · 1983 0,2,
+  fast alle finden ein neues Team (Vanwall 1959, Ensign 1974, BRM 1975/76, Osella 1985, AGS 1987).
+  - **Negativ — Verkleinerung auch bei Soll 2:** strich Privatiers großer Teams (Musso Ferrari 1959, Scheckter McLaren
+    1973; 6,8 je Wechsel), Felder 1972 im Mittel −0,25 statt +1,1. Kader > 2 sind bei Soll 2 normal (Privatiers).
+  - **Wagen-Soll + Umleitung zusätzlich an** (fortgesetzt, Start 1972): Feld Mittel +0,04, aber 3,9 Gast-Starts je
+    Rennen ab Saison 6 (Fittipaldi → Lotus, Ensign → McLaren: zweiter Werksfahrer GEMISCHTER Teams, Soll 2, aber meist 1
+    Wagen). Ohne Werks-Umleitung: Feld −0,3 bis −3,9 je Saison. Bleibt deshalb aus; offen ist der Teilzeit-Zweitfahrer
+    gemischter Teams.
+  - **Messfalle:** `_sollGast` wurde am Saisonende nicht gelöscht (nur `_guestFrom`) — Fahrer zählten jahrelang als
+    Gast (scheinbar 57–172 Gast-Starts je Saison statt 23–98). Behoben in `processSeasonEndEvents`.
+  - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
+    von dieser Änderung.
+  ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
+  `wagen-je-rennen.js` und `notnagel-waechter.js` ließen es aus (seit 02.12.2026 ergänzt) — ohne den Aufruf sieht man
+  weder Gastzüge noch Debüts mitten in der Saison (die über `acquireSeatDriver` auch generieren können).
 
 ## Ewiger Privateer, Rückkehr nach Karriereende (Spielstände 1980–1988, 23.11.2026)
 

@@ -65,7 +65,7 @@ for (const JAHR of JAHRE) for (let lauf = 1; lauf <= LAEUFE; lauf++) {
         const gs = ctx.GAME_STATE; if (gs.currentYear > BIS) break;
         for (let i = 0; i < gs.races.length; i++) {
             try {
-                ctx.simulateTraining(i); ctx.simulateQualifying(i, false); const r = ctx.simulateRace(i, false);
+                ctx.applyGuestMoves(i); ctx.simulateTraining(i); ctx.simulateQualifying(i, false); const r = ctx.simulateRace(i, false);
                 if (r) {
                     const indy500 = !!(gs.races[i] && gs.races[i].isIndy500);
                     for (const x of (r.results || r)) if (x && ctx._isGeneratedId(x.driver)) {

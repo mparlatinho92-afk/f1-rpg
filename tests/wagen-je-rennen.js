@@ -16,7 +16,7 @@ const tab = {}; const add = (dek, key) => { (tab[dek] ??= {})[key] = (tab[dek][k
 const bsp = {};
 for (let l = 0; l < L; l++) { ctx.initFromYear(START); const gs = ctx.GAME_STATE;
   while (gs.currentYear <= 2025) { const y = gs.currentYear, dek = Math.floor(y / 10) * 10 + 'er';
-    for (let i = 0; i < gs.races.length; i++) { try { ctx.simulateTraining(i); ctx.simulateQualifying(i, false); const r = ctx.simulateRace(i, false); const race = gs.races[i];
+    for (let i = 0; i < gs.races.length; i++) { try { ctx.applyGuestMoves(i); ctx.simulateTraining(i); ctx.simulateQualifying(i, false); const r = ctx.simulateRace(i, false); const race = gs.races[i];
       if (!race.isIndy500) { const cid = String(race.circuitId || '').toLowerCase(); const c = {};
         for (const x of (r.results || r)) { const t = gs.teams.find(t => t.id === x.team); const h = String((t && (t.histId || t.id)) || x.team).toLowerCase(); c[h] = (c[h] || 0) + 1; }
         if (Object.keys(real).some(k => k.startsWith(y + '|' + cid + '|'))) for (const [h, n] of Object.entries(c)) { const soll = real[y + '|' + cid + '|' + h];
