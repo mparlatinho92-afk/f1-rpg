@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.61</title>
+    <title>F1 RPG v0.9.21.62</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.61 (aktuell) - 02.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.62 (aktuell) - 03.12.2026</div>
+                            <div>&#8226; NEU: Teams mit hoechstens einem Drittel Zweitwagen-Rennen nehmen nur einen Fahrer unter Vertrag</div>
+                            <div>&#8226; NEU: seltene Zweitwagen faehrt ein freier echter Fahrer als Gast, Lokalmatador zuerst, Rennen per Heimsog gewuerfelt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.61 - 02.12.2026</div>
                             <div>&#8226; NEU: Cockpitzahl je Saison - Teams, die real nur einen Wagen meldeten, nehmen nur einen Fahrer unter Vertrag</div>
                             <div>&#8226; NEU: Chronik-Eintrag Cockpit gestrichen (weder Ausstieg noch Entlassung)</div>
                             <div>&#8226; FIX: Gast-Vermerk der Wagen-Umleitung blieb nach dem Saisonende stehen</div>
@@ -4539,7 +4542,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.61';
+        const VERSION = '0.9.21.62';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -9585,6 +9588,63 @@
                     });
             }
             bewegt += _sollUmleitung(race, jahr, cid);
+            bewegt += _zweitwagenGaeste(race, jahr, cid);
+            return bewegt;
+        }
+
+        // === ZWEITWAGEN FUER EIN-COCKPIT-TEAMS: GAST AUS DEM POOL FREIER FAHRER (03.12.2026, Nutzer: A+) ===
+        // Teams mit _cockpitSoll 1, die real dennoch einzelne Rennen mit zwei Wagen bestritten (TEAM_CARS), bekommen so
+        // viele Zweitwagen-Rennen, wie ihr Saison-Soll hergibt — anteilig zu den Rennen, die sie bestreiten. WELCHE,
+        // wuerfelt der Heimsog wie bei den Teilsaisons (F1DB: 1 Rennen 16,5, 2 Rennen 4,9, mehr 1,8; ab 1990 keiner),
+        // einmal je Team und Saison (team._zweitwagen). Den Wagen faehrt ein FREIER Fahrer (kein Cockpit, echt, nicht
+        // Indy, Landsmann-Regel), Lokalmatador zuerst — wie real Bezahlfahrer und Lokale im Ersatzwagen. Nie ein
+        // Werksfahrer eines anderen Teams, nie generiert: ist keiner frei, bleibt es bei einem Wagen.
+        // Der Gast geht beim naechsten Rennen in den Pool zurueck (oder am Saisonende, processSeasonEndEvents).
+        function _zweitwagenGaeste(race, jahr, cid) {
+            let bewegt = 0;
+            for (const d of (GAME_STATE.drivers || [])) {
+                const z = d._zweitwagenGast;
+                if (!z || (z.jahr === jahr && z.cid === cid)) continue;
+                if (d.team === z.team) { d.team = null; d.scheduledRaces = z.plan; }
+                d._zweitwagenGast = null; bewegt++;
+            }
+            if (!race || istIndy500(race) || typeof TEAM_CARS === 'undefined' || !TEAM_CARS[jahr]) return bewegt;
+            const cal = (GAME_STATE.races || []).filter(r => r && !istIndy500(r) && r.circuitId);
+            const landVon = c => { const r = cal.find(x => String(x.circuitId).toLowerCase() === c); const l = r && r.country;
+                if (!l) return null; const i = l.length === 3 ? l : convertEmojiToIOC(l);
+                return i ? ((typeof HOME_NATION_ALIAS !== 'undefined' && HOME_NATION_ALIAS[i]) || i) : null; };
+            for (const t of (GAME_STATE.teams || [])) {
+                if (t.isIndyOnly || isIndyOnlyConstructor(t.id) || isIndyOnlyConstructor(t.histId)) continue;
+                if (isSingleSeatConstructor(t) || _cockpitSoll(t, jahr) !== 1) continue;
+                const v = TEAM_CARS[jahr][String(t.histId || t.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-')];
+                if (!v || !(v[1] + v[2])) continue;
+                if (!t._zweitwagen || t._zweitwagen.jahr !== jahr) {
+                    const p = getTeamPresence(t, jahr);
+                    const ids = cal.map(r => String(r.circuitId).toLowerCase())
+                        .filter(c => p == null || p === 1 || (Array.isArray(p) && p.includes(c)));
+                    const k = Math.min(ids.length, Math.max(1, Math.round(ids.length * (v[1] + v[2]) / (v[0] + v[1] + v[2]))));
+                    const tn = t.nation || (typeof CONSTRUCTOR_NATIONS !== 'undefined' && CONSTRUCTOR_NATIONS[String(t.id || '').toUpperCase()]) || '';
+                    const tIoc = tn ? (tn.length === 3 ? tn : convertEmojiToIOC(tn)) : null;
+                    const wHeim = jahr >= 1990 ? 1 : k === 1 ? 16.5 : k === 2 ? 4.9 : 1.8;
+                    t._zweitwagen = { jahr, strecken: _weightedDraw(ids, ids.map(c => tIoc && landVon(c) === tIoc ? wHeim : 1), k) };
+                }
+                if (!t._zweitwagen.strecken.includes(cid)) continue;
+                const melder = GAME_STATE.drivers.filter(d => d.team === t.id && (!d.status || d.status === 'active')
+                    && privateerEntersRace(d, race)).length;
+                if (melder !== 1) continue;   // Team hier nicht dabei, oder schon zwei Wagen
+                const frei = GAME_STATE.drivers.filter(d => !d.team && (!d.status || d.status === 'active') && !d._zweitwagenGast
+                    && !_isGeneratedId(d.id) && !(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id))
+                    && poolMinAgeOk(d, jahr) && _teamNationOk(t, d));
+                if (!frei.length) continue;
+                const rIoc = landVon(cid), lokal = rIoc ? frei.filter(d => driverIOC(d) === rIoc) : [];
+                const pool = lokal.length ? lokal : frei;
+                const g = pool[Math.floor(Math.random() * pool.length)];
+                g._zweitwagenGast = { jahr, cid, team: t.id, plan: Array.isArray(g.scheduledRaces) ? g.scheduledRaces : null };
+                g.team = t.id; g.scheduledRaces = [cid]; g.isPrivateer = true;
+                if (!GAME_STATE.driverStandings[g.id])
+                    GAME_STATE.driverStandings[g.id] = { name: g.name, team: t.id, points: 0, wins: 0, podiums: 0, poles: 0, fastestLaps: 0, dnfs: 0, bestFinish: null };
+                bewegt++;
+            }
             return bewegt;
         }
 
@@ -10751,7 +10811,12 @@
             if (typeof TEAM_CARS === 'undefined' || !team || !TEAM_CARS[year]) return 2;
             const key = String(team.histId || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
             const v = TEAM_CARS[year][key];
-            return v && !v[1] && !v[2] ? 1 : 2;
+            // Schwelle ⅓ (03.12.2026, Nutzer A+): Ensign 1981 fuhr 14 Rennen mit einem Wagen und eins mit zwei — ein
+            // Rennen machte vorher Soll 2, also zwei Vertraege und zwei Wagen in JEDEM Rennen (real 1 Wagen → Spiel ≥ 2
+            // noch 30 % in den 1970ern, 29 % in den 1980ern). Die seltenen Zweitwagen faehrt _zweitwagenGaeste.
+            if (!v) return 2;
+            const mehr = v[1] + v[2], tot = v[0] + mehr;
+            return tot > 0 && mehr <= tot / 3 ? 1 : 2;
         }
 
         // Wer wegfällt, wird nach Pace entschieden: der schnellste sitzt im Auto.
@@ -21889,6 +21954,13 @@
                 if (d._guestYear === GAME_STATE.currentYear
                     && (GAME_STATE.teams || []).some(t => t.id === d._guestFrom)) d.team = d._guestFrom;
                 d._guestFrom = null; d._guestYear = null; d._sollGast = null;   // _sollGast blieb sonst ewig stehen
+            }
+            // Zweitwagen-Gaeste (_zweitwagenGaeste) nach dem Finale zurueck in den Pool freier Fahrer — sonst gingen sie
+            // als Vertragsfahrer des Ein-Cockpit-Teams in den Transfermarkt.
+            for (const d of (GAME_STATE.drivers || [])) {
+                const z = d._zweitwagenGast; if (!z) continue;
+                if (d.team === z.team) { d.team = null; d.scheduledRaces = z.plan; }
+                d._zweitwagenGast = null;
             }
             // Voller historischer Modus (alle Regeln aus) = alles eingefroren wie früher aiSimulation=false.
             // Sonst laufen die Stat-Updates immer, die roster-verändernden Teile self-gaten intern.
