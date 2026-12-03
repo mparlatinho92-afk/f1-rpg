@@ -188,6 +188,22 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     gemischter Teams.
   - **Messfalle:** `_sollGast` wurde am Saisonende nicht gelöscht (nur `_guestFrom`) — Fahrer zählten jahrelang als
     Gast (scheinbar 57–172 Gast-Starts je Saison statt 23–98). Behoben in `processSeasonEndEvents`.
+  - **A+ (03.12.2026): Schwelle ⅓ + Zweitwagen-Gast.** Vorher machte EIN Zweitwagen-Rennen Soll 2 (Ensign 1981
+    14/1/0, Fittipaldi 1977 14/2/0, Merzario 1978 15/1/0) → zwei Wagen in jedem Rennen. Gemischte TEAM_CARS-Saisons
+    nach Anteil 2+-Wagen-Rennen: ≤ 10 % 8 Saisons · ≤ 20 % 9 · ≤ ⅓ 10 · ≤ 50 % 21 · > 50 % 74. Jetzt Soll 1 bis ⅓;
+    die seltenen Zweitwagen fährt `_zweitwagenGaeste` (freier echter Fahrer, Lokalmatador zuerst, Rennen per Heimsog
+    gewürfelt). Gefahren werden 33 % (Start 1958, 9 geplant) · 63 % (1972) · 80 % (1983) der geplanten
+    Zweitwagen-Rennen, 1–1,7 je Saison (Pilette Zolder, Roos Anderstorp, Wunderink Zandvoort bei Fittipaldi 1976/77);
+    der Rest: Team schon mit zwei Wagen oder kein freier Fahrer. Meldungen je Rennen, Mittel 8 Saisons: 1958 +0,65 ·
+    1972 +0,6 · 1983 −1,0; 0 erfundene. `wagen-je-rennen.js 1970 1` (EIN Lauf, rauscht): real 1 Wagen → Spiel ≥ 2
+    1970er 30 → 40 %, 1980er 29 → 22 %.
+  - **Wer stellt den zweiten Wagen bei REINEN Ein-Wagen-Saisons** (TEAM_CARS ohne 2+-Rennen, fortgesetzt, 3 Sims ×
+    8 Saisons, Fahrer in Rennen mit ≥ 2 Wagen): Start 1972 Werksfahrer 336 · Schwanz-Füller 148 · Grid-Füller 36 ·
+    Privatier 13 · Quoten-Gast 4; Start 1983 Werksfahrer 126 · Schwanz-Füller 89 · Grid-Füller 9. Zweitwagen-Gast 0.
+    Werksfahrer: Wolf 1979 (Hunt + Rosberg, real nacheinander im EINEN Wagen), ATS 1979, Merzario 1979, Ensign 1976,
+    AGS 1988 — zwei echte Fahrer dieses Teams kommen zum Saisonstart ins Team, `markPrivateers` macht beide zu
+    Vollzeit-Werksfahrern. Schwanz-Füller (`_tailFiller`): springen für fehlende reale Teilzeitfahrer ein, ohne das
+    Ein-Wagen-Soll zu prüfen (Eurobrun 1989, Osella/Minardi 1985).
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
