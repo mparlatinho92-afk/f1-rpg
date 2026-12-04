@@ -204,6 +204,16 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     AGS 1988 — zwei echte Fahrer dieses Teams kommen zum Saisonstart ins Team, `markPrivateers` macht beide zu
     Vollzeit-Werksfahrern. Schwanz-Füller (`_tailFiller`): springen für fehlende reale Teilzeitfahrer ein, ohne das
     Ein-Wagen-Soll zu prüfen (Eurobrun 1989, Osella/Minardi 1985).
+  - **Deckel bei Cockpit-Soll 1 + Füller-Sperre (03.12.2026):** `applyConstructorCarCap` lässt bei `_cockpitSoll` 1
+    nur einen Wagen melden (Zweitwagen-Rennen 2), auch wenn das Wagen-Soll aus ist. Woher die zweiten Fahrer kamen
+    (`startNewSeason`, Start 1972, 3 Sims × 8 Saisons): nach dem Saisonende 1 Überkader, nach dem Saisonstart 69 —
+    Schwanz-Füller 115, Grid-Füller 21, aus Feld/frei 25, schon da 34. Die Füller wählen Ein-Cockpit-Teams jetzt nicht
+    mehr (`fillGridEntries`, Schwanz-Füller): 69 → 5 Überkader. Reine Ein-Wagen-Saisons mit ≥ 2 Wagen im Rennen: 0
+    (vorher 336 / 126 Fahrer-Rennen bei Start 1972 / 1983). real 1 Wagen → Spiel ≥ 2: 1970er 40 → 14 %, 1980er
+    22 → 14 % (`wagen-je-rennen.js 1970 1`). Meldungen je Rennen, Mittel 8 Saisons: 1958 +0,8 · 1972 −0,3 · 1983
+    −1,35 (8 Sims; ohne Füller-Sperre −1,41 — die Sperre kostet nichts). Ticker-Parität 40/40.
+    Das Defizit ab 1983 liegt NICHT an Ein-Wagen-Teams: je Konstrukteur (Saisons 2–8, 4 Sims) fehlen Brabham −17,
+    Minardi −17, Tyrrell −15, Benetton −15, Ferrari −11, McLaren −8 Meldungen gegen real, Summe −177 — quer durchs Feld.
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
