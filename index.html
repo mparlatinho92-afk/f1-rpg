@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.62</title>
+    <title>F1 RPG v0.9.21.63</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.62 (aktuell) - 03.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.63 (aktuell) - 04.12.2026</div>
+                            <div>&#8226; FIX: Teams mit einem Cockpit meldeten trotzdem zwei Wagen (zwei echte Fahrer nacheinander im einen Wagen, Grid- und Schwanz-Fueller)</div>
+                            <div>&#8226; FIX: Grid- und Schwanz-Fueller waehlen keine Ein-Cockpit-Teams mehr</div>
+                            <div class="font-bold text-slate-400">v0.9.21.62 - 03.12.2026</div>
                             <div>&#8226; NEU: Teams mit hoechstens einem Drittel Zweitwagen-Rennen nehmen nur einen Fahrer unter Vertrag</div>
                             <div>&#8226; NEU: seltene Zweitwagen faehrt ein freier echter Fahrer als Gast, Lokalmatador zuerst, Rennen per Heimsog gewuerfelt</div>
                             <div class="font-bold text-slate-400">v0.9.21.61 - 02.12.2026</div>
@@ -4542,7 +4545,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.62';
+        const VERSION = '0.9.21.63';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -10344,9 +10347,10 @@
             // sonst setzt der Fueller einen Schweizer in einen suedafrikanischen
             // Kleinstkonstrukteur (v0.9.16.0).
             const pickTeam = (fahrer) => {
-                let pool = (custTeams.length ? custTeams : fallbackTeams)
-                    .filter(t => _teamNationOk(t, fahrer));
-                if (!pool.length && custTeams.length) pool = fallbackTeams.filter(t => _teamNationOk(t, fahrer));
+                // Ein-Cockpit-Teams nie (s. Schwanz-Fueller, 03.12.2026): der Wagendeckel wuerde die Meldung kappen.
+                const _ok = t => _teamNationOk(t, fahrer) && _cockpitSoll(t, year) !== 1;
+                let pool = (custTeams.length ? custTeams : fallbackTeams).filter(_ok);
+                if (!pool.length && custTeams.length) pool = fallbackTeams.filter(_ok);
                 return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
             };
 
@@ -10532,8 +10536,10 @@
                 // einmal vor der Schleife, waehrend die Fueller erst darin zugeteilt
                 // werden. Beim ersten Versuch stand die Pruefung oben und griff nie —
                 // die Fahrerzahl kleiner Rennstaelle bewegte sich um 0,4 statt um 3.
+                // Ein-Cockpit-Teams (_cockpitSoll 1) nie: der Wagendeckel kappte den Fueller dort, die Meldung ging
+                // verloren (03.12.2026, 115 von 160 zweiten Fahrern reiner Ein-Wagen-Teams waren Schwanz-Fueller).
                 const passend = teamKand.filter(t => _teamNationOk(t, ersatz)
-                    && _kaderZahl(t) < _fahrerBudget(t));
+                    && _kaderZahl(t) < _fahrerBudget(t) && _cockpitSoll(t, year) !== 1);
                 if (!passend.length) continue;
                 const team = _weightedDraw(passend, passend.map(t => tGew[teamKand.indexOf(t)]), 1)[0];
                 if (!team) continue;
@@ -11022,7 +11028,14 @@
             const out = new Set(drivers.filter(d => !d.team));
             for (const [tid, ds] of Object.entries(byTeam)) {
                 const t = (teams || []).find(x => x.id === tid);
-                const _soll = (t && circuitId) ? getTeamCarsAt(t, year, circuitId) : null;
+                let _soll = (t && circuitId) ? getTeamCarsAt(t, year, circuitId) : null;
+                // Ein-Cockpit-Saison (_cockpitSoll 1, 03.12.2026): ein Wagen, ausser im gewuerfelten Zweitwagen-Rennen
+                // (_zweitwagenGaeste). Vorher stellten reine Ein-Wagen-Teams trotzdem zwei: zwei echte Fahrer, die real
+                // NACHEINANDER im einen Wagen sassen (Wolf 1979 Hunt/Rosberg), und Schwanz-Fueller ohne Soll-Pruefung.
+                if (_soll == null && t && circuitId && _cockpitSoll(t, year) === 1) {
+                    const zw = t._zweitwagen && t._zweitwagen.jahr === year && t._zweitwagen.strecken.includes(String(circuitId).toLowerCase());
+                    _soll = zw ? 2 : 1;
+                }
                 const cap = isSingleSeatConstructor(t || tid)
                     ? 1
                     : _soll != null ? (_soll >= 3 ? capEra : Math.min(capEra, _soll))
