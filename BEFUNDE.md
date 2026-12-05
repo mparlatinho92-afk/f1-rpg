@@ -232,6 +232,21 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     (1149/1270 = 0,90, 4803/5436 = 0,88). Meldungen je Rennen, Mittel 8 Saisons × 4 Sims: 1958 +0,8 → +0,05,
     1972 −0,3 → −0,6, 1983 −1,35 → −1,6 — die Mischteams verdeckten vorher einen Teil des allgemeinen Defizits.
     Ticker-Parität 40/40.
+  - **Meldedefizit ab 1983 — Ursache und Fix (05.12.2026, Start 1983, Saisons 2–8, 2 Sims):** Je Sim fehlten 272
+    Team-Meldungen gegen real (Team stellt weniger Wagen, als es real meldete). 255 davon: ein **Kaderfahrer meldet
+    laut Plan nicht** — die reale Startzahl (`DRIVER_STARTS`) gilt für jeden Fahrer, egal in welchem Team er im Spiel
+    sitzt. Beispiele (Werksfahrer, Plan 1–4 Rennen): Streiff @Lotus 1984 (real 1 Rennen im dritten Renault),
+    Tarquini @Arrows 1987, Schlesser @Ligier 1988, Donnelly @Brabham 1989, Baldi @McLaren 1985, Morbidelli
+    @Williams 1990. Sonst: Deckel 10, Kader zu klein 8. `enforceRegularDriverPerTeam` deckte nur EINEN Stammfahrer.
+    Jetzt füllt es die Deckung je Rennen bis zum Cockpit-Soll auf (2; Mischteams nach `_zweitwagenPlan`; die
+    Stammfahrer-Kaskade „darf ohne fahren" bleibt): fehlende Team-Meldungen 272 → 126, davon Plan 255 → 111.
+    Meldungen je Rennen, Mittel 8 Saisons × 4 Sims: 1958 +0,05 → 0,0 · 1972 −0,6 → −0,3 · 1983 −1,6 → −0,4.
+    Gegenprobe zum zurückgenommenen Fix v0.9.16.8 (1955 +3,6): Start 1952 → 1955 −2,8, Mittel 1952–59 −0,3, keine
+    Aufblähung. real 1 → Spiel ≥ 2: 11,7 % / 9,4 % (vorher 10,7 / 8,5, im Rauschen). Ticker-Parität 40/40.
+    Werkzeuge (Scratch): Ursachen je fehlendem realen Melder (Pool, anderes Team, Plan, Status) und je Team-Rennen
+    mit weniger Wagen als real (Kader, Plan, Deckel).
+    ⚠ **Messfalle:** „Reservepool 580 / nicht im Spiel 329" je Sim in der Melder-Sicht ist KEIN Defizit — es sind
+    reale Fahrer, deren Platz im Spiel ein anderer hat (Spiel-Extra 1060). Netto zählt nur die Team-Sicht.
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
