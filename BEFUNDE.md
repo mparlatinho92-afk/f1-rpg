@@ -49,6 +49,27 @@ versehentlich zurück.
 
 ---
 
+## Frühe Karriereenden realer Stars? — kein systematischer Fehler (06.12.2026, NEGATIVERGEBNIS)
+
+Anlass: In der Melder-Messung (Defizit 1950er/60er) fehlten G. Hill, Surtees, McLaren, Gurney 1963/64 „ganz im
+Spiel". ⚠ **Messfalle:** dort per `histId` gegen den F1DB-Slug abgeglichen — viele Spielfahrer tragen die KURZ-ID als
+`histId` (Patrese `RICCAR`) oder einen anderen Schlüssel; über den NAMEN abgeglichen ist der Befund weitgehend weg.
+Messung über den Namen (F1DB-Name, NFD ohne Akzente; Stars = ≥ 40 Karrierestarts, zum Simstart schon aktiv;
+Saison-Fahrer-Fälle je Sim, 3 Sims × 8 Folgesaisons):
+
+| Start | real gefahren | im Team | Karriere im Spiel beendet | fährt länger als real | Pool |
+|---|---|---|---|---|---|
+| 1958 | 64 | 54–56 | 6–8 | 11 | 0,3–0,7 |
+| 1972 | 113 | 84–88 | 15–16 | 16 | 8–12 |
+| 1983 | 128 | 75–91 | 17–26 | 16 | 20–27 |
+
+Frühe Enden und Weiterfahrer halten sich die Waage (1958/1972); ab 1983 leicht mehr frühe Enden, die Läufe streuen
+stark (17 / 26 bei gleicher Einstellung). Weiterfahrer sind vor allem nicht eingetretene Todesfälle und Rücktritte
+(Hawthorn, Cevert, de Angelis, Stewart). Einzelfall Patrese (Start 1983): in einem Lauf 1986 im Pool, 1991 beendet,
+in einem anderen bis 1989 im Team — emergent. Auffälliger als die Enden: ab 1983 sitzen 20–27 Star-Saisons je Sim
+im Pool (Feld voll, Sitze bei anderen) — Beobachtung. Werkzeug: Scratch (Stars je Saison: Team/Pool/beendet/tot,
+Gegenrichtung „länger als real").
+
 ## Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026, behoben v0.9.21.58)
 
 Nutzer-Spielstand `F1RPG_1982_R16_2026-11-29` (Start 1972, frisch, 10 Saisons): Pedro Rodríguez (†1971) 1973 als
