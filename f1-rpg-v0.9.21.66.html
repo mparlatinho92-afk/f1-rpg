@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.65</title>
+    <title>F1 RPG v0.9.21.66</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.65 (aktuell) - 05.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.66 (aktuell) - 05.12.2026</div>
+                            <div>&#8226; FIX: Ersatzfahrer der Indy- und Landsmann-Kontrolle fuhren als Werksfahrer die ganze Saison statt des Plans des Ersetzten</div>
+                            <div>&#8226; FIX: Privatiers ohne reale Meldung im neuen Jahr blieben im Kader (Maserati 1959 mit 18 Fahrern)</div>
+                            <div>&#8226; FIX: Real nicht gemeldete Fahrer bekamen Werkssitze vor realen Startern</div>
+                            <div class="font-bold text-slate-400">v0.9.21.65 - 05.12.2026</div>
                             <div>&#8226; FIX: Werksfahrer mit kleiner realer Startzahl (z. B. Streiff bei Lotus 1984) fuhren nur ihr eines Rennen, ihr Team die restliche Saison mit einem Wagen</div>
                             <div>&#8226; FIX: Zweitwagen-Plan wird ohne Kalender nicht leer zwischengespeichert</div>
                             <div class="font-bold text-slate-400">v0.9.21.64 - 05.12.2026</div>
@@ -23294,7 +23298,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.65';
+        const VERSION = '0.9.21.66';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -28557,10 +28561,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             Object.values(byTeam).forEach(td => {
                 td.sort((a, b) => {
                     // Bewaehrte Fahrer zaehlen wie Vollzeit — s. hasEarnedFullSeat.
+                    // Real in diesem Jahr NICHT gemeldet (echter Fahrer, Jahreszeile da, nicht bewaehrt): Rang 0 statt
+                    // „volle Saison" (05.12.2026). Vorher nahmen sie realen Startern die Werkssitze — Start 1958, Saison
+                    // 1959: Werksfahrer ohne reale Starts 4,5 Meldungen je Rennen, frisch ab 1959 nur 0,6.
+                    const ohne = d => !!zeile && !hasEarnedFullSeat(d) && !!d.histId && !_isGeneratedId(d.id)
+                        && !(String(d.histId).toLowerCase() in zeile);
                     const sa = hasEarnedFullSeat(a) ? null : realStarts(a);
                     const sb = hasEarnedFullSeat(b) ? null : realStarts(b);
-                    const ra = sa == null ? kalLen : sa;
-                    const rb = sb == null ? kalLen : sb;
+                    const ra = sa == null ? (ohne(a) ? 0 : kalLen) : sa;
+                    const rb = sb == null ? (ohne(b) ? 0 : kalLen) : sb;
                     return (rb - ra) || ((b.pace || 0) - (a.pace || 0));
                 });
                 td.forEach((d, i) => { d.isPrivateer = i >= 2; });
@@ -30778,14 +30787,17 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Rennwochenende ueber fillIndyEntryList aus dem Indy-Kreis.
                 if (tIndy) continue;
                 const ersatz = _lastResortRealDriver(t.id, year);
+                let _neu = ersatz && ersatz.driver;
                 if (!ersatz) {
                     const gd = generateDriver(t.id, year, Math.random() < 0.7);
                     if (gd) {
                         gd.contractEnd = year + 1;
                         GAME_STATE.drivers.push(gd);
                         GAME_STATE.driverStandings[gd.id] = { points: 0, wins: 0, podiums: 0, races: 0, dnfs: 0, fastestLaps: 0, team: t.id };
+                        _neu = gd;
                     }
                 }
+                _ersatzErbtPlan(_neu, d);
             }
             return geraeumt;
         }
@@ -30807,15 +30819,30 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     geraeumt++;
                     logInfo('TRANSFER', `↩️ ${d.name} passt nicht zu ${t.name} (nur ${allowed.join('/')}) – wieder frei`);
                     const ersatz = _lastResortRealDriver(t.id, year);
+                    let _neu = ersatz && ersatz.driver;
                     if (!ersatz) {
                         const gd = generateDriver(t.id, year, Math.random() < 0.7);
                         gd.contractEnd = year + 1;
                         GAME_STATE.drivers.push(gd);
                         GAME_STATE.driverStandings[gd.id] = { points: 0, wins: 0, podiums: 0, races: 0, dnfs: 0, fastestLaps: 0, team: t.id };
+                        _neu = gd;
                     }
+                    _ersatzErbtPlan(_neu, d);
                 });
             });
             return geraeumt;
+        }
+
+        // Ersatzmann uebernimmt Rolle und Startplan dessen, den er ersetzt (05.12.2026). Beide Nachkontrollen laufen
+        // NACH assignPrivateerSchedules; ohne Plan galt der Ersatz als Werksfahrer, und der Nachlauf von
+        // applyTeamPresenceToPlans gab ihm das ganze Teamprogramm: Grid-Fueller Sweikert (Privatier, 3 Rennen) →
+        // Trintignant als Werksfahrer alle 9 Rennen. Start 1958, Saison 1959: Lotus 4,6 und Cooper 4,2
+        // Werksfahrer-Meldungen je Rennen bei zwei Cockpits.
+        function _ersatzErbtPlan(neu, alt) {
+            if (!neu || !alt || neu === alt) return;
+            neu.isPrivateer = !!alt.isPrivateer;
+            neu.scheduledRaces = Array.isArray(alt.scheduledRaces) ? alt.scheduledRaces.slice() : null;
+            if (alt._gridFiller) neu._gridFiller = alt._gridFiller;
         }
 
         // v0.9.15.24: reiner Finder — bester verfügbarer ECHTER/Feeder-Fahrer für ein Team
@@ -48037,6 +48064,26 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Bis dahin lief das nur in expandSeasonData: wer später aus dem Pool kam,
             // fuhr als Werksfahrer die volle Saison (Serrurier 1962, s. Funktionskommentar).
             applyCuratedHomeOnly(GAME_STATE.drivers, GAME_STATE.races, newYear);
+            // === PRIVATIERS OHNE REALE MELDUNG IM NEUEN JAHR GEHEN IN DEN POOL (05.12.2026) ===
+            // Ein Privatier kauft sich den Wagen je Saison, er hat keinen Vertrag ins naechste Jahr. Bisher blieb er im
+            // Kader und meldete nach Modell-Wurf weiter: Start 1958, Saison 1959 trug Maserati seinen ganzen Kunden-Kader
+            // von 1958 mit (18 Fahrer, Fangio, Chiron, Gonzalez, Godia …), Privatiers ohne reale Starts 1959 meldeten 3,2
+            // je Rennen (frisch ab 1959: 0). Bewaehrte Fahrer, Besitzer, Lebenszeitvertraege und Heimrennen-Melder bleiben;
+            // aus dem Pool duerfen Fueller sie weiter holen. Nur wo DRIVER_STARTS das Jahr kennt (bis 2025).
+            if (typeof DRIVER_STARTS !== 'undefined' && DRIVER_STARTS[newYear]) {
+                const _z = DRIVER_STARTS[newYear];
+                const _weg = (GAME_STATE.drivers || []).filter(d => d.team && d.isPrivateer && (!d.status || d.status === 'active')
+                    && d.histId && !_isGeneratedId(d.id) && !(String(d.histId).toLowerCase() in _z)
+                    && !hasEarnedFullSeat(d) && !d._lifetimeContract && !_isLockedOwner(d) && !d.homeOnly && !d._homeOnlyCurated);
+                if (_weg.length) {
+                    if (!GAME_STATE.reservePool) GAME_STATE.reservePool = [];
+                    for (const d of _weg) if (!GAME_STATE.reservePool.some(p => p.id === d.id))
+                        GAME_STATE.reservePool.push({ ...JSON.parse(JSON.stringify(d)), team: null, isPrivateer: false, isReserve: true,
+                            poolGroup: 'A', lastRacedYear: newYear - 1, scheduledRaces: null });
+                    GAME_STATE.drivers = GAME_STATE.drivers.filter(d => !_weg.includes(d));
+                    logInfo('POOL', `${_weg.length} Privatier(s) ohne reale Meldung ${newYear} → Reserve-Pool: ${_weg.map(d => d.name).join(', ')}`);
+                }
+            }
             markSmallConstructors(GAME_STATE.teams, GAME_STATE.drivers, newYear);
             // Startplan für die neue Saison neu ziehen (nach Home-Only, s. dort).
             assignPrivateerSchedules(GAME_STATE.drivers, GAME_STATE.races, newYear, GAME_STATE.teams);
