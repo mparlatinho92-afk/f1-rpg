@@ -247,6 +247,24 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     mit weniger Wagen als real (Kader, Plan, Deckel).
     ⚠ **Messfalle:** „Reservepool 580 / nicht im Spiel 329" je Sim in der Melder-Sicht ist KEIN Defizit — es sind
     reale Fahrer, deren Platz im Spiel ein anderer hat (Spiel-Extra 1060). Netto zählt nur die Team-Sicht.
+  - **Überschuss Saison 1959 bei Start 1958 (05.12.2026):** fortgesetzt 27,4 Meldungen je Rennen gegen real 20,5,
+    frisch ab 1959 20,2. Fahrer mit realen Starts 1959 meldeten in beiden Fällen gleich oft (19,7 / 19,2); der
+    Überschuss waren Fahrer OHNE reale Starts 1959 (7,7 gegen 0,6, davon Privatiers 3,2, Werksfahrer 4,5).
+    Je Team fortgesetzt − frisch: Maserati +3,7 (Kunden-Kader von 1958 mit 18 Fahrern mitgeschleppt: Fangio, Chiron,
+    González, Godia …), Lotus +2,5, Aston Martin +1,0, Cooper −1,3. Drei Ursachen, drei Fixes:
+    (1) Privatiers ohne reale Meldung im neuen Jahr blieben im Kader → gehen beim Saisonstart in den Pool (bewährt,
+    Besitzer, Lebenszeit, Heimrennen-Melder bleiben). (2) `markPrivateers` rangierte „real nicht gemeldet" wie volle
+    Saison → Rang 0. (3) **Hauptursache:** `enforceIndyOnlySeats`/`enforceNationalityOnlySeats` ersetzen Fahrer NACH
+    `assignPrivateerSchedules`; der Ersatz hatte keinen Plan, galt als Werksfahrer und bekam im Nachlauf von
+    `applyTeamPresenceToPlans` das ganze Teamprogramm (Grid-Füller Sweikert p3 → Trintignant w9; Lotus 4,6 und
+    Cooper 4,2 Werksfahrer-Meldungen je Rennen bei zwei Cockpits) → `_ersatzErbtPlan`. Nach (1)+(2) allein: 1959
+    ≈ 26,5 (Streuung ±1). Mit (3): **1959 +7,3 → −0,2.**
+    **Kehrseite:** die falschen Vollzeit-Werksfahrer verdeckten ein Defizit der 1950er/60er. Meldungen je Rennen,
+    Mittel 8 Saisons × 4 Sims: Start 1952 −0,3 → −1,7 (1955 −4,1, 1956 −2,8), Start 1958 0,0 → −1,1 (1962 −3,1);
+    1972 −0,3 und 1983 −0,4 unverändert. Ohne (1) liegen 1952/1958 bei −1,2 — (1) kostet höchstens 0,5.
+    Team-Sicht ab 1952 (2 Sims): Plan-Lücken vor allem bei Maserati 1953–58 und Ferrari 1953/54, dazu „Kader zu klein"
+    bei Ferrari, Mercedes, Vanwall, Lancia mit 3–10 realen Wagen — F1DB zählt Kundenwagen zum Konstrukteur, die
+    Team-Sicht ist dort nur grob. Erfundene Meldungen 0, Ticker-Parität 40/40.
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
