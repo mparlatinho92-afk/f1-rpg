@@ -265,6 +265,20 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     Team-Sicht ab 1952 (2 Sims): Plan-Lücken vor allem bei Maserati 1953–58 und Ferrari 1953/54, dazu „Kader zu klein"
     bei Ferrari, Mercedes, Vanwall, Lancia mit 3–10 realen Wagen — F1DB zählt Kundenwagen zum Konstrukteur, die
     Team-Sicht ist dort nur grob. Erfundene Meldungen 0, Ticker-Parität 40/40.
+  - **Defizit 1950er/60er — reale Melder im Pool (06.12.2026):** Melder-Sicht (Start 1952 / 1958, 2 Sims × 8
+    Saisons): fehlende reale Melder je Sim im Reservepool 333 / 386 (Schell 1956–59, Collins 1956/57, Siffert 1964/65,
+    Amon, Bandini), in einem Team ohne Plan für das Rennen 281 / 270. Zum Saisonstart lagen Pool-Fahrer MIT realem
+    Eintrag für 5–11 reale Meldungen je Rennen im Pool — in allen Epochen (1984–90 ebenso 6–10), ab 1983 füllten
+    andere die Plätze, in den 1950ern/60ern blieb die Lücke offen. Der Schwanz-Füller ersetzte fehlende Rollen mit
+    irgendeinem langsamen Pool-Fahrer, nie mit der Person selbst, und große Rollen gar nicht.
+    Fix in `fillMissingTailEntries`: sitzt der reale Melder im Pool, fährt ER seine Rolle (auch volle Saison), ohne
+    25-%-Auslass und Pace-Grenze, bevorzugt im realen Team aus SEASON_DATA (nur bis Cockpit-Soll, außer real 3+
+    Wagen), sonst wie bisher bei einem kleinen Team; das Budget (reale minus geplante Meldungen) bleibt.
+    Person selbst je Saison: Start 1952 19, 1972 10–11, 1983 0 (Feld dort voll). Meldungen je Rennen, Mittel 8
+    Saisons × 4 Sims: 1952 −1,7 → +0,04 · 1958 −1,1 → +0,3 · 1972 −0,3 → +0,3 · 1983 −0,4 → −0,4.
+    Erste Fassung ohne Platzgrenze im realen Team: 1972 +0,6 (Mass 1975 als dritter McLaren neben zwei
+    Spiel-Werksfahrern). Streuung je Saison bleibt bei Start 1952 groß (1953 +2,3, 1955 −1,8). Erfundene Meldungen 0,
+    Ticker-Parität 40/40.
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
