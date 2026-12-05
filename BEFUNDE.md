@@ -214,6 +214,24 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     −1,35 (8 Sims; ohne Füller-Sperre −1,41 — die Sperre kostet nichts). Ticker-Parität 40/40.
     Das Defizit ab 1983 liegt NICHT an Ein-Wagen-Teams: je Konstrukteur (Saisons 2–8, 4 Sims) fehlen Brabham −17,
     Minardi −17, Tyrrell −15, Benetton −15, Ferrari −11, McLaren −8 Meldungen gegen real, Summe −177 — quer durchs Feld.
+  - **Rest real 1 Wagen → Spiel ≥ 2 nach .63 (05.12.2026, 2 Sims × 8 Saisons, Starter gezählt):** Start 1972 90 von
+    705 Team-Rennen (12,8 %), Start 1983 46 von 463 (9,9 %). Davon Cockpit-Soll 2 (Mischteams, > ⅓ der Rennen mit
+    zwei Wagen) 66 / 35 — Ferrari 1973 [7/6], Ensign 1977/78 [8/9, 7/9], Hesketh 1976 [7/8], Osella 1984 [8/8],
+    Toleman 1985 [6/7]; das Spiel stellt dort jedes Rennen zwei, weil das Wagen-Soll je Rennen aus ist
+    (`WAGEN_SOLL_AKTIV=false`). Gewürfeltes Zweitwagen-Rennen an einer Strecke, wo real einer fuhr: 22 / 11 (gewollt,
+    das „Wann" ist frei). Cockpit-Soll 1 ohne Zweitwagen-Rennen: 2 / 0. Werkzeug: Scratch-Variante von
+    `wagen-je-rennen.js` mit `_cockpitSoll` und Fahrerrolle je Fall.
+  - **Mischteams mit Zweitwagen-Plan (05.12.2026, Nutzer: zweiter Wagen nur in einem Teil der Rennen):**
+    `_zweitwagenPlan` würfelt für Ein-Cockpit- UND Mischteams (real mal 1, mal 2 Wagen, nie 3+) die Zweitwagen-Rennen
+    anteilig zum Saison-Soll, zuerst dort, wo laut Startplan mehr Teamfahrer melden, sonst nach Heimsog;
+    `applyConstructorCarCap` deckelt außerhalb davon auf 1 (Werksfahrer vor Privatier, dann Pace). Teams mit 3+
+    Wagen (Kundenwagen, Hesketh 1975 [6/4/4]) bleiben beim Ära-Deckel. Rest real 1 → Spiel ≥ 2: 12,8 → 10,7 %
+    (Start 1972), 9,9 → 8,5 % (1983); übrig bleiben fast nur gewürfelte Zweitwagen-Rennen an Strecken, wo real
+    einer fuhr (Mischteams 34 / 30, Ein-Cockpit 15 / 9) und 3+-Teams (28 / 0). Starter Spiel/real (Meldungen real
+    inkl. DNQ, daher überall < 1): Mischteams 307/340 (0,90) und 498/575 (0,87), gleich den Teams mit stets 2 Wagen
+    (1149/1270 = 0,90, 4803/5436 = 0,88). Meldungen je Rennen, Mittel 8 Saisons × 4 Sims: 1958 +0,8 → +0,05,
+    1972 −0,3 → −0,6, 1983 −1,35 → −1,6 — die Mischteams verdeckten vorher einen Teil des allgemeinen Defizits.
+    Ticker-Parität 40/40.
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
