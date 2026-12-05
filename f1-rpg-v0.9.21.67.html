@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.66</title>
+    <title>F1 RPG v0.9.21.67</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.66 (aktuell) - 05.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.67 (aktuell) - 06.12.2026</div>
+                            <div>&#8226; FIX: Reale Melder im Reservepool fuhren nicht, ihre Rolle bekam ein beliebiger langsamer Ersatz (Defizit 1950er/60er bis -1,7 Meldungen je Rennen)</div>
+                            <div>&#8226; NEU: Schwanz-Fueller holt zuerst die Person selbst, bevorzugt in ihr reales Team</div>
+                            <div class="font-bold text-slate-400">v0.9.21.66 - 05.12.2026</div>
                             <div>&#8226; FIX: Ersatzfahrer der Indy- und Landsmann-Kontrolle fuhren als Werksfahrer die ganze Saison statt des Plans des Ersetzten</div>
                             <div>&#8226; FIX: Privatiers ohne reale Meldung im neuen Jahr blieben im Kader (Maserati 1959 mit 18 Fahrern)</div>
                             <div>&#8226; FIX: Real nicht gemeldete Fahrer bekamen Werkssitze vor realen Startern</div>
@@ -23298,7 +23301,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.66';
+        const VERSION = '0.9.21.67';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -29234,9 +29237,25 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Wolf (gemessen: Patrese, Pace 82, 14 Rennen). Grenze: hoechstens ein
             // Drittel des Kalenders, mindestens aber 5 Rennen.
             const rolleMax = Math.max(5, Math.round(cal.length / 3));
+            // === DIE PERSON SELBST ZUERST (06.12.2026) ===
+            // Sitzt der reale Melder im Pool, faehrt ER seine Rolle — auch eine grosse, denn dann ist es kein
+            // Hinterbaenkler im fremden Cockpit, sondern der echte Fahrer mit seinem echten Programm. Bisher bekam die
+            // Rolle irgendein langsamer Pool-Fahrer, waehrend der Echte daneben wartete: zum Saisonstart lagen Pool-
+            // Fahrer mit realem Eintrag fuer 5–11 reale Meldungen je Rennen im Pool (Schell 1956–59, Collins 1956/57,
+            // Siffert 1964/65; Start 1952/1958/1983, je 3 Sims). In den 1950ern/60ern blieb die Luecke offen
+            // (−1,1 bis −1,7 Meldungen je Rennen), ab 1983 fuellten andere sie. Das Budget (Luecke unten) bleibt.
+            const _poolSelbst = new Map();
+            for (const d of (GAME_STATE.reservePool || [])) {
+                const h = String(d.histId || '').toLowerCase();
+                if (!h || !(h in zeile) || daSind.has(h) || d.team || (d.status && d.status !== 'active')) continue;
+                if (_isGeneratedId(d.id) || d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id) || !poolMinAgeOk(d, year)) continue;
+                _poolSelbst.set(h, d);
+            }
             const fehlend = Object.keys(zeile).filter(h => {
                 const v = zeile[h];
-                if (v === 0 || daSind.has(h)) return false;
+                if (daSind.has(h)) return false;
+                if (_poolSelbst.has(h)) return true;
+                if (v === 0) return false;
                 if (Array.isArray(v)) return v.length <= rolleMax;
                 return typeof v === 'string' || v <= rolleMax;
             });
@@ -29290,7 +29309,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const pool = (GAME_STATE.reservePool || []).filter(d =>
                 (!d.status || d.status === 'active') && !d.team &&
                 (d.pace || 0) >= 40 && (d.pace || 0) <= median);
-            if (!pool.length) return 0;
+            if (!pool.length && !_poolSelbst.size) return 0;
 
             // Teams, die noch einen Wagen mehr melden dürfen. Kleine Rennställe zuerst —
             // ein Gastauftritt fand bei Kleinstkonstrukteuren statt, nicht bei Ferrari.
@@ -29327,23 +29346,36 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 !t.isIndyOnly && !isIndyOnlyConstructor(t.id) && !isIndyOnlyConstructor(t.histId) &&
                 (t.carSpeed || 70) <= tMedian &&
                 (belegt[t.id] || 0) < deckel);
-            if (!teamKand.length) return 0;
+            if (!teamKand.length && !_poolSelbst.size) return 0;
             const tGew = teamKand.map(t => Math.max(1, 95 - (t.carSpeed || 70)) ** 1.5);
+            // Reales Team der Person in diesem Jahr (SEASON_DATA, Abgleich ueber den Namen), sofern im Spiel und frei.
+            const _sdD = (typeof SEASON_DATA !== 'undefined' && SEASON_DATA[year] && SEASON_DATA[year].d) || [];
+            const _realesTeam = d => { const row = _sdD.find(r => r[1] === d.name); if (!row) return null;
+                const t = (teams || []).find(x => x.id === row[2]);
+                if (!t || t.isIndyOnly || !_teamNationOk(t, d) || _cockpitSoll(t, year) === 1) return null;
+                // Platz nur bis zum Cockpit-Soll — ausser das Team fuhr real auch 3+ Wagen (1950er-Werksteams). Sonst
+                // sass Mass 1975 als dritter McLaren neben zwei Spiel-Werksfahrern (Start 1972: +0,6 statt −0,3).
+                const v = (typeof TEAM_CARS !== 'undefined' && TEAM_CARS[year])
+                    ? TEAM_CARS[year][String(t.histId || t.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-')] : null;
+                const platz = v && v[2] > 0 ? deckel : Math.min(deckel, _cockpitSoll(t, year));
+                return (belegt[t.id] || 0) < platz ? t : null; };
 
             // Fehlende Rollen in zufälliger Reihenfolge — sonst bekämen immer dieselben
-            // (alphabetisch ersten) Fahrer einen Ersatz.
-            const reihe = _weightedDraw(fehlend, fehlend.map(() => 1), fehlend.length);
+            // (alphabetisch ersten) Fahrer einen Ersatz. Rollen mit der Person im Pool zuerst.
+            const reihe = _weightedDraw(fehlend, fehlend.map(() => 1), fehlend.length)
+                .sort((a, b) => (_poolSelbst.has(b) ? 1 : 0) - (_poolSelbst.has(a) ? 1 : 0));
             let gefuellt = 0;
             for (const h of reihe) {
                 if (luecke < 1) break;
-                if (Math.random() >= TAIL_FILL_P) continue;          // Lücke bleibt
-                if (!pool.length) break;
+                const selbst = _poolSelbst.get(h) || null;
+                if (selbst && selbst.team) continue;                 // schon vergeben
+                if (!selbst && Math.random() >= TAIL_FILL_P) continue;   // Lücke bleibt
+                if (!selbst && !pool.length) continue;
                 // Wer einspringt: quadratisch gegen die Pace gewichtet. Ein Fahrer mit
                 // Pace 55 ist rund 16-mal wahrscheinlicher als einer mit 85 — es soll ein
                 // Kuriosum sein, kein Lauda, der zufällig ein Rennen auslässt.
-                const gew = pool.map(d => Math.max(1, 95 - (d.pace || 70)) ** 2);
-                const ersatz = _weightedDraw(pool, gew, 1)[0];
-                if (!ersatz) break;
+                const ersatz = selbst || _weightedDraw(pool, pool.map(d => Math.max(1, 95 - (d.pace || 70)) ** 2), 1)[0];
+                if (!ersatz) continue;
                 // ⚠ Budget HIER pruefen, nicht beim Bau von teamKand: die Liste entsteht
                 // einmal vor der Schleife, waehrend die Fueller erst darin zugeteilt
                 // werden. Beim ersten Versuch stand die Pruefung oben und griff nie —
@@ -29352,13 +29384,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // verloren (03.12.2026, 115 von 160 zweiten Fahrern reiner Ein-Wagen-Teams waren Schwanz-Fueller).
                 const passend = teamKand.filter(t => _teamNationOk(t, ersatz)
                     && _kaderZahl(t) < _fahrerBudget(t) && _cockpitSoll(t, year) !== 1);
-                if (!passend.length) continue;
-                const team = _weightedDraw(passend, passend.map(t => tGew[teamKand.indexOf(t)]), 1)[0];
+                const team = (selbst && _realesTeam(selbst))
+                    || (passend.length ? _weightedDraw(passend, passend.map(t => tGew[teamKand.indexOf(t)]), 1)[0] : null);
                 if (!team) continue;
 
                 const n = zeile[h];
                 let plan;
-                if (Array.isArray(n)) {
+                if (n === 0) {
+                    plan = ids.slice();                 // volle Saison (nur die Person selbst kommt hierher)
+                } else if (Array.isArray(n)) {
                     // Regionsfeste Rolle: der Ersatz uebernimmt DIESELBEN Strecken.
                     // Alles andere waere ein Europaeer, der ploetzlich in Mexiko meldet.
                     plan = n.filter(c => idSet.has(c));
@@ -29398,11 +29432,12 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 ersatz.isReserve = false;
                 ersatz._gridFiller = true;      // Saisonende: zurück in den Pool
                 ersatz._tailFiller = true;      // Herkunft nachvollziehbar
+                if (selbst) ersatz._tailSelbst = year;
                 ersatz.scheduledRaces = plan;
                 belegt[team.id] = (belegt[team.id] || 0) + 1;
                 luecke -= plan.length;
                 GAME_STATE.reservePool = (GAME_STATE.reservePool || []).filter(x => x.id !== ersatz.id);
-                pool.splice(pool.indexOf(ersatz), 1);
+                if (pool.includes(ersatz)) pool.splice(pool.indexOf(ersatz), 1);
                 if (!drivers.find(x => x.id === ersatz.id)) drivers.push(ersatz);
                 // Ohne Wertungs-Eintrag fährt er, taucht aber nirgends auf (v0.9.15.6).
                 if (GAME_STATE.driverStandings && !GAME_STATE.driverStandings[ersatz.id]) {
