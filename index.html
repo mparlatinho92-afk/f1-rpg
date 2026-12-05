@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.64</title>
+    <title>F1 RPG v0.9.21.65</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.64 (aktuell) - 05.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.65 (aktuell) - 05.12.2026</div>
+                            <div>&#8226; FIX: Werksfahrer mit kleiner realer Startzahl (z. B. Streiff bei Lotus 1984) fuhren nur ihr eines Rennen, ihr Team die restliche Saison mit einem Wagen</div>
+                            <div>&#8226; FIX: Zweitwagen-Plan wird ohne Kalender nicht leer zwischengespeichert</div>
+                            <div class="font-bold text-slate-400">v0.9.21.64 - 05.12.2026</div>
                             <div>&#8226; FIX: Teams, die real mal mit einem, mal mit zwei Wagen fuhren, stellten in jedem Rennen zwei</div>
                             <div>&#8226; NEU: Zweitwagen-Plan je Saison fuer Ein-Cockpit- und Mischteams, bevorzugt dort, wo laut Startplan beide Fahrer melden</div>
                             <div class="font-bold text-slate-400">v0.9.21.63 - 04.12.2026</div>
@@ -4548,7 +4551,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.64';
+        const VERSION = '0.9.21.65';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -9626,6 +9629,7 @@
             const p = getTeamPresence(t, jahr);
             const ids = cal.map(r => String(r.circuitId).toLowerCase())
                 .filter(c => p == null || p === 1 || (Array.isArray(p) && p.includes(c)));
+            if (!ids.length) return null;   // Kalender noch nicht da (Init): nicht leer zwischenspeichern
             const k = Math.min(ids.length, Math.max(1, Math.round(ids.length * (v[1] + v[2]) / (v[0] + v[1] + v[2]))));
             const tn = t.nation || (typeof CONSTRUCTOR_NATIONS !== 'undefined' && CONSTRUCTOR_NATIONS[String(t.id || '').toUpperCase()]) || '';
             const tIoc = tn ? (tn.length === 3 ? tn : convertEmojiToIOC(tn)) : null;
@@ -9998,6 +10002,38 @@
                     || (b.pace || 0) - (a.pace || 0));
                 kandidaten[0].scheduledRaces = programm.slice();
                 gedeckt++;
+            }
+            // === ZWEITER WAGEN: DECKUNG JE RENNEN BIS ZUM COCKPIT-SOLL (05.12.2026) ===
+            // Die reale Startzahl (DRIVER_STARTS) gilt fuer JEDEN Fahrer, egal in welchem Team er im Spiel sitzt:
+            // Streiff (real 1984 ein Rennen im dritten Renault) sass als Werksfahrer bei Lotus und fuhr dort EIN Rennen,
+            // Lotus den Rest der Saison mit einem Wagen. Gemessen (Start 1983, Saisons 2–8): 255 von 272 fehlenden
+            // Team-Meldungen je Sim hatten genau diese Ursache — Kaderfahrer laut Plan nicht dabei.
+            // Fehlt in einem Rennen des Programms ein Wagen zum Soll (2; Mischteams 2 nur im Zweitwagen-Rennen, sonst 1;
+            // Ein-Cockpit-Teams 1), bekommt ein Kaderfahrer dieses Rennen dazu: Werksfahrer vor Privatier, dann bewaehrt,
+            // dann Pace. Nur Luecken werden gefuellt — die reale Rennzahl bleibt, wo das Team auch so voll ist.
+            // Kader aus dem Spielstand, nicht aus dem Aufrufer: bei einer Einzelverpflichtung kommt nur [d].
+            for (const t of (teams || [])) {
+                if (t.isIndyOnly || isIndyOnlyConstructor(t.id) || isIndyOnlyConstructor(t.histId) || isSingleSeatConstructor(t)) continue;
+                const cs = _cockpitSoll(t, year); if (cs < 2) continue;
+                // Kaskade oben hat entschieden „darf ohne Stammfahrer fahren": dann auch keine Auffuellung
+                if (t._deckungYear === year && t._deckungRoll != null && t._deckungRoll < _stammfahrerSchwelle(t, year)) continue;
+                const programm = programmProTeam[t.id] || ids; if (!programm.length) continue;
+                const kader = (GAME_STATE.drivers || []).filter(d => d.team === t.id && (!d.status || d.status === 'active')
+                    && !d._homeOnlyCurated && !d.homeOnly && !d._zweitwagenGast);
+                if (kader.length < 2) continue;
+                const plan = _zweitwagenPlan(t, year);
+                kader.sort((a, b) => ((a.isPrivateer ? 1 : 0) - (b.isPrivateer ? 1 : 0))
+                    || (hasEarnedFullSeat(b) ? 1 : 0) - (hasEarnedFullSeat(a) ? 1 : 0) || (b.pace || 0) - (a.pace || 0));
+                for (const c of programm) {
+                    const soll = plan ? (plan.strecken.includes(c) ? 2 : 1) : 2;
+                    let ist = kader.filter(d => !Array.isArray(d.scheduledRaces) || d.scheduledRaces.includes(c)).length;
+                    for (const d of kader) {
+                        if (ist >= soll) break;
+                        if (!Array.isArray(d.scheduledRaces) || d.scheduledRaces.includes(c)) continue;
+                        d.scheduledRaces.push(c); ist++; gedeckt++;
+                    }
+                }
+                for (const d of kader) if (Array.isArray(d.scheduledRaces)) d.scheduledRaces.sort((a, b) => ids.indexOf(a) - ids.indexOf(b));
             }
             return gedeckt;
         }
