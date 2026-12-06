@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.69</title>
+    <title>F1 RPG v0.9.21.70</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.69 (aktuell) - 06.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.70 (aktuell) - 07.12.2026</div>
+                            <div>&#8226; FIX: Fangio fuhr bei Start 1952 als Ersatzfahrer, obwohl er real verletzt pausierte</div>
+                            <div>&#8226; NEU: Stammfahrer mit realem Pausenjahr setzen aus und kehren fest bei ihrem realen Team zurueck (16 Faelle 1952-2021)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.69 - 06.12.2026</div>
                             <div>&#8226; NEU: Comeback nach Ruecktritt (real nach Pause, z. B. Lauda 1982</div>
                             <div>&#8226;  spaeter Ex-Top-Fahrer mit kleiner Chance)</div>
                             <div>&#8226; NEU: Top-Teams duerfen Comebacks und Ex-Top-Fahrer nach kurzer Pause verpflichten</div>
@@ -4569,7 +4572,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.69';
+        const VERSION = '0.9.21.70';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11760,7 +11763,10 @@
                 const imFeld = (GAME_STATE.drivers || []).some(x => x.id === d.id || (d.histId && x.histId === d.histId));
                 if (_istTot(d) || tot.has(String(d.name || '').toLowerCase().trim()) || imFeld) continue;
                 let kommt = false;
-                if (realJahr && hid) {
+                if (d._pause) {
+                    // Reale Pause (Fangio 1952): keine Entscheidung, sondern Verletzung/Auszeit — Rückkehr sicher
+                    kommt = true;
+                } else if (realJahr && hid) {
                     // real geführt: nur echte Rückkehr nach Pause (fuhr real nextYear, aber nicht im Jahr davor)
                     kommt = (hid in realJahr) && !(realVorjahr && hid in realVorjahr) && Math.random() < COMEBACK_REAL_CHANCE;
                 } else {
@@ -11772,7 +11778,7 @@
                 }
                 if (!kommt) { bleiben.push(d); continue; }
                 const p = JSON.parse(JSON.stringify(d));
-                delete p._ruhestandSeit; delete p.retirementYear; delete p.retirementReason;
+                delete p._ruhestandSeit; delete p.retirementYear; delete p.retirementReason; delete p._pause;
                 Object.assign(p, { status: 'active', team: null, isPrivateer: false, isReserve: true, poolGroup: 'A',
                     dismissedFromSim: true, scheduledRaces: null, lastRacedYear: p.lastRacedYear || seit, _comeback: nextYear,
                     _dismissedFromTeam: null, _movedThisSeason: false });
@@ -11788,12 +11794,59 @@
                 GAME_STATE.reservePool = GAME_STATE.reservePool.filter(x => !(x.id === p.id || (p.histId && x.histId === p.histId)));
                 GAME_STATE.reservePool.push(p);
                 (GAME_STATE.comebacks = GAME_STATE.comebacks || []).push({ id: p.id, histId: p.histId || null, name: p.name,
-                    year: nextYear, seit, art: 'ruecktritt' });
-                logInfo('CAREER', `🔙 ${p.name} plant das Comeback für ${nextYear} (Ruhestand seit ${seit})`);
+                    year: nextYear, seit, art: d._pause ? 'pause' : 'ruecktritt' });
+                logInfo('CAREER', `🔙 ${p.name} plant das Comeback für ${nextYear} (${d._pause ? 'Pause' : 'Ruhestand'} seit ${seit})`);
+                if (d._pause) _pauseCockpitEinplanen(p, nextYear);
                 n++;
             }
             GAME_STATE.ruhestand = bleiben;
             return n;
+        }
+
+        // === REALE PAUSE (Fangio 1952, Nutzer 07.12.2026) ===
+        // Ein Pool-Fahrer, der real im Vorjahr UND im Folgejahr fuhr, im laufenden Jahr aber keinen WM-Start hat
+        // (DRIVER_STARTS), pausiert real — Fangio nach dem Monza-Unfall 1952. Im Spiel zog ihn der Ersatz in der
+        // Saison mit Pace 95 als Ersten (Start 1952: 0–4 Starts, real 0). Er wartet das Jahr in der Ruhestandsliste
+        // ab (_pause); pruefeComebacks holt ihn sicher zurück und plant ihn bei seinem realen Team ein. Nur Pool-
+        // Fahrer — wer im Spiel ein Cockpit hat, schreibt seine eigene Geschichte. Rücktritte bleiben beim Wurf/Markt.
+        function _realePausenParken(year) {
+            const DS = typeof DRIVER_STARTS !== 'undefined' ? DRIVER_STARTS : null;
+            if (!DS || !DS[year] || !DS[year - 1] || !DS[year + 1] || !simRule('externalTransfers')) return 0;
+            const rs = GAME_STATE.ruhestand = GAME_STATE.ruhestand || [];
+            const weg = (GAME_STATE.reservePool || []).filter(p => {
+                const h = p && p.histId && !_isGeneratedId(p.id) && !p.isIndyOnly ? String(p.histId).toLowerCase() : null;
+                // Nur Stammfahrer: volle Saison (DRIVER_STARTS 0) im Vorjahr UND im Folgejahr. Mit „irgendein Start"
+                // parkte es 1955/1972 ~1,5 je Saison, meist Privatiers mit Einzelmeldungen — und deren festes
+                // Cockpit hätte einen Werksfahrer verdrängt.
+                return h && DS[year - 1][h] === 0 && !(h in DS[year]) && DS[year + 1][h] === 0;
+            });
+            if (!weg.length) return 0;
+            for (const p of weg) {
+                if (rs.some(x => x.histId === p.histId)) continue;   // schon geparkt (Laden mitten in der Saison)
+                const k = JSON.parse(JSON.stringify(p));
+                k._ruhestandSeit = year - 1; k._pause = true;
+                rs.push(k);
+            }
+            GAME_STATE.reservePool = GAME_STATE.reservePool.filter(p => !weg.includes(p));
+            logInfo('POOL', `Reale Pause ${year}: ${weg.map(p => p.name).join(', ')}`);
+            return weg.length;
+        }
+        // Festes Cockpit für die Rückkehr nach realer Pause: reales Team des Rückkehrjahrs (SEASON_DATA), sonst das
+        // stärkste Top-Team (Fix-Liste: „Fallback anderes Top-Team“). Besetzt wird in processTeamChanges Stufe 0
+        // (pendingAssignments), das Team stellt dafür seinen schwächsten Fahrer frei.
+        function _pauseCockpitEinplanen(p, nextYear) {
+            const sd = SEASON_DATA[String(nextYear)] || SEASON_DATA[nextYear];
+            const nm = String(p.name || '').toLowerCase().trim();
+            const row = sd && sd.d ? sd.d.find(d => d[1] && String(repairMojibake(d[1])).toLowerCase().trim() === nm) : null;
+            const teams = GAME_STATE.teams || [];
+            let team = row ? teams.find(t => t.id === row[2] || t.histId === row[2]) : null;
+            if (!team) team = teams.filter(t => _istTopTeam(t.id) && !isIndyOnlyConstructor(t.id))
+                .sort((a, b) => ((GAME_STATE.teamStandings[b.id] || {}).points || 0) - ((GAME_STATE.teamStandings[a.id] || {}).points || 0))[0] || null;
+            if (!team) return null;
+            GAME_STATE.pendingAssignments = (GAME_STATE.pendingAssignments || []).filter(x => x.driverId !== p.id);
+            GAME_STATE.pendingAssignments.push({ driverId: p.id, teamId: team.id, fromYear: nextYear, driverName: p.name, teamName: team.name });
+            logInfo('TRANSFER', `📅 ${p.name} für ${nextYear} bei ${team.name} eingeplant (Rückkehr nach Pause)`);
+            return team;
         }
 
         // v0.9.15.17: Tier eines Teams → Rookie-Chance beim Nachbesetzen. Rein nach Standings-Rang.
@@ -14566,6 +14619,7 @@
                     _genCount++;
                 }
             }
+            _realePausenParken(year);   // reale Pausenjahre (Fangio 1952) aus dem Pool nehmen, 07.12.2026
             logInfo('RESERVE', `Reserve-Pool: ${GAME_STATE.reservePool.length} Fahrer (${toAdd.length} neu A/B/C${_genCount ? `, ${_genCount} Nachwuchs generiert` : ''})`);
         }
 
@@ -22320,8 +22374,10 @@
             applyTeamExits(GAME_STATE.currentYear + 1);
 
             // Neue hist. Fahrer VOR processTeamChanges einlesen → bekommen sofort ein Cockpit
-            autoAddNewDrivers(GAME_STATE.currentYear + 1);
+            // Comebacks vor autoAddNewDrivers: ein pausierender realer Fahrer (Fangio 1952) liegt in der
+            // Ruhestandsliste, nicht im Pool — autoAddNewDrivers hielte ihn sonst für neu und legte ihn doppelt an.
             pruefeComebacks(GAME_STATE.currentYear + 1);   // vor dem Markt, damit Teams sie sehen (06.12.2026)
+            autoAddNewDrivers(GAME_STATE.currentYear + 1);
             processTeamChanges();
 
             GAME_STATE._seasonEndEventsProcessed = true;
@@ -27076,7 +27132,7 @@
                         if (_ch.ausPool) {
                             const _cbR = _comebackVon(_ch.driver, currentYear + 1);
                             const _lr = _ch.driver.lastRacedYear || 0;
-                            if (_cbR) { _emoji = '🔙'; _text = `Comeback nach Rücktritt (${_cbR.seit})`; }
+                            if (_cbR) { _emoji = '🔙'; _text = _comebackText(_cbR.id, [currentYear + 1]) || 'Comeback'; }
                             else if (_lr && _lr < currentYear) {
                                 _emoji = '🔙'; _text = `Rückkehr nach ${currentYear - _lr} Jahr${currentYear - _lr > 1 ? 'en' : ''} Pause`;
                                 (GAME_STATE.comebacks = GAME_STATE.comebacks || []).push({ id: _ch.driver.id, histId: _ch.driver.histId || null,
