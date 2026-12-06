@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.67</title>
+    <title>F1 RPG v0.9.21.68</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.67 (aktuell) - 06.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.68 (aktuell) - 06.12.2026</div>
+                            <div>&#8226; FIX: Top-Teams nehmen zwischen den Saisons keine Fahrer mehr aus dem Reserve-Pool</div>
+                            <div>&#8226; FIX: Top-Team-Erkennung beim Saisonstart nutzte die genullte Wertung</div>
+                            <div>&#8226; FIX: Privatiers im Chassis eines Top-Teams nur als Kundenwagen der Saison und nie die volle Saison</div>
+                            <div>&#8226; FIX: Ersatzfahrer aus dem Pool fuer Top-Teams nur mit F1-Starts</div>
+                            <div class="font-bold text-slate-400">v0.9.21.67 - 06.12.2026</div>
                             <div>&#8226; FIX: Reale Melder im Reservepool fuhren nicht, ihre Rolle bekam ein beliebiger langsamer Ersatz (Defizit 1950er/60er bis -1,7 Meldungen je Rennen)</div>
                             <div>&#8226; NEU: Schwanz-Fueller holt zuerst die Person selbst, bevorzugt in ihr reales Team</div>
                             <div class="font-bold text-slate-400">v0.9.21.66 - 05.12.2026</div>
@@ -23301,7 +23306,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.67';
+        const VERSION = '0.9.21.68';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -29071,6 +29076,24 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             'gordini', 'lola', 'ensign', 'surtees', 'shadow', 'porsche', 'hwm',
             'veritas', 'talbot-lago', 'de-tomaso', 'iso-marlboro', 'williams'
         ]);
+        // Jahresspanne mit Kundenwagen (06.12.2026): Jahre mit >= 2 verschiedenen Meldern je Konstrukteur in
+        // F1DB (f1db-seasons-entrants-drivers, Erst- bis Letztjahr). Gilt nur fuer die Frage „Privatier im
+        // Chassis eines Top-Teams?" — CUSTOMER_MARQUES ist sonst aera-los (Williams 1996 als Kundenmarke).
+        // Messfalle: Sponsor-Umbenennung des Werksteams zaehlt als zweiter Melder (grobe Spanne, kein Jahressatz).
+        const KUNDENWAGEN_JAHRE = {
+            'maserati': [1950, 1960], 'cooper': [1952, 1968], 'lotus': [1958, 1979], 'brm': [1959, 1969],
+            'march': [1970, 1982], 'brabham': [1963, 1976], 'connaught': [1952, 1956], 'gordini': [1954, 1954],
+            'lola': [1963, 1967], 'ensign': [1977, 1978], 'surtees': [1971, 1978], 'shadow': [1973, 1979],
+            'porsche': [1957, 1962], 'hwm': [1952, 1952], 'veritas': [1952, 1953], 'talbot-lago': [1950, 1951],
+            'de-tomaso': [1961, 1962], 'williams': [1980, 1980]
+        };
+        function _kundenmarkeImJahr(team, year) {
+            if (!_isCustomerMarque(team)) return false;
+            const k = (team.histId || team.name || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const m = Object.keys(KUNDENWAGEN_JAHRE).find(x => k === x || k.startsWith(x));
+            const sp = m && KUNDENWAGEN_JAHRE[m];
+            return !!sp && year >= sp[0] && year <= sp[1];
+        }
         function _isCustomerMarque(team) {
             if (!team) return false;
             // Ein-Fahrer-Konstrukteure sind NIE Kunden-Marken — bei ihnen hat real nie
@@ -29164,8 +29187,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const pickTeam = (fahrer) => {
                 // Ein-Cockpit-Teams nie (s. Schwanz-Fueller, 03.12.2026): der Wagendeckel wuerde die Meldung kappen.
                 const _ok = t => _teamNationOk(t, fahrer) && _cockpitSoll(t, year) !== 1;
-                let pool = (custTeams.length ? custTeams : fallbackTeams).filter(_ok);
-                if (!pool.length && custTeams.length) pool = fallbackTeams.filter(_ok);
+                // Top-Teams nur als echte Kundenmarke, nie im Rueckfall „alle Teams" (06.12.2026: Zanardi 1996
+                // als Privatier bei Williams). Teilprogramm erzwingt der Aufrufer.
+                let pool = (custTeams.length ? custTeams : fallbackTeams).filter(t => _ok(t) && (!_istTopTeam(t.id) || _kundenmarkeImJahr(t, year)));
+                if (!pool.length && custTeams.length) pool = fallbackTeams.filter(t => _ok(t) && !_istTopTeam(t.id));
                 return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
             };
 
@@ -29178,7 +29203,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const filler = reserve[ri++];
                 const team = pickTeam(filler); if (!team) continue;
                 // Wie viele Rennen fährt dieser Füller? Ära-Sporadik wie ein Privateer.
-                const want = _drawPrivateerCount(year, cal.length);
+                // Im Kundenwagen eines Top-Teams nie die volle Saison (06.12.2026). cal ist ohne Indy 500 —
+                // 1950–60 also hoechstens Gesamtkalender minus 2.
+                const want = _istTopTeam(team.id) ? Math.min(_drawPrivateerCount(year, cal.length), Math.max(1, cal.length - 1))
+                                                  : _drawPrivateerCount(year, cal.length);
                 // Rennen mit größtem Restdefizit zuerst.
                 const order = cal.map((_, i) => i).sort((a, b) => deficit[b] - deficit[a]);
                 const chosen = [];
@@ -29383,8 +29411,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Ein-Cockpit-Teams (_cockpitSoll 1) nie: der Wagendeckel kappte den Fueller dort, die Meldung ging
                 // verloren (03.12.2026, 115 von 160 zweiten Fahrern reiner Ein-Wagen-Teams waren Schwanz-Fueller).
                 const passend = teamKand.filter(t => _teamNationOk(t, ersatz)
-                    && _kaderZahl(t) < _fahrerBudget(t) && _cockpitSoll(t, year) !== 1);
-                const team = (selbst && _realesTeam(selbst))
+                    && _kaderZahl(t) < _fahrerBudget(t) && _cockpitSoll(t, year) !== 1
+                    && (!_istTopTeam(t.id) || _kundenmarkeImJahr(t, year)));   // Top-Team nur als Kundenmarke der Saison (06.12.2026)
+                const _rtSelbst = selbst ? _realesTeam(selbst) : null;   // reale Person im realen Team: echte Daten, frei
+                const team = _rtSelbst
                     || (passend.length ? _weightedDraw(passend, passend.map(t => tGew[teamKand.indexOf(t)]), 1)[0] : null);
                 if (!team) continue;
 
@@ -29405,6 +29435,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     plan = _pickPrivateerRaces(Math.min(n, cal.length), cal, year,
                         _homePullNation(ersatz)).map(i => ids[i]);
                 }
+                // Kundenwagen eines Top-Teams nie die volle Saison (06.12.2026); ids ohne Indy 500.
+                if (!_rtSelbst && plan.length >= ids.length && ids.length > 1 && _istTopTeam(team.id))
+                    plan.splice(Math.floor(Math.random() * plan.length), 1);
                 // === DAS REALE PROGRAMM DES TEAMS GILT AUCH HIER (v0.9.17.30) ===
                 // Der L1-Nachlauf in assignPrivateerSchedules beschneidet die Meldeplaene
                 // auf die Strecken, die ein Konstrukteur real bestritten hat — aber
@@ -30389,6 +30422,21 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         function getTopTeamCount(totalTeams) {
             return Math.max(2, Math.ceil((totalTeams || 0) * 0.3));
         }
+        // Top-Team nach Wertung (06.12.2026). Solange niemand Punkte hat (Saisonstart nach initStandings,
+        // vor dem ersten Rennen), gilt die Vorjahreswertung aus der History. Vorher rankte fillEmptyTeamSeats
+        // die genullte Wertung — Top waren schlicht die ersten Teams der Liste (BEFUNDE 06.12.2026).
+        function _istTopTeam(teamId) {
+            let st = GAME_STATE.teamStandings || {};
+            if (!Object.values(st).some(s => (s.points || 0) > 0)) {
+                const prev = [...(GAME_STATE.history || [])].sort((a, b) => b.year - a.year)[0];
+                if (prev && prev.teamStandings) st = prev.teamStandings;
+            }
+            const rang = Object.entries(st).map(([id, s]) => ({ id, p: s.points || 0 }))
+                .filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+            if (!rang.length) return false;
+            const idx = rang.findIndex(x => x.id === teamId);
+            return idx >= 0 && idx < getTopTeamCount((GAME_STATE.teams || []).length);
+        }
 
         // v0.9.15.17: Tier eines Teams → Rookie-Chance beim Nachbesetzen. Rein nach Standings-Rang.
         // Top-Tier = 0 (nie generierter Debütant, alter Bug), Mittelfeld 25 %, Backmarker/Kleinst 75 %.
@@ -30400,7 +30448,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const total = (GAME_STATE.teams || []).length;
             const top = getTopTeamCount(total);
             const midEnd = Math.ceil(total * 0.7);
-            if (rank > 0 && rank <= top) return 0;            // Top-Tier: nie Debütant
+            if (_istTopTeam(teamId)) return 0;                // Top-Tier: nie Debütant (auch bei genullter Wertung, 06.12.2026)
+            if (rank > 0 && rank <= top) return 0;
             if (rank > top && rank <= midEnd) return 0.25;    // Mittelfeld
             return 0.75;                                       // Backmarker / Kleinstkonstrukteur
         }
@@ -30445,6 +30494,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 return _teamNationOk(GAME_STATE.teams.find(t => t.id === teamId), d);
             };
             const _excl   = d => !excludeIds || !excludeIds.has(d.id);
+            // Pool fuer Top-Teams nur mit F1-Starts (06.12.2026, Nutzer: Ersatz mit F1-Erfahrung ja, z. B. Salo
+            // 1999 Ferrari). _isBeginner griff hier nicht: nie gestartete Pool-Fahrer haben kein debutYear.
+            // opts.ohnePool: Notnagel beim Saisonstart — Top-Teams zwischen den Saisons nie aus dem Pool.
+            const _topZiel = _istTopTeam(teamId);
+            const _topPoolOk = p => !opts.ohnePool && (!_topZiel || ((getF1DebutYear(p) || 9999) <= year));
             const _isBeginner = d => d.debutYear && (year - d.debutYear) < 1;
             const _effPace = d => { const cur = d.currentPace || d.pace || 0; return cur * 0.7 + (d.potentialPace || cur) * 0.3; };
             const _ensureStanding = (d, tid) => {
@@ -30466,7 +30520,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const noCockpit = [
                     ...GAME_STATE.drivers.filter(d => !_isGeneratedId(d.id) && !d.team && (!d.status || d.status === 'active') && _compat(d) && _excl(d)
                         && (dismissedFromTeamId ? d._dismissedFromTeam !== dismissedFromTeamId : true)),
-                    ...(GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _compat(p) && _excl(p))
+                    ...(GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && _topPoolOk(p) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _compat(p) && _excl(p))
                 ];
                 // B (01.12.2026): Landsmann-Team ohne freien echten Landsmann → echte Fahrer jeder Nation,
                 // bevor generiert wird (Indy/GP-Trennung bleibt). Vorher erfand das Spiel den Landsmann.
@@ -30475,7 +30529,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     noCockpit.push(
                         ...GAME_STATE.drivers.filter(d => !_isGeneratedId(d.id) && !d.team && (!d.status || d.status === 'active') && _basis(d) && _excl(d)
                             && (dismissedFromTeamId ? d._dismissedFromTeam !== dismissedFromTeamId : true)),
-                        ...(GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _basis(p) && _excl(p)));
+                        ...(GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && _topPoolOk(p) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _basis(p) && _excl(p)));
                 }
                 const profile = arr => wantRookie ? arr.filter(_isBeginner) : arr.filter(d => !_isBeginner(d));
                 let freeReal = profile(noCockpit).sort((a, b) => _effPace(b) - _effPace(a));
@@ -44172,15 +44226,12 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             };
             // Team-Ranking für Top-Team-Erkennung: generierte Rookies / Karriere-Anfänger
             // dürfen keinen Top-Team-Sitz auffüllen (Antonelli-Fall auch über die Hintertür).
-            const _fillRanking = Object.entries(GAME_STATE.teamStandings)
-                .map(([id, s]) => ({ id, points: s.points || 0 }))
-                .sort((a, b) => b.points - a.points);
-            const _fillTopN = getTopTeamCount((GAME_STATE.teams || []).length);
+            // Seit 06.12.2026 ueber _istTopTeam: beim Saisonstart ist die Wertung schon genullt (initStandings
+            // laeuft davor), das Ranking hier war die Einfuegereihenfolge.
             const _isBeginner = d => d.debutYear && (year - d.debutYear) < 1;
             (GAME_STATE.teams || []).forEach(t => {
                 const teamIsIndy = isIndyOnlyConstructor(t.id) || isIndyOnlyConstructor(t.histId);
-                const _rankIdx = _fillRanking.findIndex(x => x.id === t.id);
-                const isTopTeam = _rankIdx >= 0 && _rankIdx < _fillTopN;
+                const isTopTeam = _istTopTeam(t.id);
                 const _compat = d => {
                     const isIndy = d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id);
                     return teamIsIndy ? isIndy : !isIndy;
@@ -44227,6 +44278,22 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         filled++;
                         continue;
                     }
+                    // 1b. Top-Team: zwischen den Saisons nie aus dem Pool (Nutzer 06.12.2026) — stattdessen
+                    //     Abwerben bei einem schwaecheren Team (acquireSeatDriver besetzt dort nach). Gemessen
+                    //     vor dem Umbau: in 192 Sim-Saisons gab es in jedem Pool-Fall 7–24 abwerbbare echte
+                    //     Fahrer, ein erzeugter Fahrer waere nie noetig gewesen (BEFUNDE 06.12.2026).
+                    if (isTopTeam) {
+                        const r = acquireSeatDriver(t.id, year, { ohnePool: true, dismissedFromTeamId: t.id });
+                        if (r && r.driver) {
+                            const ft = r.poachedFromTeamId ? GAME_STATE.teams.find(x => x.id === r.poachedFromTeamId) : null;
+                            logInfo('TRANSFER', `➡️ ${r.driver.name} (${r.source}) → ${t.name} (Sitz aufgefüllt, Top-Team ohne Pool)`);
+                            if (r.source === 'poach') _recFill(r.driver, t.name, 'poached', '🎯', 'Abgeworben (Sitz aufgefüllt)', { fromTeam: ft ? ft.name : '-' });
+                            else if (/^gen/.test(r.source)) _recFill(r.driver, t.name, 'seatfill-gen', '🔧', 'Sitz aufgefüllt (generiert – letzter Ausweg)', { isRookie: r.source === 'gen-rookie' });
+                            else _recFill(r.driver, t.name, 'seatfill-fa', '🆓', 'Sitz aufgefüllt (Free Agent)');
+                            filled++;
+                            continue;
+                        }
+                    }
                     // 2. Reserve-Pool (echte Ex-Fahrer / Nachwuchs) – Alters-Gate: vergreiste
                     //    Pool-Talente überspringen → Schritt 3 generiert einen frischen Rookie.
                     //    Außenwelt nur wenn externalTransfers an (v0.9.15.18): sonst direkt zu Schritt 3 (generieren als letzter Ausweg).
@@ -44236,7 +44303,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     const cand = simRule('externalTransfers') ? (GAME_STATE.reservePool || []).filter(p =>
                         !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId) && _compat(p) &&
                         _teamNationOk(t, p) &&
-                        (!isTopTeam || !_isBeginner(p)) && poolAgeGateOk(p, year) && poolMinAgeOk(p, year))
+                        !isTopTeam && poolAgeGateOk(p, year) && poolMinAgeOk(p, year))
                         .sort((a, b) => _eff(b) - _eff(a))[0] || null : null;
                     // „Echt vor generiert" aus: wie in acquireSeatDriver gegen einen generierten Bewerber
                     let _bew = null;
@@ -44970,7 +45037,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     const _cPoach = [
                         ...activeDrivers.filter(d => !d.team && !d._movedThisSeason),
                         // Außenwelt (Reserve-Pool) nur wenn externalTransfers an (v0.9.15.18)
-                        ...(simRule('externalTransfers')
+                        // Top-Teams nie aus dem Pool (06.12.2026 — hier lief die Regel aus Phase 3 bisher vorbei)
+                        ...(simRule('externalTransfers') && !(_teamRankIdx >= 0 && _teamRankIdx < topTeamCount)
                             ? _poolAll.filter(d => d.histId && !GAME_STATE.drivers.some(x => x.histId === d.histId))
                             : []),
                         ...activeDrivers.filter(d => {
@@ -47928,11 +47996,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         return;
                     }
 
-                    // Tier bestimmen: exakt Top 3 der letzten Saison.
+                    // Tier bestimmen: Top wie überall per _istTopTeam (letzte Saison), Mittelfeld nach Rang.
                     // Neugegründete Teams haben keinen Standings-Eintrag → rank=999 → Backmarker
                     // (75 % Rookie-Chance im Fallback, Tier-Target 68 beim Scoring).
                     const _rank = (_ranking.findIndex(t => t.id === team.id) + 1) || 999;
-                    const isTopTeam_ = _rank <= 3;
+                    const isTopTeam_ = _istTopTeam(team.id);   // 06.12.2026: eine Definition statt fest Top 3
                     const isMidTeam_ = !isTopTeam_ && _rank <= Math.ceil(_total * 0.65);
 
                     while (teamDrivers.length < _sollSN) {
