@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.68</title>
+    <title>F1 RPG v0.9.21.69</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,13 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.68 (aktuell) - 06.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.69 (aktuell) - 06.12.2026</div>
+                            <div>&#8226; NEU: Comeback nach Ruecktritt (real nach Pause, z. B. Lauda 1982</div>
+                            <div>&#8226;  spaeter Ex-Top-Fahrer mit kleiner Chance)</div>
+                            <div>&#8226; NEU: Top-Teams duerfen Comebacks und Ex-Top-Fahrer nach kurzer Pause verpflichten</div>
+                            <div>&#8226; NEU: Anzeige in Off-Season und Comeback-Karte oben in der Saison-Uebersicht</div>
+                            <div>&#8226; FIX: Grid-Aushilfen standen nach dem Saisonwechsel zugleich im Feld und im Pool</div>
+                            <div class="font-bold text-slate-400">v0.9.21.68 - 06.12.2026</div>
                             <div>&#8226; FIX: Top-Teams nehmen zwischen den Saisons keine Fahrer mehr aus dem Reserve-Pool</div>
                             <div>&#8226; FIX: Top-Team-Erkennung beim Saisonstart nutzte die genullte Wertung</div>
                             <div>&#8226; FIX: Privatiers im Chassis eines Top-Teams nur als Kundenwagen der Saison und nie die volle Saison</div>
@@ -23306,7 +23312,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.68';
+        const VERSION = '0.9.21.69';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -29497,7 +29503,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     (GAME_STATE.reservePool = GAME_STATE.reservePool || []).push(d);
                 }
             });
-            GAME_STATE.drivers = GAME_STATE.drivers.filter(d => !d._gridFiller);
+            // Nach `back` filtern, nicht nach d._gridFiller: das ist oben schon false (bis 06.12.2026 blieben die
+            // Aushilfen so teamlos in drivers UND als dasselbe Objekt im Pool; Free-Agent-Wege nahmen sie, die
+            // Pool-Kopie blieb stehen — 1972: ~13 je Saisonwechsel).
+            GAME_STATE.drivers = GAME_STATE.drivers.filter(d => !back.includes(d));
         }
 
         // === 0-MELDUNGS-PASS (v0.9.15.11) ===
@@ -30436,6 +30445,98 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (!rang.length) return false;
             const idx = rang.findIndex(x => x.id === teamId);
             return idx >= 0 && idx < getTopTeamCount((GAME_STATE.teams || []).length);
+        }
+
+        // === COMEBACK EHEMALIGER FAHRER (Nutzer 06.12.2026) ===
+        // Wer im Spiel zurücktritt, verschwand bisher spurlos (nur der Name blieb in der History) — Lauda 1982,
+        // Prost 1993, Mansell 1994 waren unmöglich. GAME_STATE.ruhestand hält die lebenden Zurückgetretenen der
+        // letzten COMEBACK_RUHESTAND_JAHRE als Datensatz; pruefeComebacks holt einzelne vor dem Fahrermarkt in den
+        // Pool zurück. Real geführte Jahre (DRIVER_STARTS kennt das Jahr): nur wer real nach einer Pause wieder fuhr.
+        // Danach / generierte Fahrer: Ex-Top-Fahrer mit kleiner Chance (real ~0,1 Star-Comebacks je Saison).
+        // Top-Teams dürfen Comebacks und Ex-Top-Fahrer nach kurzer Pause aus dem Pool holen (processTeamChanges).
+        const COMEBACK_RUHESTAND_JAHRE = 4;
+        const COMEBACK_REAL_CHANCE = 0.85;
+        const COMEBACK_STAR_CHANCE = 0.12;
+        // Ex-Top-Fahrer: mindestens eine starke Saison (Score ≥ 75, wie die Erfolgsdämpfung in checkCareerEnds)
+        function _exTopFahrer(d) {
+            return !!d && Array.isArray(d.careerScores) && d.careerScores.some(c => c && typeof c.score === 'number' && c.score >= 75);
+        }
+        // Jüngster Comeback-Eintrag eines Fahrers (id oder histId), sonst null
+        function _comebackVon(d, jahr) {
+            if (!d) return null;
+            const a = (GAME_STATE.comebacks || []).filter(c => (jahr == null || c.year === jahr)
+                && ((d.histId && c.histId === d.histId) || c.id === d.id));
+            return a.length ? a[a.length - 1] : null;
+        }
+        // Anzeigetext eines Comebacks („Comeback nach Rücktritt (1979)" / „Rückkehr nach 2 Jahren Pause"), sonst ''
+        function _comebackText(driverId, jahre) {
+            const c = (GAME_STATE.comebacks || []).filter(x => x.id === driverId && jahre.includes(x.year)).pop();
+            if (!c) return '';
+            if (c.art === 'ruecktritt') return `Comeback nach Rücktritt (${c.seit})`;
+            const p = (c.year - 1) - c.seit;
+            return `Rückkehr nach ${p} Jahr${p > 1 ? 'en' : ''} Pause`;
+        }
+        // Beim Saisonstart: Zurückgetretene (nicht tot) in die Ruhestandsliste, Alte und Tote raus
+        function _ruhestandAktualisieren(abgaenge, newYear) {
+            const rs = (GAME_STATE.ruhestand || []).filter(d => newYear - (d._ruhestandSeit || 0) <= COMEBACK_RUHESTAND_JAHRE && !_istTot(d));
+            for (const d of abgaenge) {
+                if (!d || d.status !== 'retired' || _istTot(d)) continue;
+                if (rs.some(x => x.id === d.id && (!d.histId || x.histId === d.histId))) continue;
+                const k = JSON.parse(JSON.stringify(d));
+                k._ruhestandSeit = d.retirementYear || (newYear - 1);
+                rs.push(k);
+            }
+            GAME_STATE.ruhestand = rs;
+        }
+        function pruefeComebacks(nextYear) {
+            const rs = GAME_STATE.ruhestand || [];
+            if (!rs.length || !simRule('externalTransfers')) return 0;
+            const DS = typeof DRIVER_STARTS !== 'undefined' ? DRIVER_STARTS : null;
+            const realJahr = DS && DS[nextYear], realVorjahr = DS && DS[nextYear - 1];
+            const maxAlter = alterskurveStart(nextYear) + 8;   // real kamen Stars mit 33–41 zurück; sanitizeReservePool lässt _comeback stehen
+            const tot = new Set([...(GAME_STATE.history || []).flatMap(h => h.deaths || []), ...(GAME_STATE.seasonDeaths || [])]
+                .map(t => String(t && t.name || '').toLowerCase().trim()));
+            const bleiben = []; let n = 0;
+            for (const d of rs) {
+                const seit = d._ruhestandSeit || 0;
+                const hid = d.histId ? String(d.histId).toLowerCase() : null;
+                const imFeld = (GAME_STATE.drivers || []).some(x => x.id === d.id || (d.histId && x.histId === d.histId));
+                if (_istTot(d) || tot.has(String(d.name || '').toLowerCase().trim()) || imFeld) continue;
+                let kommt = false;
+                if (realJahr && hid) {
+                    // real geführt: nur echte Rückkehr nach Pause (fuhr real nextYear, aber nicht im Jahr davor)
+                    kommt = (hid in realJahr) && !(realVorjahr && hid in realVorjahr) && Math.random() < COMEBACK_REAL_CHANCE;
+                } else {
+                    const alter = d.birthYear ? nextYear - d.birthYear : 99;
+                    const pause = nextYear - 1 - seit;
+                    kommt = _exTopFahrer(d) && pause >= 1 && pause <= 3 && alter <= maxAlter
+                        && ((d.currentPace || d.pace || 0) - 2 * pause) >= 62   // nur wer nach Rost noch konkurrenzfaehig ist (Markt ab 60)
+                        && Math.random() < COMEBACK_STAR_CHANCE;
+                }
+                if (!kommt) { bleiben.push(d); continue; }
+                const p = JSON.parse(JSON.stringify(d));
+                delete p._ruhestandSeit; delete p.retirementYear; delete p.retirementReason;
+                Object.assign(p, { status: 'active', team: null, isPrivateer: false, isReserve: true, poolGroup: 'A',
+                    dismissedFromSim: true, scheduledRaces: null, lastRacedYear: p.lastRacedYear || seit, _comeback: nextYear,
+                    _dismissedFromTeam: null, _movedThisSeason: false });
+                const pr = p.histId && typeof PACE_RATINGS !== 'undefined' ? PACE_RATINGS[p.histId]?.[String(nextYear)] : null;
+                if (pr) { p.pace = pr[0]; p.currentPace = pr[0]; p.potentialPace = pr[1]; }
+                else {
+                    // Rost: 2 Pace je Saison Pause
+                    const rost = 2 * Math.max(1, nextYear - 1 - seit);
+                    p.currentPace = Math.max(40, Math.round((p.currentPace || p.pace || 0) - rost));
+                    p.pace = p.currentPace;
+                }
+                if (!GAME_STATE.reservePool) GAME_STATE.reservePool = [];
+                GAME_STATE.reservePool = GAME_STATE.reservePool.filter(x => !(x.id === p.id || (p.histId && x.histId === p.histId)));
+                GAME_STATE.reservePool.push(p);
+                (GAME_STATE.comebacks = GAME_STATE.comebacks || []).push({ id: p.id, histId: p.histId || null, name: p.name,
+                    year: nextYear, seit, art: 'ruecktritt' });
+                logInfo('CAREER', `🔙 ${p.name} plant das Comeback für ${nextYear} (Ruhestand seit ${seit})`);
+                n++;
+            }
+            GAME_STATE.ruhestand = bleiben;
+            return n;
         }
 
         // v0.9.15.17: Tier eines Teams → Rookie-Chance beim Nachbesetzen. Rein nach Standings-Rang.
@@ -31651,6 +31752,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             sanitized.reservePool = sanitized.reservePool || [];         // v0.9.1
             sanitized.pendingAssignments = sanitized.pendingAssignments || []; // v0.9.3
             sanitized._recentlyRetiredNames = sanitized._recentlyRetiredNames || []; // v0.9.3
+            // Comeback (06.12.2026): Alt-Stände ohne die Felder starten mit leerer Liste
+            if (!Array.isArray(sanitized.ruhestand)) sanitized.ruhestand = [];
+            if (!Array.isArray(sanitized.comebacks)) sanitized.comebacks = [];
             sanitized.history = sanitized.history || [];
             // Stresstest-Ballast (reine Daten): Serien=0 → aus; Defaults für Fahrer/Rennen vorbelegt
             sanitized.dummyJuniorSeries  = sanitized.dummyJuniorSeries  || 0;
@@ -33218,7 +33322,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             //    bleiben immer: 2008+12×3 flogen 53-mal reale Fahrer raus (Alonso, Button, Webber, Schumacher, Massa);
             //    im Nutzer-Spielstand fehlte Hamilton nach einer Nicht-Verlängerung 2016 für immer (BEFUNDE 11.10.2026 (5)).
             GAME_STATE.reservePool = GAME_STATE.reservePool.filter(d =>
-                !(d.birthYear && (year - d.birthYear) > eraMaxAge) || _echtImFahrjahr(d, year) || _echtImFahrjahr(d, year + 1)
+                !(d.birthYear && (year - d.birthYear) > eraMaxAge) || _echtImFahrjahr(d, year) || _echtImFahrjahr(d, year + 1) || (d._comeback && d._comeback >= year)
             );
 
             // 2. Veraltete C-Einträge: nextCockpit.year liegt in der Vergangenheit
@@ -33370,14 +33474,17 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // ids: Fahrer-IDs UND histIds — zum Aufräumen des Pools nur diese, denn Namen generierter Fahrer wiederholen sich.
         function karriereVorbeiSets() {
             const namen = new Set(), ids = new Set();
-            for (const h of [...(GAME_STATE.history || []), { retirements: GAME_STATE.seasonRetirements, deaths: GAME_STATE.seasonDeaths }]) {
+            // Comeback (06.12.2026): ein Rücktritt VOR dem Comeback-Jahr sperrt nicht mehr; ein späterer schon wieder
+            const _cb = GAME_STATE.comebacks || [];
+            for (const h of [...(GAME_STATE.history || []), { year: GAME_STATE.currentYear, retirements: GAME_STATE.seasonRetirements, deaths: GAME_STATE.seasonDeaths }]) {
                 // Tote nur über den Namen (ihre Einträge tragen keine histId; im Pool räumt sie _istTot ab)
                 for (const t of (h.deaths || [])) if (t && t.name) namen.add(String(t.name).toLowerCase().trim());
                 for (const r of (h.retirements || []).filter(x => x && x.type !== 'dismissed')) {
-                    if (r.name) namen.add(String(r.name).toLowerCase().trim());
                     // ⚠ Kurz-IDs echter Fahrer sind nicht eindeutig (JACKIE = Stewart UND Oliver) → bei echten nur histId
                     // Frische Einträge (seasonRetirements) tragen die histId erst nach dem Archivieren → über das Feld holen
                     const hid = r.histId || (r.driver && (GAME_STATE.drivers || []).find(d => d.id === r.driver)?.histId);
+                    if (_cb.some(c => c.year > (h.year || 0) && (hid ? c.histId === hid : c.id === r.driver))) continue;
+                    if (r.name) namen.add(String(r.name).toLowerCase().trim());
                     if (hid) ids.add(hid);
                     else if (r.driver) ids.add(r.driver);
                 }
@@ -34230,6 +34337,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     // released ohne Folge-Signing – ebenfalls verlässt F1
                     emoji  = '✗';
                     detail = `${tL(from)} → verlässt F1`;
+                } else if (!from && _comebackText(t.driverId, [year + 1, year])) {
+                    // Comeback / Rückkehr nach Pause (06.12.2026), egal über welchen Weg verpflichtet
+                    emoji  = '🔙';
+                    detail = `${_comebackText(t.driverId, [year + 1, year])} → ${_zielL(to)}`;
                 } else if (!from) {
                     const isRookie = t.isRookie || t.type === 'generated';
                     emoji  = isRookie ? '★' : '↩';
@@ -40953,6 +41064,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
             // Neue hist. Fahrer VOR processTeamChanges einlesen → bekommen sofort ein Cockpit
             autoAddNewDrivers(GAME_STATE.currentYear + 1);
+            pruefeComebacks(GAME_STATE.currentYear + 1);   // vor dem Markt, damit Teams sie sehen (06.12.2026)
             processTeamChanges();
 
             GAME_STATE._seasonEndEventsProcessed = true;
@@ -45568,7 +45680,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         (GAME_STATE.reservePool || [])
                             .filter(d => d.dismissedFromSim && (d.poolGroup || 'A') === 'A' &&
                                          (!d.status || d.status === 'active') &&
-                                         (d.lastRacedYear || 0) >= currentYear - 1 &&
+                                         // Ausnahme für Ex-Top-Fahrer (06.12.2026): Comeback nach Rücktritt oder
+                                         // höchstens 3 Jahre Pause — sonst nur frisch Entlassene
+                                         ((d.lastRacedYear || 0) >= currentYear - 1 || d._comeback === currentYear + 1 ||
+                                          (_exTopFahrer(d) && (d.lastRacedYear || 0) >= currentYear - 3)) &&
                                          (d.currentPace || d.pace || 0) >= 60 && _indyOk(d) && _nationOk(d) &&
                                          d._dismissedFromTeam !== team.id &&
                                          !GAME_STATE.drivers.some(x => x.id === d.id && x.team))
@@ -45616,7 +45731,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         (GAME_STATE.reservePool || [])
                             .filter(d => (!d.status || d.status === 'active') &&
                                         ((d.currentPace || d.pace || 0) >= 60 || _echtImFahrjahr(d, currentYear + 1)) && _indyOk(d) && _nationOk(d) &&
-                                        poolAgeGateOk(d, currentYear) &&
+                                        (poolAgeGateOk(d, currentYear) || d._comeback === currentYear + 1) &&   // Comeback: Alter egal (06.12.2026)
                                         poolMinAgeOk(d, currentYear + 1) &&   // fährt kommende Saison; vorher mit 17 verpflichtet (10.10.2026)
                                         !GAME_STATE.drivers.some(x => x.id === d.id && x.team))
                             // Nur die POOL_LOSE Wertbesten (70 % Pace + 30 % Potenzial) losen mit (10.10.2026).
@@ -45624,7 +45739,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                             // Starken: Feeder-Debütanten aus dem oberen Elo-Drittel 49 % → 83 % (BEFUNDE 09.10. (3)).
                             // Echte Fahrer im eigenen Fahrjahr losen zusaetzlich mit (10.10.2026).
                             .sort((a, b) => _poolWert(b) - _poolWert(a))
-                            .filter((d, i) => i < POOL_LOSE || _echtImFahrjahr(d, currentYear + 1))
+                            .filter((d, i) => i < POOL_LOSE || _echtImFahrjahr(d, currentYear + 1) || d._comeback === currentYear + 1)
                             .forEach(d => _cands.push({ driver: d, type: 'pool', fromTeam: null }));
                     }
 
@@ -45698,7 +45813,19 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
                         const _d = _ch.driver;
                         const _map = { freeagent: ['🆓','Free Agent verpflichtet'], poached: ['🎯','Abgeworben'], buyout: ['💰','Rausgekauft'], pool: ['🌟','Debüt aus Reserve-Pool'] };
-                        const [_emoji, _text] = _map[_ch.type] || ['➡️','Transfer'];
+                        let [_emoji, _text] = _map[_ch.type] || ['➡️','Transfer'];
+                        // Comeback / Rückkehr nach Pause sichtbar machen (Nutzer 06.12.2026: „damit ich nicht denke,
+                        // warum passiert das schon wieder?") — Eintrag in GAME_STATE.comebacks für die Saison-Übersicht
+                        if (_ch.ausPool) {
+                            const _cbR = _comebackVon(_ch.driver, currentYear + 1);
+                            const _lr = _ch.driver.lastRacedYear || 0;
+                            if (_cbR) { _emoji = '🔙'; _text = `Comeback nach Rücktritt (${_cbR.seit})`; }
+                            else if (_lr && _lr < currentYear) {
+                                _emoji = '🔙'; _text = `Rückkehr nach ${currentYear - _lr} Jahr${currentYear - _lr > 1 ? 'en' : ''} Pause`;
+                                (GAME_STATE.comebacks = GAME_STATE.comebacks || []).push({ id: _ch.driver.id, histId: _ch.driver.histId || null,
+                                    name: _ch.driver.name, year: currentYear + 1, seit: _lr, art: 'pause' });
+                            }
+                        }
 
                         if (_ch.type === 'pool' || _ch.ausPool) {
                             _d.isReserve = false;
@@ -47667,6 +47794,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (!GAME_STATE._recentlyRetiredNames.includes(n)) GAME_STATE._recentlyRetiredNames.push(n);
             });
 
+            // Zurückgetretene in die Ruhestandsliste, bevor sie aus dem Feld fallen (Comeback, 06.12.2026)
+            _ruhestandAktualisieren(GAME_STATE.drivers.filter(d => d.status === 'retired'), newYear);
             GAME_STATE.drivers = GAME_STATE.drivers
                 .filter(d => !d.status || d.status === 'active')
                 .map(d => JSON.parse(JSON.stringify(d)));
@@ -51390,6 +51519,22 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     `).join('')}
                 </div>`;
 
+            // Comebacks dieser Saison oben zeigen (Nutzer 06.12.2026: „damit ich nicht denke, warum passiert das
+            // schon wieder?"). Nur wer tatsächlich ein Cockpit hat.
+            const _cbSaison = (GAME_STATE.comebacks || []).filter(c => c.year === GAME_STATE.currentYear)
+                .map(c => ({ c, d: (GAME_STATE.drivers || []).find(x => x.id === c.id && x.team && (!x.status || x.status === 'active')) }))
+                .filter(x => x.d);
+            const comebackCard = !_cbSaison.length ? '' : `
+                <div class="card p-4 rounded-xl mb-4" style="border:1px solid var(--accent-main)">
+                    <div class="text-sm font-bold mb-2" style="color:var(--accent-main-text)">🔙 Comeback${_cbSaison.length > 1 ? 's' : ''} ${GAME_STATE.currentYear}</div>
+                    ${_cbSaison.map(({ c, d }) => {
+                        const tm = (GAME_STATE.teams || []).find(x => x.id === d.team);
+                        const p = (c.year - 1) - c.seit;
+                        const dauer = `${p} Jahr${p > 1 ? 'en' : ''} ${c.art === 'ruecktritt' ? 'Ruhestand' : 'Pause'}`;
+                        return `<div class="text-sm text-secondary pl-2 mb-1">• <span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.id}')">${d.name}</span> kehrt nach ${dauer} zurück – ${tm ? tm.name : ''}</div>`;
+                    }).join('')}
+                </div>`;
+
             return `
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-3xl font-bold" style="display:flex;align-items:center;gap:10px;">${getF1LogoHtml(GAME_STATE.currentYear, 30)} Saison ${GAME_STATE.currentYear} Übersicht</h2>
@@ -51397,6 +51542,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 </div>
 
                 ${eraWarning}
+                ${comebackCard}
                 ${nonWMEvents}
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
