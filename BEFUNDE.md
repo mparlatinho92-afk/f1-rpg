@@ -170,6 +170,21 @@ Comebacks gesamt 0,29 / 0,43 / 0,48 (Rauschen um vorher), zu Top 0,05 / 0,24 / 0
 „Rückkehr nach N Jahren Pause“, Saison-Übersicht oben eine Karte. Offen, nicht angefasst: Comebacks gesamt im Spiel
 etwa halb so häufig wie real (Rückkehr nach Pause ohne Rücktritt).
 
+**Reale Pause: Fangio 1952 (07.12.2026, Fix-Liste).** Vorher (scratch `fangio.js`/`fangio2.js`, Start 1952, 10 Sims):
+Fangio liegt zum Start im Pool (Gruppe B, ohne `nextCockpit`), fährt 1952 trotzdem 0–4 Rennen — fast nur als Ersatz in
+der Saison bei Werksteams (`acquireSeatDriver` nimmt den stärksten freien echten Fahrer, Pace 95) —, 1953 verstreut
+(Maserati-Werk 2 von 10). Umbau: `_realePausenParken` legt Pool-Fahrer mit realem Pausenjahr in die Ruhestandsliste
+(`_pause`), `pruefeComebacks` holt sie sicher zurück, `_pauseCockpitEinplanen` plant das reale Team des Rückkehrjahrs
+(sonst stärkstes Top-Team) über `pendingAssignments` ein. Comebacks nach Rücktritt bleiben beim Wurf + Markt (Nutzer:
+festes Cockpit auch dort „viel zu gescriptet“). Messfalle: mit „fuhr im Vor- und Folgejahr, im Jahr nicht“ parkte es
+1955/1972 je ~1,5 Fahrer je Saison, meist Privatiers mit Einzelmeldungen, deren festes Cockpit einen Werksfahrer
+verdrängt hätte → nur Stammfahrer (DRIVER_STARTS 0 = volle Saison im Vor- und Folgejahr). Das sind in den Daten 16 Fälle
+in 75 Jahren (Fangio 1952, Tambay 1980, Brundle 1990, Blundell 1992, Gachot/Morbidelli 1993, Panis 2000, Salo 2001,
+Alonso/Verstappen 2002, Hülkenberg 2011, Sutil 2012, Gutiérrez 2015, Ocon 2019, Albon/Magnussen 2021); greifen nur,
+wenn der Fahrer im Spiel gerade im Pool liegt (pause.js: 1955/1972/1983 0, 1995 0,08 je Saison, Panis 2000).
+Nachher Fangio: 1952 0 Starts, 1953 Maserati-Werk in 10 von 10. Melder 1952 −1,7 (vorher −2,4, gleicher Lauf → Rauschen
+bzw. Streuung der 1950er), erfundene 0, Ticker 40/40.
+
 ## Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026, behoben v0.9.21.58)
 
 Nutzer-Spielstand `F1RPG_1982_R16_2026-11-29` (Start 1972, frisch, 10 Saisons): Pedro Rodríguez (†1971) 1973 als
