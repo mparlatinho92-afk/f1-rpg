@@ -141,6 +141,34 @@ F1-Starts (`getF1DebutYear`). Zwischen den Saisons nie Pool → Top: Phase-1-Abw
 Melder je Rennen gegen real (5 Sims × 8): 1952 −0,05 → +0,12, 1983 −0,49 → −0,39 (Rauschen); erfundene 0; Ticker 40/40.
 Beobachtung: Fahrer stehen teils gleichzeitig teamlos in `GAME_STATE.drivers` UND im `reservePool` (gleiche id); nach
 der Verpflichtung als Free Agent bleibt die Pool-Kopie stehen (1972: ~1,7 Fälle je Sim allein beim Notnagel).
+→ **Ursache und Fix (06.12.2026):** `releaseGridFillers` setzte `_gridFiller = false` und filterte danach mit
+`!d._gridFiller` — die Aushilfen des Vorjahres blieben teamlos im Feld und lagen als DASSELBE Objekt im Pool
+(scratch `dupe.js`/`dupe2.js`, Start 1972, 3 Sims × 6: ~13 je Saisonwechsel, in der Saison 4–5 an jedem Messpunkt).
+Free-Agent-Wege (`fillEmptyTeamSeats` Schritt 1, Phase 3) nahmen sie, die Pool-Kopie blieb. Nach dem Fix: in der
+Saison 0. Übrig und gewollt: zum Saisonende Entlassene (6,7 je Sim, Eintrag wird beim Saisonstart ersetzt).
+
+## Comeback ehemaliger Fahrer (06.12.2026, Nutzer)
+
+Real (F1DB, `realcomeback.js`, ≥ 20 Starts vor einer Pause von ≥ 1 ganzen Saison): Comebacks je Saison 1950er 0,2 ·
+1960er 0,5 · 1970er 0,6 · 1980er 1,0 · 1990er 1,8 · 2000er 1,1 · 2010er 1,0; zu einem Top-Team (Top-N der Vorsaison)
+nur 13 in 75 Jahren, meist Einzeleinsätze — mit Gewicht Prost 1993, Mansell 1994, Zanardi 1999. Lauda 1982 (McLaren
+1981 nicht Top) zählt nicht als Top. Spiel vorher (`spielcomeback.js`, 3 Sims × 8, gleiche Definition): 0,38 / 0,33 /
+0,48 je Saison (Start 1972/1983/1995), zu Top 0,10, **nach Rücktritt 0** — Zurückgetretene verschwanden spurlos.
+Umbau: `GAME_STATE.ruhestand` (lebende Zurückgetretene, 4 Jahre), `pruefeComebacks` vor dem Markt — real geführte
+Jahre nur echte Rückkehr nach Pause (DRIVER_STARTS: fährt nextYear, nicht im Jahr davor; Chance 0,85, der Markt
+entscheidet über das Cockpit); Zukunft/generierte: Ex-Top-Fahrer (careerScore ≥ 75), 1–3 Jahre Pause, Alter ≤
+Kurvenstart + 8, Pace nach Rost (2 je Jahr) ≥ 62, Chance 0,12. Top-Teams sehen Comebacks und Ex-Top-Fahrer mit ≤ 3
+Jahren Pause im Pool; Comebacks losen bei allen Teams immer mit (Altersgate und POOL_LOSE gelten nicht).
+Messfallen: (1) Alter ≤ Kurvenstart + 3 ließ in der Zukunft fast niemanden durch (Kurvenstart 2030 = 32, reale
+Star-Comebacks 33–41); (2) ohne Pace-Bedingung kamen Abbau-Fahrer mit Pace 43–57 zurück und fanden nie ein Cockpit
+(Markt ab 60); (3) ohne Mitlos-Garantie blieb selbst Pace 65–68 ohne Cockpit (POOL_LOSE: junge Talente mit Potenzial).
+Nachmessung: real geführte Jahre Comebacks nach Rücktritt 2 / 0 / 1 in je 21 Sim-Saisons (Start 1972/1983/1995),
+Comebacks gesamt 0,29 / 0,43 / 0,48 (Rauschen um vorher), zu Top 0,05 / 0,24 / 0,00. Zukunft (Start 2025, 5 Sims × 12):
+0,08 Comebacks je Saison, 0,05 mit Cockpit, 0,03 zu Top-Teams (Norris 2035 McLaren). Lauda ab 1979 (16 Sims): tritt in
+4 zurück, Comeback 1982 in 2 (einmal ohne Cockpit im Pool, einmal 15-%-Wurf). Melder gegen real unverändert
+(1983–87 Δ −0,3…0,0), erfundene 0, Ticker 40/40. Anzeige: Off-Season „🔙 Comeback nach Rücktritt (1979)“ /
+„Rückkehr nach N Jahren Pause“, Saison-Übersicht oben eine Karte. Offen, nicht angefasst: Comebacks gesamt im Spiel
+etwa halb so häufig wie real (Rückkehr nach Pause ohne Rücktritt).
 
 ## Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026, behoben v0.9.21.58)
 
