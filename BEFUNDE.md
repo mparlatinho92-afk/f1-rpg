@@ -70,6 +70,78 @@ in einem anderen bis 1989 im Team — emergent. Auffälliger als die Enden: ab 1
 im Pool (Feld voll, Sitze bei anderen) — Beobachtung. Werkzeug: Scratch (Stars je Saison: Team/Pool/beendet/tot,
 Gegenrichtung „länger als real").
 
+**Nachgang Stars im Pool (06.12.2026, kein Fix):** Start 1983, 2 Sims × 8 Saisons: 23 Star-Saisons je Sim im Pool,
+17,5 davon schneller als ≥ 3 Werksfahrer im Feld; fast alle über den Ghost-Sweep (entlassen / Vertrag nicht
+verlängert / Cockpit gestrichen, beim Saisonstart nicht verpflichtet). `markt-abgang.js 1983 8 4`: „weg" je Drittel
+5,6 / 18,2 / 26,2 % (real 80er 10 / 16 / 25) — die Fluktuation stimmt, sie trifft nur andere Personen als real.
+Neue Werksfahrer je Saison gegen Ex-Stammfahrer im Pool mit Pace ≥ Median der Werksfahrer (3 Sims × 8):
+
+| Start | neue Werksfahrer: Zahl / Pace / Anteil < 65 | Ex-Stammfahrer im Pool ≥ Median: Zahl / Pace | real: obere Hälfte ohne Start im Folgejahr (davon später zurück) |
+|---|---|---|---|
+| 1972 | 3,0 / 66,0 / 37 % | 1,7 / 76,9 | 1972–80: 1,00 (0,22) |
+| 1983 | 6,1 / 68,6 / 26 % | 1,9 / 77,6 | 1983–91: 2,00 (0,67) |
+| 1995 | 4,0 / 67,3 / 26 % | 1,5 / 79,5 | 1995–2003: 0,78 (0,22) |
+
+⚠ **Messfalle:** Spalte 3 (Bestand im Pool) gegen Spalte 4 (Abgänge je Saison) ist kein fairer Vergleich — das
+„1970er/1990er doppelt so hoch" daraus war falsch. Gleiche Definition im Spiel (Stammfahrer ≥ halbe Saison, Pace ≥
+Median, im Folgejahr ohne Start, inkl. Rücktritte; scratch `spielaus.js`, 3 Sims × 8 Saisons):
+
+| Start | Spiel: Abgänge obere Hälfte je Saison (davon später zurück) | real (Folgezeitraum) |
+|---|---|---|
+| 1972 | 1,24 (0,10) | 1973–80: 1,13 (0,25) |
+| 1983 | 0,95 (0,05) | 1984–91: 2,00 (0,63) |
+| 1995 | 0,38 (0,24) | 1996–2003: 0,63 (0,13) |
+
+Abgänge starker Fahrer also real-nah bis **unter** real (1980er halb so viele). Der Pool-Bestand entsteht durch
+**fehlende Rückkehr**: real kommen 0,13–0,63 je Saison zurück, im Spiel 0,05–0,24 (Rückkehr im Spiel nur
+innerhalb des 8-Saison-Fensters messbar, real bis 2025 — Spielwert dadurch etwas unterschätzt).
+Ursache des Nicht-Zurückholens ist Absicht, kein Fehler: Mittelfeld/Hinterbänkler werten
+nach Glockenkurve um ihr Ziel-Tempo (78 / 68, `processTeamChanges` Phase 3 — „Senna geht nicht zum Backmarker"), und
+reale Fahrer des Fahrjahres losen immer mit (`_echtImFahrjahr`). Hebel, falls gewünscht: flachere Kurve für
+Fahrer mit Vorjahresstarts bzw. Ex-Stammfahrern im Pool; Prüfstein dann die Rückkehrquote oben und
+`markt-abgang.js` (starkes Drittel „weg" liegt schon unter real).
+Filter-Check zum Markt (scratch `rueckgate.js`, 3 Sims × 8, Ex-Stammfahrer = früher ≥ halbe Saison im Spiel):
+im Pool mit Pace ≥ 72 nur 2,0 / 1,7 / 1,3 je Saison (Start 1972 / 1983 / 1995), davon losen 2,0 / 1,3 / 0,7 mit;
+an der Altersgrenze (`poolAgeGateOk`) scheitern 0 / 0,3 / 0,7 (Surer 1987, Zanardi 1997/98). **Die Filter sind
+nicht der Engpass.** Engpass ist der Losausgang: Top-Teams ziehen nie aus dem Pool, und Mittelfeld/Hinterbänkler
+strafen Überqualifikation (Lauda 1975 Pace 98 im Pool: Score ~40 gegen ~100 für einen 78er).
+Lauda selbst (Sim ab 1979): Rücktritt Ende 1979 wie real, danach dauerhaft weg — Karriereende schließt den Pool aus,
+ein Comeback nach Rücktritt braucht eigenen Mechanismus.
+
+**Regel „Pool nie für Top-Teams" hält nicht (06.12.2026, Prüfung).** Scratch `toppfad2.js`: Funktionen umhüllt, jeder
+Fall Pool → Top-Team (Top-N der Vorsaison wie im Markt) der innersten auslösenden Funktion zugeordnet, 3 Sims × 8:
+
+| Weg | 1958 | 1972 | 1983 | 1995 |
+|---|---|---|---|---|
+| `fillMissingTailEntries` (Schwanz-Füller, Privatier) | 96,3 | 21,0 | – | – |
+| `fillGridEntries` (Grid-Füller, Privatier; Rückfall „alle Teams") | 33,0 | 4,7 | 7,0 | 3,0 |
+| `acquireSeatDriver` ← Entlassung in der Saison | 4,3 | 6,3 | 8,7 | 2,7 |
+| `acquireSeatDriver` ← Tod (Rennen/Training/Quali/Nicht-WM) | 6,3 | 3,0 | 0,3 | – |
+| `acquireSeatDriver` ← Wechsel/Gastspiel/Debüt-Ereignis | 2,7 | 5,0 | 1,4 | 3,0 |
+| `processTeamChanges` (Phase 1 Abwerben nimmt Pool mit) | – | 0,7 | 1,0 | 3,7 |
+| `fillEmptyTeamSeats` (`!isTopTeam \|\| !_isBeginner`) / `startNewSeason` | 2,6 | 3,6 | 1,0 | 0,3 |
+
+Messfalle: `_isBeginner` (`acquireSeatDriver`, `fillEmptyTeamSeats`) braucht `debutYear` — nie gestartete Pool-Fahrer
+fallen nicht darunter und kommen so als „Erfahrene" zu Top-Teams. `fillGridEntries` setzt ab den 1980ern
+Privatiers in Williams/Lotus (Zanardi 1996 Williams Pace 65), weil ohne Kundenmarke alle Teams Rückfall sind.
+Messfalle 2: `fillEmptyTeamSeats` rankte die beim Saisonstart schon genullte Wertung (`initStandings` läuft davor) —
+„Top" waren die ersten Teams der Liste (0–2 Pool-Fälle je Sim an falsche „Top"-Teams); `startNewSeason`-Netz fest Top 3.
+Vorab gemessen (scratch `notnagel.js`, 6 Starts × 4 Sims × 8 = 192 Saisons): in jedem Pool-Fall des Notnagels gab es
+7–24 abwerbbare echte Fahrer — ohne Pool wäre nie ein Fahrer erzeugt worden.
+
+**Umbau v0.9.21.68 (Nutzer 06.12.2026):** eine Definition `_istTopTeam` (laufende Wertung, ohne Punkte die Vorjahres-
+wertung aus der History). Kundenwagen eines Top-Teams nur als Kundenmarke der Saison (`KUNDENWAGEN_JAHRE` aus F1DB:
+Jahre mit ≥ 2 Meldern, z. B. Lotus –1979, March –1982, Williams nur 1980) und nie volle Saison (Kalender ohne Indy
+minus 1); reale Personen im realen Team bleiben frei. Ersatz in der Saison (`acquireSeatDriver`) aus dem Pool nur mit
+F1-Starts (`getF1DebutYear`). Zwischen den Saisons nie Pool → Top: Phase-1-Abwerben ohne Pool, Notnagel wirbt über
+`acquireSeatDriver({ohnePool})` ab. Nachmessung `toppfad5.js` (3 Sims × 8): Grid-Füller → Top-Team 1983/1995 0
+(vorher 7,0/3,0); Pool ohne F1-Starts → Top in der Saison nur noch, wo das Team in der laufenden Wertung nicht Top ist
+(Messfalle: Skript nimmt Vorjahres-Top). Übrig und gewollt: Free Agents, die zugleich im Pool stehen, frisch Entlassene
+(`processTeamChanges` „ausPool"-Free-Agents), Kundenwagen der Saison (BRM 1959), reale Personen im realen Team.
+Melder je Rennen gegen real (5 Sims × 8): 1952 −0,05 → +0,12, 1983 −0,49 → −0,39 (Rauschen); erfundene 0; Ticker 40/40.
+Beobachtung: Fahrer stehen teils gleichzeitig teamlos in `GAME_STATE.drivers` UND im `reservePool` (gleiche id); nach
+der Verpflichtung als Free Agent bleibt die Pool-Kopie stehen (1972: ~1,7 Fälle je Sim allein beim Notnagel).
+
 ## Vor dem Start Verstorbene kamen ab Saison 2 zurück (30.11.2026, behoben v0.9.21.58)
 
 Nutzer-Spielstand `F1RPG_1982_R16_2026-11-29` (Start 1972, frisch, 10 Saisons): Pedro Rodríguez (†1971) 1973 als
