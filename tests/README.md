@@ -61,6 +61,11 @@ node tests/mc-entries-dnq.js 1965 20 --fahrer=Bonnier
 node tests/mc-entries-dnq.js 1965 20 --team=Cooper
 ```
 
+⚠ **Messfalle geteilte Wagen (07.12.2026):** F1DB `race-results` zählt FAHRER-Zeilen. In den 1950ern teilten sich
+mehrere Fahrer einen Wagen (1955 Argentinien) — 1955 sind es 24,2 Zeilen je Rennen, aber 21,2 Wagen; 1956 22,7 gegen
+20,9. Das Spiel meldet Wagen. Vergleichswert „Wagen real" = Summe aus `DRIVER_STARTS` (0 = volle Saison →
+Kalenderlänge, n → n, Strecke → 1) durch Rennen; ab 1958 deckungsgleich mit F1DB (BEFUNDE 07.12.2026).
+
 **Der Abgleich gegen F1DB läuft immer** — je Fahrer und je Konstrukteur, in
 derselben Zeile wie Start/DNQ („1974: 15× Ronnie Peterson, 46× McLaren").
 Drei Sorten Zeile:

@@ -415,6 +415,18 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     Erste Fassung ohne Platzgrenze im realen Team: 1972 +0,6 (Mass 1975 als dritter McLaren neben zwei
     Spiel-Werksfahrern). Streuung je Saison bleibt bei Start 1952 groß (1953 +2,3, 1955 −1,8). Erfundene Meldungen 0,
     Ticker-Parität 40/40.
+    → **Streuung aufgeklärt (07.12.2026):** kein Rauschen, sondern ein Plus in FORTGESETZTEN Saisons (Startjahr ~0).
+    Gegen reale WAGEN (`DRIVER_STARTS`-Summe; Messfalle geteilte Wagen: F1DB zählt Fahrer-Zeilen, 1955 24,2 gegen
+    21,2 Wagen — die „−1,8" 1955 waren ein Messfehler) vorher fortgesetzt +1,6 … +3,0 je Rennen (Start 1950/1953/1956,
+    8 Sims × 5). Ursache (scratch `streu2.js`–`streu4.js`, 1954 aus Start 1952): der Schwanz-Füller bringt die
+    Saisonsumme schon aufs Ziel (166 bei Σ Grid 165), verteilt die realen Rollen aber nach Sog statt nach den realen
+    Rennen (Spa 20 statt 14, Nürburgring 27 statt 23, Silverstone 23 statt 32); `fillGridEntries` füllte JE RENNEN auf
+    (+15 → 181) und kann an übervollen Rennen nichts abziehen. Kleinrest `enforceIndyOnlySeats` +3,8 je Saison (0,5 je
+    Rennen, nicht angefasst). Der zweite `applyTeamPresenceToPlans`-Lauf ist unschuldig (0 Änderungen).
+    Fix: Grid-Füller mit Saisonbudget (Σ Ziel − Σ Meldungen), knappste Rennen zuerst. Nachher fortgesetzt 1950er −0,3 …
+    +1,4 (meist ±1), Startjahre +0,4 / +0,8 / −0,5; 1960er (Start 1965) 1967–69 +1,2…+1,8 → −0,4…+0,5; 1970er/1980er
+    unverändert im Rauschen (1975–79 −1,3…+0,6, 1985–89 −1,8…−0,4, DNQ gleich). Ticker 40/40. Rest: Silverstone 1954
+    bleibt unter real (verteilt wie im Startjahr), die Verteilung der Rollen auf die Rennen ist nicht angefasst.
   - **Beobachtung:** Start 1958, Saison 1959 +7,4 Meldungen je Rennen über real, in .60 genauso (+7,5) — unabhängig
     von dieser Änderung.
   ⚠ **Messfalle:** `applyGuestMoves(i)` vor `simulateTraining` gehört zu jedem Rennwochenende (alle Spielmodi).
