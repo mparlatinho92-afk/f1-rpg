@@ -3,7 +3,7 @@
 Bereinigte Fassung der Google-Doc-Sammelliste **„F1 RPG neue Fixes"**
 (Original-Doc `1-bE5uXu5dFeq-eBJ4V2zm1mIdTbtNknb5wty1M4CICg`, zuletzt bearbeitet 2026-08-07 — bleibt unverändert).
 
-**Abgeglichen gegen:** v0.9.21.71, Prüfdatum **2026-12-07** (vorher 2026-12-07 @ v0.9.21.70). v0.9.21.71 (Grid-Füller mit Saisonbudget, kein Melde-Überschuss in fortgesetzten Saisons) berührt keinen Listenpunkt. v0.9.21.70 (reale Pausenjahre: Stammfahrer setzen aus und kehren fest beim realen Team zurück) erledigt **Fangio 1952/53**. v0.9.21.69 (Comeback nach Rücktritt, Top-Teams dürfen Comebacks/Ex-Top-Fahrer nach kurzer Pause holen, Anzeige, Doppelte im Pool) berührt keinen Listenpunkt direkt (Fangio-Comeback bleibt offen: 1952 verletzt, nicht zurückgetreten — darf 1953 jetzt als Ex-Top-Fahrer zu einem Top-Team, fest eingeplant ist er nicht). v0.9.21.68 (Pool nie für Top-Teams, Kundenwagen nach Saison, Ersatz nur mit F1-Erfahrung) berührt keinen Listenpunkt (Fangio-Comeback bleibt offen). v0.9.21.67 (reale Melder aus dem Pool fahren selbst), v0.9.21.66 (Ersatzfahrer erben Plan, Privatiers ohne reale Meldung in den Pool), v0.9.21.65 (Teams füllen fehlende Wagen je Rennen auf), v0.9.21.64 (Zweitwagen-Plan für Mischteams) und v0.9.21.63 (Wagendeckel für Ein-Cockpit-Teams, Füller-Sperre) berühren keinen Listenpunkt. v0.9.21.62 (Cockpit-Schwelle ⅓, Zweitwagen-Gast) und v0.9.21.61 (Cockpitzahl je Saison, Chronik „Cockpit gestrichen") berühren keinen Listenpunkt. v0.9.21.59 (Landsmann-Regel weich, Besitzer-Tod) und .60 (Teilsaisons gewürfelt, Wagen-Soll aus) berühren keinen Listenpunkt. v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
+**Abgeglichen gegen:** v0.9.21.72, Prüfdatum **2026-12-08** (vorher 2026-12-07 @ v0.9.21.71). v0.9.21.72 (Rennergebnisse-Matrix: nicht gemeldet schraffiert, Saisonende-Linie, Strich statt None) erledigt den Sheet-Eintrag zur Matrix und Teil (a) von „Rennergebnisse zählen Meldungen statt Rennen“. v0.9.21.71 (Grid-Füller mit Saisonbudget, kein Melde-Überschuss in fortgesetzten Saisons) berührt keinen Listenpunkt. v0.9.21.70 (reale Pausenjahre: Stammfahrer setzen aus und kehren fest beim realen Team zurück) erledigt **Fangio 1952/53**. v0.9.21.69 (Comeback nach Rücktritt, Top-Teams dürfen Comebacks/Ex-Top-Fahrer nach kurzer Pause holen, Anzeige, Doppelte im Pool) berührt keinen Listenpunkt direkt (Fangio-Comeback bleibt offen: 1952 verletzt, nicht zurückgetreten — darf 1953 jetzt als Ex-Top-Fahrer zu einem Top-Team, fest eingeplant ist er nicht). v0.9.21.68 (Pool nie für Top-Teams, Kundenwagen nach Saison, Ersatz nur mit F1-Erfahrung) berührt keinen Listenpunkt (Fangio-Comeback bleibt offen). v0.9.21.67 (reale Melder aus dem Pool fahren selbst), v0.9.21.66 (Ersatzfahrer erben Plan, Privatiers ohne reale Meldung in den Pool), v0.9.21.65 (Teams füllen fehlende Wagen je Rennen auf), v0.9.21.64 (Zweitwagen-Plan für Mischteams) und v0.9.21.63 (Wagendeckel für Ein-Cockpit-Teams, Füller-Sperre) berühren keinen Listenpunkt. v0.9.21.62 (Cockpit-Schwelle ⅓, Zweitwagen-Gast) und v0.9.21.61 (Cockpitzahl je Saison, Chronik „Cockpit gestrichen") berühren keinen Listenpunkt. v0.9.21.59 (Landsmann-Regel weich, Besitzer-Tod) und .60 (Teilsaisons gewürfelt, Wagen-Soll aus) berühren keinen Listenpunkt. v0.9.21.28–.30 (Ticker-Rennverlauf, Boxenstopps, Überholschwelle ab 2010) berühren keinen Listenpunkt. **2026-11-12:** alle offenen Punkte einzeln gegen den Code geprüft, Befunde mit „(Code 12.11.2026)“ vermerkt.
 **Methode:** Code, Changelog und Git-Log. „Erledigt" heißt: Mechanik im Code nachweisbar — **nicht** funktional im Browser getestet.
 
 **Diese Datei ist die Quelle.** Sie wird bei jeder Änderung in ein Google Sheet gespiegelt
@@ -24,7 +24,6 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
 - ✚ Fahrer-Steckbrief: Pace-Verlauf wohl gleicher Fehler wie Konstanz: Potenzial wird nicht immer angezeigt. Bindestrich heißt ja Potenzial wurde erreicht. Bei Abbau dann nicht mehr. Die Dartstellung ist irreführend. Aber die Balken, die den Unterschied zwischen Pace und Potenzial ausmachen, sind an sich eine gute Idee
 - ✚ für unser 3D-Spiel ära-typische Vorlagen: https://formulareaders.com/de/historia/autos/
-- ✚ Rennergebnisse-Matrix im Fahrer-Steckbrief. nicht-einsätze und nicht-Rennen farblich trennen.  denn es ist nicht ersichtlich wie viel rennen pro Saison anstehen . die nicht-Rennen , also weniger als die maximalzahl rennen, werden diagonal gestrichelt oder anderweitig hervorgehoben
 
 ---
 
@@ -159,9 +158,9 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Designänderungen künftig synchron halten — Übertragung nicht belegt
 - **Team-Steckbrief, Team-Historie und Rennergebnisse:** entlassene Fahrer verschwinden aus beiden Bereichen.
   Sollen bleiben, nur ohne Vertrag, evtl. mit Emoji „nicht mehr aktiv bei diesem Team"
-- **Fahrer-Steckbrief, Rennergebnisse zählen Meldungen statt Rennen** (zwei Sheet-Einträge zusammengefasst):
-  (a) Kalender sind unterschiedlich lang — sichtbar machen, ob der Fahrer trotzdem alle Rennen gemeldet war;
-  (b) Saisons, die nur aus DSQ bestehen, fehlen
+- ◐ **Fahrer-Steckbrief, Rennergebnisse zählen Meldungen statt Rennen** (zwei Sheet-Einträge zusammengefasst):
+  (a) Kalender sind unterschiedlich lang — sichtbar machen, ob der Fahrer trotzdem alle Rennen gemeldet war — ✅ v0.9.21.72
+  (nicht gemeldet schraffiert, Saisonende als Trennlinie); (b) Saisons, die nur aus DSQ bestehen, fehlen — offen
 - ❔ **WM-Stand: Reserve-Driver-Bug** — alt und hartnäckig; derzeit nicht nachweisbar (Nutzer 12.11.2026), beim nächsten Auftreten Symptom + Spielstand sichern
 
 ### Teamlinien & Umbenennungen
@@ -403,6 +402,7 @@ Kraftstoff-/ERS-/DRS-Management · Persönlichkeit · Mentale Stärke
 
 | Doc-Punkt | Beleg |
 |---|---|
+| Rennergebnisse-Matrix im Fahrer-Steckbrief. nicht-einsätze und nicht-Rennen farblich trennen. denn es ist nicht ersichtlich wie viel rennen pro Saison anstehen . die nicht-Rennen , also weniger als die maximalzahl rennen, werden diagonal gestrichelt oder anderweitig hervorgehoben (Sheet 07.12.2026) | v0.9.21.72: nicht gemeldete Rennen schraffiert mit Streckenkürzel, Saisonende als 1-px-Trennlinie (Theme-Farbe), WM-Spalte Strich statt None, Pkt. statt Pts.; Screenshots dunkel/hell geprüft |
 | Fangio: fuhr 1952 nicht, 1953 wieder da — bei Sim-Start 1952 fix für 1953 bei Maserati, Fallback anderes Top-Team | v0.9.21.70: `_realePausenParken` (Stammfahrer mit realem Pausenjahr setzen aus, 16 Fälle 1952–2021), `_pauseCockpitEinplanen` (reales Team, sonst stärkstes Top-Team); Start 1952: 0 Starts 1952, Maserati-Werk 1953 in 10/10 (BEFUNDE 07.12.2026) |
 | Pace-Daten: Dämpfung bei wenigen Rennen zog zum Feld-Schnitt (Nutzer 28.11.2026, Senna 1994) | v0.9.21.52: `tests/normalize-elo.js` dämpft zum eigenen Vorjahr (Feld-Schnitt nur für Neulinge), Grenze bleibt 20 Rennen; PACE_RATINGS in `data/f1db.js` neu (1542 Fahrer-Saisons). Senna 1994 78 → 96, Clark 1968 76 → 98, Streuung 1950er SD 5,9 → 8,0 (BEFUNDE 28.11.2026) |
 | CLAUDE.md aufräumen/verschlanken, Plugins | 23.10.2026 (Nutzer bestätigt): 265 → 94 Zeilen, Hintergrund in `HINTERGRUND.md`, Ticker-Werkzeuge in `tests/README.md` (e8e555f); Plugins claude-md-management + claude-code-setup aktiv (1483f12) |
