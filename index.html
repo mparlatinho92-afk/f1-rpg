@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.70</title>
+    <title>F1 RPG v0.9.21.71</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.70 (aktuell) - 07.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.71 (aktuell) - 07.12.2026</div>
+                            <div>&#8226; FIX: Fortgesetzte Saisons der 1950er/60er hatten 1,5-3 Melder je Rennen zu viel - der Grid-Fueller fuellt jetzt nur auf, was der Saison insgesamt fehlt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.70 - 07.12.2026</div>
                             <div>&#8226; FIX: Fangio fuhr bei Start 1952 als Ersatzfahrer, obwohl er real verletzt pausierte</div>
                             <div>&#8226; NEU: Stammfahrer mit realem Pausenjahr setzen aus und kehren fest bei ihrem realen Team zurueck (16 Faelle 1952-2021)</div>
                             <div class="font-bold text-slate-400">v0.9.21.69 - 06.12.2026</div>
@@ -4572,7 +4574,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.70';
+        const VERSION = '0.9.21.71';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -10440,6 +10442,13 @@
             const target = cal.map(r => getGridSize(year, r));
             const deficit = target.map((t, i) => Math.max(0, t - entered[i]));
             if (!deficit.some(d => d > 0)) return;
+            // SAISONBUDGET (07.12.2026): nur auffüllen, was der SAISON fehlt. Der Schwanz-Füller verteilt die realen
+            // Rollen nach Sog, nicht nach den realen Rennen — 1954 fortgesetzt Spa 20 statt 14, Nürburgring 27 statt 23,
+            // Silverstone 23 statt 32. Je Rennen aufgefüllt kam so ein Plus heraus, obwohl die Saisonsumme schon stand
+            // (166 bei Ziel 165 → nach dem Füller 181; Melder je Rennen in fortgesetzten 1950er-Saisons +1,5 bis +2,5,
+            // im Startjahr ~0, dort läuft der Füller nicht). Die knappsten Rennen kommen weiter zuerst.
+            let budget = target.reduce((a, b) => a + b, 0) - entered.reduce((a, b) => a + b, 0);
+            if (budget <= 0) return;
 
             // Kunden-Marken der Saison (Fallback: gewichteter Zufall über alle
             // Nicht-Indy-Teams — Option 2, falls keine Marke einen Eintrag hat).
@@ -10465,7 +10474,7 @@
             let ri = 0, guard = 0;
             // Greedy: solange irgendwo ein Defizit klafft, einen Füller ziehen und
             // ihn auf die aktuell knappsten Rennen setzen.
-            while (deficit.some(d => d > 0) && ri < reserve.length && guard++ < 200) {
+            while (budget > 0 && deficit.some(d => d > 0) && ri < reserve.length && guard++ < 200) {
                 const filler = reserve[ri++];
                 const team = pickTeam(filler); if (!team) continue;
                 // Wie viele Rennen fährt dieser Füller? Ära-Sporadik wie ein Privateer.
@@ -10477,8 +10486,8 @@
                 const order = cal.map((_, i) => i).sort((a, b) => deficit[b] - deficit[a]);
                 const chosen = [];
                 for (const i of order) {
-                    if (chosen.length >= want) break;
-                    if (deficit[i] > 0) { chosen.push(i); deficit[i]--; }
+                    if (chosen.length >= want || budget <= 0) break;
+                    if (deficit[i] > 0) { chosen.push(i); deficit[i]--; budget--; }
                 }
                 if (!chosen.length) break;
                 filler.team = team.id;
