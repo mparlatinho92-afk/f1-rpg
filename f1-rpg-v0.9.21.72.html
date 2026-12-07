@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.71</title>
+    <title>F1 RPG v0.9.21.72</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.71 (aktuell) - 07.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.72 (aktuell) - 08.12.2026</div>
+                            <div>&#8226; NEU: Rennergebnisse-Matrix im Fahrer-Steckbrief zeigt nicht gemeldete Rennen schraffiert mit Streckenkuerzel und das Saisonende als Trennlinie</div>
+                            <div>&#8226; FIX: WM-Spalte zeigte None bei Saisons ohne offizielle Platzierung - jetzt Strich ohne Punkte</div>
+                            <div>&#8226; FIX: Pts. heisst jetzt Pkt. (Fahrer- und Team-Matrix)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.71 - 07.12.2026</div>
                             <div>&#8226; FIX: Fortgesetzte Saisons der 1950er/60er hatten 1,5-3 Melder je Rennen zu viel - der Grid-Fueller fuellt jetzt nur auf, was der Saison insgesamt fehlt</div>
                             <div class="font-bold text-slate-400">v0.9.21.70 - 07.12.2026</div>
                             <div>&#8226; FIX: Fangio fuhr bei Start 1952 als Ersatzfahrer, obwohl er real verletzt pausierte</div>
@@ -23317,7 +23321,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.71';
+        const VERSION = '0.9.21.72';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -59722,7 +59726,8 @@ Empfohlene Wertebereiche:
                         });
 
                         const histEntry = relevantHistSeasons.find(s => s[0] === year);
-                        const wmPos = histEntry ? histEntry[1] : '-';
+                        // Ohne Punkte keine offizielle Platzierung (F1DB führt sie vor 1958 nicht) — die Daten tragen dann None/null
+                        const wmPos = (histEntry && histEntry[1] != null && histEntry[1] !== 'None' && histEntry[1] !== '') ? histEntry[1] : '-';
                         const wmPts = histEntry ? Math.round(histEntry[4]) : 0;
 
                         let teamName = '-', teamColor = '#888', teamIdGrid = null;
@@ -59778,7 +59783,7 @@ Empfohlene Wertebereiche:
                         if (n === 1) return `<span style="width:34px; text-align:right; font-size:0.65rem; font-weight:700; color:#b8942a;" title="Weltmeister">&#9733; 1.</span>`;
                         if (n === 2) return `<span style="width:34px; text-align:right; font-size:0.65rem; font-weight:700; color:#c8d2da;">2.</span>`;
                         if (n === 3) return `<span style="width:34px; text-align:right; font-size:0.65rem; font-weight:700; color:#c08a52;">3.</span>`;
-                        return `<span style="width:34px; text-align:right; font-size:0.65rem; font-weight:bold; color:var(--text-primary);">${pos !== '-' ? pos + '.' : '-'}</span>`;
+                        return `<span style="width:34px; text-align:right; font-size:0.65rem; font-weight:bold; color:var(--text-primary);">${pos !== '-' ? pos + '.' : '–'}</span>`;
                     };
                     // Aufgeklappte Team-Zeilen: dieselbe Platzierung, nur leise. Nutzer: „beim
                     // ausklappen aller teams entfaellt die platzierung. eine gemeinsame
@@ -59904,7 +59909,7 @@ Empfohlene Wertebereiche:
                                             // Fremde Rennen werden LEER dargestellt, nicht entfernt —
                                             // sonst verrutschen die Spalten gegen die Kopfzeile.
                                             cells: row.cells.map(c => (!c.absent && c.teamKey === t.key)
-                                                ? c : { ...c, absent: true }),
+                                                ? c : { ...c, absent: true, _fremd: true }),
                                         });
                                     });
                                 });
@@ -59939,12 +59944,18 @@ Empfohlene Wertebereiche:
                                         return `
                                         <div class="mxRow mxG${row._gruppe}${row._kopf ? '' : ' mxSub'}" style="display:${row._kopf ? 'flex' : 'none'}; align-items:center; gap:2px; height:${ROW_H}px; margin-bottom:3px; min-width:max-content;">
                                             ${row.cells.map(cell => cell.absent
-                                                ? `<div style="width:26px; height:32px; flex-shrink:0;"></div>`
+                                                // Nicht gemeldet ≠ kein Rennen (Sheet/Nutzer 07.12.2026): das Rennen fand statt → schraffiert
+                                                // mit Streckenkürzel. Fremde Team-Rennen in Unterzeilen bleiben leer.
+                                                ? (cell._fremd
+                                                    ? `<div style="width:26px; height:32px; flex-shrink:0;"></div>`
+                                                    : `<div style="width:26px; height:32px; border-radius:3px; background:repeating-linear-gradient(45deg, transparent 0 4px, var(--border-color) 4px 5px); display:flex; align-items:center; justify-content:center; flex-shrink:0;" title="${cell.circuit || ''}: nicht gemeldet"><span style="font-size:0.42rem; color:var(--text-tertiary); line-height:1;">${raceAbbrLabel(cell.land, cell.circuit, cell.circuit)}</span></div>`)
                                                 : `<div style="width:26px; height:32px; background:${cellBg(cell.pos, cell.posText, cell.points)}; border-radius:3px; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; cursor:pointer; ${cell.fastestLap ? 'outline:1px solid #a855f7;' : ''}${cell.pole ? 'box-shadow:inset 0 0 0 1px rgba(255,255,255,0.5);' : ''}" title="${cell.circuit || ''}: ${cell.posText || ''}" onclick="event.stopPropagation();${row.simulated ? `openRaceDetails(${cell.raceId},${row.year})` : `openHistoricalRaceModal(${cell.raceId})`}">
                                                     <span style="font-size:0.42rem; color:${cellFg(cell.posText, cell.pos)}; line-height:1;">${raceAbbrLabel(cell.land, cell.circuit, cell.circuit)}</span>
                                                     <span style="font-size:0.6rem; color:${cellFg(cell.posText, cell.pos)}; font-weight:bold; line-height:1.2;">${cellLabel(cell.pos, cell.posText)}</span>
                                                 </div>`
                                             ).join('')}
+                                            ${/* Saisonende: Trennlinie nach dem letzten Rennen, wenn die Saison kürzer ist als die längste der Karriere; dahinter leer */ ''}
+                                            ${_mxNr > row.cells.length ? `<div style="width:1px; height:32px; flex-shrink:0; background:var(--text-tertiary);" title="Saisonende ${row.year}: ${row.cells.length} Rennen"></div>` : ''}
                                         </div>` + _nach;
                                     }).join('')}
                                 </div>
@@ -59955,7 +59966,7 @@ Empfohlene Wertebereiche:
                                         <div class="mxRow mxG${row._gruppe}${row._kopf ? '' : ' mxSub'}" style="height:${ROW_H}px; display:${row._kopf ? 'flex' : 'none'}; align-items:center; justify-content:flex-end; gap:4px; margin-bottom:3px;">
                                             ${row._kopf ? `
                                             ${mxPlatz(row.wmPos)}
-                                            <span style="width:52px; text-align:right; font-size:0.6rem; color:var(--text-muted);">${row.wmPts} Pts.</span>`
+                                            <span style="width:52px; text-align:right; font-size:0.6rem; color:var(--text-muted);">${(row.wmPos === '-' && !row.wmPts) ? '' : row.wmPts + ' Pkt.'}</span>`
                                             : `${mxPlatzLeise(row.wmPos)}<span style="width:52px; text-align:right; font-size:0.55rem; color:var(--text-muted);">${row.cells.filter(c => !c.absent).length} St.</span>`}
                                         </div>
                                     ` + (mxTakt(row, _i, _a) ? mxLuecke() : '')).join('')}
@@ -59972,6 +59983,8 @@ Empfohlene Wertebereiche:
                                 <span><span style="display:inline-block;width:10px;height:10px;background:#5C1517;border-radius:2px;vertical-align:middle;"></span> DNQ</span>
                                 <span><span style="display:inline-block;width:10px;height:10px;background:#701A75;border-radius:2px;vertical-align:middle;"></span> DNPQ</span>
                                 <span><span style="display:inline-block;width:10px;height:10px;background:#1C1C1C;border:1px solid #444;border-radius:2px;vertical-align:middle;"></span> DNS = nicht angetreten</span>
+                                <span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;background:repeating-linear-gradient(45deg, transparent 0 2px, var(--border-color) 2px 3px);"></span> nicht gemeldet</span>
+                                <span><span style="display:inline-block;width:1px;height:10px;vertical-align:middle;background:var(--text-tertiary);"></span> Saisonende</span>
                                 <span style="border:1px solid #a855f7; padding:0 3px; border-radius:2px;">FL</span> Schnellste Runde
                             </div>
                         </div>
@@ -63037,7 +63050,7 @@ Empfohlene Wertebereiche:
                                 ?`<div style="height:${TGL_H}px;margin-bottom:3px;"></div>`
                                 :`<div ${row.hidden?`data-tgg="${row.groupId}" style="height:${ROW_H}px;display:none;align-items:center;justify-content:flex-end;gap:2px;margin-bottom:3px;"`:`style="height:${ROW_H}px;display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-bottom:3px;"`}>
                                     ${tmPlatz(row.wmPos)}
-                                    <span style="font-size:0.55rem;color:var(--text-muted);">${row.wmPts} Pts.</span>
+                                    <span style="font-size:0.55rem;color:var(--text-muted);">${row.wmPts} Pkt.</span>
                                 </div>`
                             ) + (tmTakt(_i) ? tmLuecke() : '')).join('')}
                         </div>
