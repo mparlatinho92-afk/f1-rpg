@@ -5539,3 +5539,27 @@ Flagge** (dort entstehen real die Siege von hinten). Je 4 Läufe 2000–2024, gl
 - Preis von T 3: Abstürze ≤ −8 etwas seltener als vorher, trockene Rennen geordneter, starkes Drittel −0,8 Pp.
   Siege von hinten liegen im Rauschen (n real 44 / 42 Fälle). Ticker-Parität 40/40, Browser 2018 grün.
 - Offen bleibt: Mittelfeld von hinten (Gegenprobe 4–8 von 10+, 2020er +4,7 statt +2,2).
+
+## Disqualifikationen in der Simulation (v0.9.21.73, 08.12.2026)
+
+Bis .72 vergab `simulateRace` nie DSQ, nur die Anzeige echter F1DB-Saisons kannte sie. Jetzt `ERA_DSQ_RATE` (Fahrer je Rennen).
+
+| Dekade | F1DB Rennen | DSQ-Zeilen | je Rennen |
+|---|---|---|---|
+| 1950 | 74 | 5 | 0,068 |
+| 1960 | 99 | 9 | 0,091 |
+| 1970 | 144 | 27 | 0,188 |
+| 1980 | 156 | 56 (30 ohne Tyrrell 1984) | 0,359 (0,192) |
+| 1990 | 162 | 22 | 0,136 |
+| 2000 | 174 | 22 | 0,126 |
+| 2010 | 198 | 9 | 0,045 |
+| 2020 | 154 | 11 | 0,071 |
+
+- Ohne Indy 500. **Messfalle 1980er:** Tyrrell 1984 = 26 DSQ-Zeilen (ganze Saison nachträglich gestrichen), ein Ereignis,
+  keine Rate; ohne sie halbiert sich der Wert. Rennen mit DSQ: 78× eine, 35× zwei, 3× drei, 1× vier Zeilen.
+- Team-Doppel (beide Wagen eines Teams im selben Rennen): 13 von 122 Ereignissen → `DSQ_TEAM_DOPPEL` 0,11.
+- Regel: zufälliger gewerteter Fahrer, Platz und Punkte weg, alle dahinter rücken auf, zählt als Start und `dnf` (Archiv `dsq:1`).
+  Ticker fährt ihn auf seinen Straßenplatz (`dsqFahrPos`) und streicht ihn nach der Zielflagge.
+- Gemessen (`tests/dsq-rate.js`, 800 Rennen je Stichjahr): 1955 0,054 (Soll 0,068; die Indy-Rennen des Stichjahrs
+  zählen im Nenner, dort keine DSQ), 1995 0,124 (0,136), 2022 0,080 (0,071). Je 200 Rennen streut es ±0,03–0,045.
+  Ticker zeigte jede DSQ korrekt gestrichen (359 von 359 Rennen mit DSQ), Ticker-Parität 40/40.

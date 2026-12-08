@@ -584,3 +584,8 @@ Rennen exakt, Quali nur als Obermenge.
 - **Kaderliste am Saisonende kennt das Indy 500 nicht:** ohne Filter auf Meldungen außerhalb des Indy 500 standen reine
   Indy-Fahrer als „nie am selben Wochenende" im Steckbrief (Len Sutton / Gene Hartley). Und die laufende Saison vor dem
   ersten Rennen ist kein Beleg für „nie".
+
+### `dsq-rate.js` — Disqualifikationen je Jahrzehnt (v0.9.21.73)
+`node tests/dsq-rate.js 200` (≈1 min), Stichjahre per `DSQ_JAHRE=1955,1995`. Zählt DSQ je Rennen gegen `ERA_DSQ_RATE`,
+lässt bei jeder DSQ den Ticker durchlaufen und prüft, dass er sie am Ende gestrichen zeigt. Messfalle: Stichjahre der
+1950er enthalten das Indy 500 (ohne DSQ) im Nenner, deshalb liegt 1955 unter dem Soll. Soll-Tabelle im Skript gespiegelt.
