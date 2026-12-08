@@ -184,6 +184,9 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Einbau in die Haupt-HTML bleibt offen
 
 ### Rennsimulation
+- **Geteilte Wagen (Fahrerwechsel im Rennen, 1950–1964)** — Konzept in `GETEILTE_WAGEN_PLAN.md` (Nutzer 08.12.2026:
+  erst Konzept, nicht versionieren). F1DB: 77 Wagen mit mehreren Fahrern ohne Indy, 3 geteilte Siege, Punkte bis 1957
+  geteilt; im Spiel stehen 89 Ablöser unmarkiert doppelt im selben historischen Rennen, die Simulation kennt keinen Wechsel
 - ◐ **Realistische Boxenstopps** — vorhanden (Code 12.11.2026): Team-`strategy` steuert in `simulateRace` Undercut (+1 Platz) und
   Katastrophenstopp, der Ticker erzählt Stopps mit Grund (`pit_langsam`/`pit_gut`/`pit_reparatur`). Fehlt: Stoppzeiten
   je Ära, Boxen-Skill getrennt von Strategie, Folgefehler als Ausfallarten. Wunsch: pro Ära (Jahrfünft oder sogar Jahr) Summe aus Reparatur, Tanken, Reifenwechsel.
