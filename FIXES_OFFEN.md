@@ -160,7 +160,7 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Sollen bleiben, nur ohne Vertrag, evtl. mit Emoji „nicht mehr aktiv bei diesem Team"
 - ◐ **Fahrer-Steckbrief, Rennergebnisse zählen Meldungen statt Rennen** (zwei Sheet-Einträge zusammengefasst):
   (a) Kalender sind unterschiedlich lang — sichtbar machen, ob der Fahrer trotzdem alle Rennen gemeldet war — ✅ v0.9.21.72
-  (nicht gemeldet schraffiert, Saisonende als Trennlinie); (b) Saisons, die nur aus DSQ bestehen, fehlen — offen
+  (nicht gemeldet schraffiert, Saisonende als Trennlinie); (b) Saisons, die nur aus DNQ bestehen, fehlen (Sheet sagte „DSQ“, gemeint ist DNQ, Nutzer 08.12.2026) — offen. Geprüft 08.12.2026, nicht nachgestellt: alle 125 echten DNQ-Saisons vor dem Start erscheinen, eine simulierte (Pérez-Sala 1989) ebenfalls. Fundort beim Nutzer erfragt
 - ❔ **WM-Stand: Reserve-Driver-Bug** — alt und hartnäckig; derzeit nicht nachweisbar (Nutzer 12.11.2026), beim nächsten Auftreten Symptom + Spielstand sichern
 
 ### Teamlinien & Umbenennungen

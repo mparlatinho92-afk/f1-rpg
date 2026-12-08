@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.72</title>
+    <title>F1 RPG v0.9.21.73</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.72 (aktuell) - 08.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.73 (aktuell) - 08.12.2026</div>
+                            <div>&#8226; NEU: Disqualifikationen im Rennen nach realer Rate je Jahrzehnt (F1DB, ohne Tyrrell 1984), gelegentlich beide Wagen eines Teams</div>
+                            <div>&#8226; NEU: Live-Ticker meldet die Disqualifikation nach der Zielflagge, Sieg geht ggf. an den Nächsten</div>
+                            <div>&#8226; NEU: Rennergebnisse-Matrix zeigt DSQ in simulierten Saisons</div>
+                            <div class="font-bold text-slate-400">v0.9.21.72 - 08.12.2026</div>
                             <div>&#8226; NEU: Rennergebnisse-Matrix im Fahrer-Steckbrief zeigt nicht gemeldete Rennen schraffiert mit Streckenkuerzel und das Saisonende als Trennlinie</div>
                             <div>&#8226; FIX: WM-Spalte zeigte None bei Saisons ohne offizielle Platzierung - jetzt Strich ohne Punkte</div>
                             <div>&#8226; FIX: Pts. heisst jetzt Pkt. (Fahrer- und Team-Matrix)</div>
@@ -4578,7 +4582,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.72';
+        const VERSION = '0.9.21.73';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -5855,6 +5859,13 @@
             1950: 0.0306, 1960: 0.0550, 1970: 0.0131, 1980: 0.0021,
             1990: 0.0016, 2000: 0, 2010: 0.0034, 2020: 0
         };
+        // Disqualifikationen je Rennen (Fahrer), F1DB ohne Indy 500 und ohne Tyrrell 1984
+        // (ganze Saison nachtraeglich gestrichen, 26 Zeilen). Mit Tyrrell laege 1980 bei 0,36.
+        const ERA_DSQ_RATE = {
+            1950: 0.068, 1960: 0.091, 1970: 0.188, 1980: 0.192,
+            1990: 0.136, 2000: 0.126, 2010: 0.045, 2020: 0.071
+        };
+        const DSQ_TEAM_DOPPEL = 0.11;   // Anteil der Faelle, in denen beide Wagen eines Teams fliegen (13 von 122)
         const INDY_DEATH_RATE = 0.636;
         const INDY_GRID_SIZE  = 33;
 
@@ -17375,9 +17386,34 @@
                     _pitFinishers.splice(Math.min(_grenzeA, _i + _d), 0, _o);
                 }
             }
-            const _pitDnfs = results.filter(r => r.dnf);
+            // Disqualifikation (ERA_DSQ_RATE): nach dem Rennen gestrichen, alle dahinter ruecken auf.
+            // Zaehlt wie in F1DB als Start, nicht als Zielankunft (dnf + dsq). dsqFahrPos = Platz
+            // auf der Strasse, nur fuer den Ticker (faehrt dorthin, Streichung nach der Zielflagge).
+            const _dsq = [], _strasse = _pitFinishers.slice();
+            if (!istIndy500(race, GAME_STATE.currentYear) && _pitFinishers.length > 1) {
+                const _lambda = getEraValue(ERA_DSQ_RATE, GAME_STATE.currentYear) / (1 + DSQ_TEAM_DOPPEL);
+                let _n = 0;
+                for (let _p = Math.random(), _L = Math.exp(-_lambda); _p > _L; _p *= Math.random()) _n++;
+                for (let _k = 0; _k < _n && _pitFinishers.length > 1; _k++) {
+                    const _o = _pitFinishers[Math.floor(Math.random() * _pitFinishers.length)];
+                    const _treffer = [_o];
+                    if (Math.random() < DSQ_TEAM_DOPPEL) {
+                        const _tk = _pitFinishers.find(r => r !== _o && r.team === _o.team);
+                        if (_tk) _treffer.push(_tk);
+                    }
+                    for (const r of _treffer) {
+                        if (_pitFinishers.length <= 1) break;
+                        r.dsqFahrPos = _strasse.indexOf(r) + 1;
+                        _pitFinishers.splice(_pitFinishers.indexOf(r), 1);
+                        r.dnf = true; r.dsq = true; r.dnfType = 'dsq';
+                        r.reasonRetired = 'Disqualified'; r.status = 'DSQ';
+                        _dsq.push(r);
+                    }
+                }
+            }
+            const _pitDnfs = results.filter(r => r.dnf && !r.dsq);
             results.length = 0;
-            results.push(..._pitFinishers, ..._pitDnfs);
+            results.push(..._pitFinishers, ..._dsq, ..._pitDnfs);
 
             // Positionen und Punkte
             results.forEach((r, idx) => {
@@ -21331,7 +21367,7 @@
             'Halfshaft':'Halbwellenbruch', 'Magneto':'Magnetzünder-Defekt', 'Rear axle':'Hinterachsschaden',
             'Brakes':'Bremsdefekt', 'Throttle':'Gasgestänge-Defekt', 'Oil leak':'Ölleck', 'Valve':'Ventilschaden',
             'Clutch':'Kupplungsschaden', 'Driveshaft':'Antriebswellenbruch', 'Electrical':'Elektrikdefekt',
-            'Wheel':'Radschaden', 'Transmission':'Antriebsdefekt', 'Water leak':'Wasserleck', 'Fire':'Feuer',
+            'Wheel':'Radschaden', 'Transmission':'Antriebsdefekt', 'Water leak':'Wasserleck', 'Fire':'Feuer', 'Disqualified':'Disqualifiziert',
             'Hydraulics':'Hydraulikdefekt', 'Turbo':'Turboschaden', 'Wheel failure':'Radschaden',
             'Fuel pressure':'Benzindruckverlust', 'MGU-K':'MGU-K-Defekt', 'Power unit':'Power-Unit-Defekt',
             'Cooling':'Kühlungsproblem', 'Battery':'Batterie-Defekt',
@@ -21426,9 +21462,9 @@
                     statusColor = '';
                     statusText = '✓';
                 } else {
-                    gapText = idx === 0 ? 'Führt' : (p.dnf ? p.dnfReason : `+${p.gap.toFixed(1)}s`);
+                    gapText = idx === 0 ? 'Führt' : (p.dnf ? (p.dnfType === 'dsq' ? 'Disqualifiziert' : p.dnfReason) : `+${p.gap.toFixed(1)}s`);
                     statusColor = p.dnf ? 'text-red-400' : (p.isPitting ? 'text-yellow-400' : '');
-                    statusText = p.dnf ? 'DNF' : (p.isPitting ? 'PIT' : '✓');
+                    statusText = p.dnf ? (p.dnfType === 'dsq' ? 'DSQ' : 'DNF') : (p.isPitting ? 'PIT' : '✓');
                 }
 
                 row.innerHTML = `
@@ -21864,7 +21900,20 @@
             // Der finish-Pool existiert bereit, bleibt hier aber absichtlich ungenutzt.
             // Nur auf ausdrückliche Nutzer-Anweisung ändern.
             addLiveEvent(`🏁 BANDEIRADA! Vitória de ${winner.name}, da equipe ${winner.teamName}!`, 'positive');
-            
+            // Disqualifikation steht seit simulateRace fest, gemeldet wird sie nach der Zielflagge
+            const _dsqListe = liveRaceState.positions.filter(p => p._dsq && !p.dnf);
+            for (const p of _dsqListe) {
+                const _platz = liveRaceState.positions.indexOf(p) + 1;
+                p.dnf = true; p.dnfType = 'dsq'; p.dnfReason = 'Disqualified';
+                addLiveEvent(`⚖️ ${p.name} (${p.teamName}) wird nachträglich disqualifiziert – Platz ${_platz} gestrichen.`, 'negative');
+            }
+            if (_dsqListe.length) {
+                liveRaceState.positions = [...liveRaceState.positions.filter(p => !p.dnf), ...liveRaceState.positions.filter(p => p.dnf)];
+                if (liveRaceState.positions[0] !== winner)
+                    addLiveEvent(`🏆 Der Sieg geht an ${liveRaceState.positions[0].name}.`, 'positive');
+                updateLivePositionsTable();
+            }
+
             // Buttons: Control-Buttons verstecken, Close-Button zeigen
             document.getElementById('liveControlButtons').style.display = 'none';
             document.getElementById('liveCloseButton').style.display = 'block';
@@ -21964,6 +22013,11 @@
             // Startaufstellung wie in simulateRace (Strafversetzung eingerechnet)
             const _gridVon = qualiResult ? startaufstellungVon(qualiResult, geplant.results.map(r => r.driver)) : new Map();
 
+            // Strassen-Reihenfolge: Disqualifizierte fahren auf ihren Platz (dsqFahrPos), die Streichung
+            // meldet finishLiveRace nach der Zielflagge. Reine Darstellung, das Ergebnis bleibt geplant.results.
+            const _strasse = geplant.results.filter(r => !r.dnf).sort((a, b) => a.position - b.position);
+            geplant.results.filter(r => r.dsq).sort((a, b) => a.dsqFahrPos - b.dsqFahrPos)
+                .forEach(r => _strasse.splice(Math.min(r.dsqFahrPos - 1, _strasse.length), 0, r));
             liveRaceState.positions = geplant.results.map(r => {
                 const grid = _gridVon.get(r.driver) || r.position;
                 return {
@@ -21977,8 +22031,9 @@
                     dnf: false, dnfType: null, dnfReason: null, fatal: false,
                     qualiPos: grid,
                     _startRang: grid,
-                    _zielRang: r.position,
-                    _wirdDnf: !!r.dnf,
+                    _zielRang: r.dnf && !r.dsq ? r.position : _strasse.indexOf(r) + 1,
+                    _wirdDnf: !!r.dnf && !r.dsq,
+                    _dsq: !!r.dsq,
                     _dnfTyp: r.dnfType || null,
                     _dnfGrund: r.reasonRetired || r.dnfReason || null,
                     _fatal: !!r.fatal,
@@ -28773,6 +28828,7 @@
                         p: r.position,            // Position
                         pt: r.points,             // Points
                         dnf: r.dnf ? 1 : 0,       // DNF
+                        dsq: r.dsq ? 1 : undefined, // Disqualifiziert (zaehlt zusaetzlich als dnf)
                         fl: r.fastestLap ? 1 : 0, // Fastest Lap
                         fat: r.fatal ? 1 : 0,     // Fatal
                         dnpq: r.dnpq ? 1 : 0,     // DNPQ (v0.9.15.25 – vorher verworfen)
@@ -40859,7 +40915,7 @@ Empfohlene Wertebereiche:
                                 if (!result) return { circuit: race.raceName, land: race.raceCountry || null, raceId: race.raceIndex, absent: true };
                                 return { circuit: race.raceName, land: race.raceCountry || null, raceId: race.raceIndex,
                                     pos: result.dnf ? null : result.position,
-                                    posText: result.dnf ? 'Ret' : null,
+                                    posText: result.dnf ? (result.dsq ? 'DSQ' : 'Ret') : null,
                                     points: result.points || 0, fastestLap: result.fastestLap || false, pole: false,
                                     teamKey: result.team || result.teamName || null,
                                     teamLabel: result.teamName || null };
@@ -40912,7 +40968,7 @@ Empfohlene Wertebereiche:
                                 return {
                                     circuit: raceName, land: race.rc || race.raceCountry || null, raceId: raceIdx,
                                     pos: isDNF ? null : (result.p || result.position),
-                                    posText: isDNF ? 'Ret' : null,
+                                    posText: isDNF ? (result.dsq ? 'DSQ' : 'Ret') : null,
                                     points: result.pt || result.points || 0,
                                     fastestLap: result.fl === 1 || result.fastestLap === true,
                                     pole: false,
@@ -44128,7 +44184,7 @@ Empfohlene Wertebereiche:
                             const r=(race.results||[]).find(r=>r.driver===d.id);
                             if (!r) return {circuit:race.raceName,land:race.raceCountry||null,raceId:race.raceIndex,absent:true};
                             return {circuit:race.raceName,land:race.raceCountry||null,raceId:race.raceIndex,
-                                pos:r.dnf?null:r.position,posText:r.dnf?'Ret':null,
+                                pos:r.dnf?null:r.position,posText:r.dnf?(r.dsq?'DSQ':'Ret'):null,
                                 points:r.points||0,fastestLap:r.fastestLap||false};
                         });
                         const wmPos=(sortedSt.findIndex(s=>s.id===d.id)+1)||'-';
@@ -44193,7 +44249,7 @@ Empfohlene Wertebereiche:
                             if (!r) return {circuit:rn,land:race.rc||null,raceId:ri,absent:true};
                             const isDNF=r.dnf===1||r.dnf===true;
                             return {circuit:rn,land:race.rc||null,raceId:ri,pos:isDNF?null:(r.p||r.position),
-                                posText:isDNF?'Ret':null,points:r.pt||r.points||0,
+                                posText:isDNF?(r.dsq?'DSQ':'Ret'):null,points:r.pt||r.points||0,
                                 fastestLap:r.fl===1||r.fastestLap===true};
                         });
                         const wmPos=(sortedSt.findIndex(s=>s.id===d.id)+1)||'-';
