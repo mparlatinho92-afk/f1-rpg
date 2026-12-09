@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.74</title>
+    <title>F1 RPG v0.9.21.75</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.74 (aktuell) - 09.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.75 (aktuell) - 09.12.2026</div>
+                            <div>&#8226; FIX: Todes-Realismus stand nach dem automatischen Spiel 2024 auf 0 und wurde so in neue Spiele uebernommen - Standard jetzt immer 100, unabhaengig von der Aera</div>
+                            <div>&#8226; FIX: Neues Spiel wuerfelte die Todesfaelle der ersten Saison mit Standardwerten statt mit den gewaehlten Einstellungen</div>
+                            <div>&#8226; FIX: Faellt ein reiner Indy-Fahrer eines GP-Teams aus (z. B. Maserati 1950), kommt kein Ersatz mehr - das Cockpit erst wieder mit der naechsten Indy-Meldung des Teams</div>
+                            <div class="font-bold text-slate-400">v0.9.21.74 - 09.12.2026</div>
                             <div>&#8226; FIX: Rennergebnisse-Matrix zeigte bei simulierten Saisons ohne Start (nur DNQ/DNPQ) kein Team</div>
                             <div>&#8226; FIX: Karriere-Historie sortierte punktgleiche Fahrer zufaellig - WM-Platz wich von Matrix und WM-Stand ab</div>
                             <div class="font-bold text-slate-400">v0.9.21.73 - 08.12.2026</div>
@@ -23328,7 +23332,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.74';
+        const VERSION = '0.9.21.75';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -30663,6 +30667,17 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const poachPref = (typeof rules.poachPreference === 'number' ? rules.poachPreference :  50) / 100;
             const team = GAME_STATE.teams.find(t => t.id === teamId);
             const teamIsIndy = !!team && (isIndyOnlyConstructor(team.id) || isIndyOnlyConstructor(team.histId));
+            // INDY-COCKPIT EINES GP-TEAMS (Nutzer 09.12.2026): Maserati & Co. meldeten beim Indy 500 eigene
+            // Wagen mit reinen Indy-Fahrern. Faellt so ein Fahrer aus (egal warum), gibt es keinen Ersatz
+            // - das Cockpit kommt erst mit der naechsten realen Indy-Meldung des Teams wieder. Vorher suchte
+            // die Funktion nach der Team-Art (GP) und erfand einen GP-Fahrer (Klaus Strauss fuer Henry Banks).
+            if (replacedVictim && team && !teamIsIndy) {
+                const _v = GAME_STATE.drivers.find(x => x.id === replacedVictim.id) || replacedVictim;
+                if (_v.isIndyOnly || isIndyOnlyDriver(_v.histId || _v.id)) {
+                    logInfo('DRIVER', `${team.name}: kein Ersatz fuer ${replacedVictim.name || _v.name} (Indy-Cockpit, erst bei der naechsten Indy-Meldung)`);
+                    return null;
+                }
+            }
             // opts.rookie: Debüt mitten in der Saison (_debuetAusfuehren) verlangt einen Neuling.
             const wantRookie = opts.rookie === true || Math.random() < _seatRookieChance(teamId);
             const useReal    = Math.random() < realPref;
@@ -35012,7 +35027,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
             // Default deathRealism basierend auf Ära
             const eraDeathRate = getEraValue(ERA_DEATH_RATES, template.startYear);
-            const defaultDeathRealism = eraDeathRate > 0 ? 100 : 0;
+            const defaultDeathRealism = 100;   // immer 100: Realismus ist ein Faktor auf ERA_DEATH_RATES, todesfreie Aeren regelt die Tabelle (v0.9.21.75)
 
             GAME_STATE = {
                 version: VERSION,
@@ -35063,7 +35078,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         }
         
         // NEU: Initialisiert aus kompakten Saison-Daten
-        function initFromYear(year) {
+        // opts.simRules / opts.deathRealism: Einstellungen des Neuspiel-Screens. Sie muessen VOR
+        // rollSeasonNonWMDeaths stehen, sonst wuerfelt Saison 1 mit den Defaults (Todes-Realismus 0
+        // gewaehlt, trotzdem 9 Non-WM-Tode 1950, Nutzer-Spielstand 09.12.2026).
+        function initFromYear(year, opts = {}) {
             const template = expandSeasonData(year);
             if (!template) {
                 logError('INIT', 'Keine Daten für Jahr: ' + year);
@@ -35075,7 +35093,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             _liveRaceDeathFired = false;
 
             const eraDeathRate = getEraValue(ERA_DEATH_RATES, year);
-            const defaultDeathRealism = eraDeathRate > 0 ? 100 : 0;
+            const defaultDeathRealism = 100;   // immer 100: Realismus ist ein Faktor auf ERA_DEATH_RATES, todesfreie Aeren regelt die Tabelle (v0.9.21.75)
 
             // Spieler-Multiplikator erhalten (50–150, default 100)
             const existingDnfRate = (typeof GAME_STATE !== 'undefined' && GAME_STATE &&
@@ -35114,10 +35132,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 fontSizePx: parseInt(localStorage.getItem('f1rpg_fontSizePx') || '16'),
                 fontWeight: parseInt(localStorage.getItem('f1rpg_fontWeight') || '400'),
                 fontItalic: (localStorage.getItem('f1rpg_fontItalic') || '0') === '1',
-                deathRealism: defaultDeathRealism,
+                deathRealism: (typeof opts.deathRealism === 'number' && !isNaN(opts.deathRealism)) ? opts.deathRealism : defaultDeathRealism,
                 dnfRate: existingDnfRate,  // v0.9.9.6: Ära-Multiplikator 50–150
-                aiSimulation: true,
-                simRules: { careerEnd: true, dismissalMid: true, transferSeasonEnd: true, deaths: true, nonWmDeaths: true, externalTransfers: true, realPreference: 100, poachPreference: 50 },  // v0.9.15.15
+                aiSimulation: opts.simRules ? Object.values(opts.simRules).some(Boolean) : true,
+                simRules: opts.simRules || { careerEnd: true, dismissalMid: true, transferSeasonEnd: true, deaths: true, nonWmDeaths: true, externalTransfers: true, realPreference: 100, poachPreference: 50 },  // v0.9.15.15
                 simSettingsLog: [],   // v0.9.15.18: chronologisches Sim-Einstellungs-Protokoll
                 rookieProtection: false,
                 juniorMode: 'off',   // Junior-Welt: beim Neuspiel per promptJuniorMode() gewählt, danach gesperrt
@@ -44433,11 +44451,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         dismissedFromTeamId: oldTeam.id,
                         replacedVictim: { id: driver.id, name: driver.name }
                     });
+                    if (_rep) {   // null beim Indy-Cockpit eines GP-Teams (kein Ersatz)
                     _rep.driver.contractEnd = currentYear;
                     _dismissalEntry.replacementName = _rep.driver.name;
                     _dismissalEntry.replacementId = _rep.driver.id;
                     _dismissalEntry.replacementOrigin = _seatOriginInfo(_rep);   // v0.9.15.19 Herkunft
                     logInfo('TRANSFER', `➡️ ${_rep.driver.name} (${_rep.source}) → ${oldTeam.name} (ersetzt ${driver.name})`);
+                    }
                 }
 
                 GAME_STATE.seasonRetirements.push(_dismissalEntry);
@@ -49529,8 +49549,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                 <input type="range" id="simPoachPref" min="0" max="100" step="5" value="${GAME_STATE.simRules?.poachPreference ?? 50}" class="w-full" oninput="document.getElementById('simPoachPrefVal').textContent=this.value+'%'">
                             </div>
                             <div class="mt-2">
-                                <label class="text-sm flex justify-between"><span>💀 Todes-Realismus</span><span id="deathSliderValueNew">${GAME_STATE.deathRealism ?? 100}%</span></label>
-                                <input type="range" id="deathRealismSliderNew" min="0" max="200" step="5" value="${GAME_STATE.deathRealism ?? 100}" class="w-full" oninput="document.getElementById('deathSliderValueNew').textContent=this.value+'%'">
+                                <label class="text-sm flex justify-between"><span>💀 Todes-Realismus</span><span id="deathSliderValueNew">100%</span></label>
+                                <input type="range" id="deathRealismSliderNew" min="0" max="200" step="5" value="100" class="w-full" oninput="document.getElementById('deathSliderValueNew').textContent=this.value+'%'">
                             </div>
                             <p class="text-xs text-tertiary mt-2">Alles aus = historischer Modus (fester Meldeplan). Vor jeder weiteren Saison erneut änderbar. „Echt-Anteil": wie oft echte Fahrer (statt generierte) nachrücken; 0 % = reiner Generator. „Todes-Realismus" greift schon ab Saison 1.</p>
                         </div>
@@ -49582,14 +49602,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // v0.9.17.15: History-Stores VOR dem Neuaufbau leeren, sonst ueberleben die
             // Saisons des Vorgaengerspiels in der IndexedDB (s. resetHistoryStoresForNewGame).
             await resetHistoryStoresForNewGame();
-            initFromYear(year);
-            // v0.9.15.16: KI-Sim-Optionen aus dem Neuspiel-Screen übernehmen (vor Saison 1).
-            // Muss NACH initFromYear laufen, das simRules auf die Defaults zurücksetzt.
-            GAME_STATE.simRules = _readSimRulesFromDom();
-            GAME_STATE.aiSimulation = Object.values(GAME_STATE.simRules).some(Boolean);
-            // v0.9.15.18: Todes-Realismus schon ab Saison 1 (eigene ID, nicht der Saison-Start-Slider)
+            // KI-Sim-Optionen und Todes-Realismus aus dem Neuspiel-Screen (v0.9.15.16/.18) gehen
+            // IN initFromYear: dort werden die Non-WM-Tode der 1. Saison gewuerfelt.
             const _drNew = document.getElementById('deathRealismSliderNew');
-            if (_drNew) GAME_STATE.deathRealism = parseInt(_drNew.value);
+            initFromYear(year, {
+                simRules: _readSimRulesFromDom(),
+                deathRealism: _drNew ? parseInt(_drNew.value) : undefined
+            });
             _recordSimSettingsChange('new-game');
             closeDatasetManager();
             renderAll();
@@ -50215,7 +50234,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // (z.B. 200 → 100) still. Ära-Default nur als Fallback, wenn noch nie gesetzt.
             const defaultSlider = (typeof GAME_STATE.deathRealism === 'number')
                 ? GAME_STATE.deathRealism
-                : (eraDeathRate > 0 ? 100 : 0);
+                : 100;
             const isDangerousEra = eraDeathRate >= 0.03;
             
             // === BEWEGUNGEN SAMMELN ===
