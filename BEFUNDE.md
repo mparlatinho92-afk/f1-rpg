@@ -5563,3 +5563,24 @@ Bis .72 vergab `simulateRace` nie DSQ, nur die Anzeige echter F1DB-Saisons kannt
 - Gemessen (`tests/dsq-rate.js`, 800 Rennen je Stichjahr): 1955 0,054 (Soll 0,068; die Indy-Rennen des Stichjahrs
   zählen im Nenner, dort keine DSQ), 1995 0,124 (0,136), 2022 0,080 (0,071). Je 200 Rennen streut es ±0,03–0,045.
   Ticker zeigte jede DSQ korrekt gestrichen (359 von 359 Rennen mit DSQ), Ticker-Parität 40/40.
+
+## Neuspiel: Saison 1 würfelte Non-WM-Tode mit den Standardwerten (v0.9.21.75, 09.12.2026)
+
+Spielstand des Nutzers (Start 1950, Todes-Realismus **0**, Export 2025_R3): 1950 neun Non-WM-Tode, danach 74 Saisons keiner.
+**Eigentliche Ursache: der Nutzer hatte nichts eingestellt.** Der Regler im Neuspiel-Screen übernahm `GAME_STATE.deathRealism`
+des laufenden Spiels, und `initFromYear` setzte den Wert ära-abhängig (`ERA_DEATH_RATES > 0 ? 100 : 0`): das Auto-Spiel 2024
+ohne Spielstand hatte 0, also stand der Regler auf 0 und 1950 lief mit 0. Jetzt Default immer 100 (Neuspiel, `initFromYear`,
+Saison-Start-Fallback); der Realismus ist ein Faktor auf `ERA_DEATH_RATES`, todesfreie Ären regelt die Tabelle.
+Zweite Ursache (warum es trotz 0 Tode gab):
+Ursache: `startSelectedYear` rief `initFromYear` auf, dort würfelt `rollSeasonNonWMDeaths` mit Default-Realismus 100 und
+Default-`simRules`; Vor-Saison-Tode (afterRace 0) traten sofort ein, die übrigen standen terminiert in `pendingNonWMDeaths`.
+Die Werte des Neuspiel-Screens kamen erst danach. Jetzt `initFromYear(year, { simRules, deathRealism })`.
+- Gegenprobe 30 Neustarts 1950 (sim-core): Realismus 0 → 0 Tode, 0 terminiert; Standard 100 → 105 Tode (13 vor der Saison),
+  also ≈ 3,5 je Saison. Neun in einem Jahr war ein oberer Ausreißer, kein zweiter Fehler.
+- Folgekette im Spielstand: Henry Banks (Indy-only, Team Maserati) stirbt → `acquireSeatDriver('MAS')` sucht nach der
+  Team-Art (Maserati = GP-Team), nicht nach dem Opfer; kein freier echter GP-Fahrer → erfundener Klaus Strauß, fährt
+  danach 11 Saisons GP (1950–1960). Ebenso erfunden: Ersatz für Taruffi und Bira (beide `gen-exp`).
+- Jetzt: fällt ein Indy-only-Fahrer eines GP-Teams aus (Tod, Entlassung), gibt `acquireSeatDriver` keinen Ersatz; das Cockpit
+  kommt erst mit der nächsten realen Indy-Meldung des Teams (Nutzer 09.12.2026). Gegenprobe 25× Banks vor der Saison 1950 tot,
+  Saison + Saisonwechsel: 0 Ersatz, 0 erfundene Maserati-Fahrer (ein Vorlauf mit 10 Läufen hatte 2 erfundene bei MAS, nicht
+  über Banks — vermutlich andere Ersatzwege, nicht weiter verfolgt).
