@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.73</title>
+    <title>F1 RPG v0.9.21.74</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.73 (aktuell) - 08.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.74 (aktuell) - 09.12.2026</div>
+                            <div>&#8226; FIX: Rennergebnisse-Matrix zeigte bei simulierten Saisons ohne Start (nur DNQ/DNPQ) kein Team</div>
+                            <div>&#8226; FIX: Karriere-Historie sortierte punktgleiche Fahrer zufaellig - WM-Platz wich von Matrix und WM-Stand ab</div>
+                            <div class="font-bold text-slate-400">v0.9.21.73 - 08.12.2026</div>
                             <div>&#8226; NEU: Disqualifikationen im Rennen nach realer Rate je Jahrzehnt (F1DB, ohne Tyrrell 1984), gelegentlich beide Wagen eines Teams</div>
                             <div>&#8226; NEU: Live-Ticker meldet die Disqualifikation nach der Zielflagge, Sieg geht ggf. an den Nächsten</div>
                             <div>&#8226; NEU: Rennergebnisse-Matrix zeigt DSQ in simulierten Saisons</div>
@@ -23325,7 +23328,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.73';
+        const VERSION = '0.9.21.74';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -59497,9 +59500,11 @@ Empfohlene Wertebereiche:
                             // Platzierung suchte danach aber wieder nach der ID und blieb auf 0.
                             const _standKey = Object.keys(_seasonStandings || {})
                                 .find(k => _seasonStandings[k] === driverStanding);
+                            // Gleiche Sortierung wie WM-Stand und Matrix (getDriverSortFn): nur nach Punkten
+                            // blieb die Reihenfolge Punktgleicher zufaellig (Matrix 39., hier 29.).
                             const position = Object.entries(_seasonStandings || {})
-                                .map(([id, s]) => ({ id, points: s.points || 0 }))
-                                .sort((a, b) => b.points - a.points)
+                                .map(([id, s]) => ({ ...s, id }))
+                                .sort(getDriverSortFn())
                                 .findIndex(d => searchIds.includes(d.id) || d.id === histDriver?.id
                                     || (_standKey && d.id === _standKey)) + 1;
 
@@ -59551,8 +59556,8 @@ Empfohlene Wertebereiche:
                                 ? (GAME_STATE.teams.find(t => t.id === _rt[_rt.length - 1].id) || { name: _rt[_rt.length - 1].name, id: _rt[_rt.length - 1].id })
                                 : GAME_STATE.teams.find(t => t.id === _liveDrv.team);
                             const _pos = Object.entries(GAME_STATE.driverStandings || {})
-                                .map(([id, s]) => ({ id, points: s.points || 0 }))
-                                .sort((a, b) => b.points - a.points)
+                                .map(([id, s]) => ({ ...s, id }))
+                                .sort(getDriverSortFn())
                                 .findIndex(d => d.id === driver.id) + 1;
                             fullCareer.push({
                                 year: GAME_STATE.currentYear,
@@ -59705,7 +59710,9 @@ Empfohlene Wertebereiche:
                                     const isDNQ2  = (race.dnq  || []).includes(simDriver.id);
                                     const isDNS2  = (race.dns  || []).includes(simDriver.id);
                                     const pt2 = isDNPQ2 ? 'DNPQ' : isDNQ2 ? 'DNQ' : isDNS2 ? 'DNS' : null;
-                                    return { circuit: raceName, land: race.rc || race.raceCountry || null, raceId: raceIdx, absent: !pt2, pos: null, posText: pt2, points: 0, fastestLap: false, pole: false };
+                                    const tm2 = pt2 ? ((race.tms || {})[simDriver.id] || null) : null;   // Team des Melders (v0.9.17.23)
+                                    return { circuit: raceName, land: race.rc || race.raceCountry || null, raceId: raceIdx, absent: !pt2, pos: null, posText: pt2, points: 0, fastestLap: false, pole: false,
+                                             teamKey: tm2, teamLabel: tm2 };
                                 }
                                 const isDNF = result.dnf === 1 || result.dnf === true;
                                 return {
@@ -59729,6 +59736,12 @@ Empfohlene Wertebereiche:
                             for (const race of histSeason.results || []) {
                                 const raceResults = race.res || race.results || [];
                                 const _sr = raceResults.find(e => (e.d || e.driver) === simDriver.id);
+                                // Ohne Start (DNQ/DNPQ/DNS) steht das Team in race.tms, sonst blieb die Saison ohne Team
+                                const _tmsName = !_sr && (race.tms || {})[simDriver.id];
+                                if (_tmsName) {
+                                    const tId = (histSeason.teams||[]).find(t => t.name === _tmsName)?.id;
+                                    _simTeamsMap.set(tId || _tmsName, _tmsName);
+                                }
                                 if (_sr) {
                                     const tName = _sr.teamName || _sr.tmn;
                                     const tId = _sr.team || (tName && (histSeason.teams||[]).find(t => t.name === tName)?.id);
@@ -59737,7 +59750,7 @@ Empfohlene Wertebereiche:
                             }
                             const _simPrimaryId = _simTeamsMap.size > 0 ? [..._simTeamsMap.keys()].pop() : simDriver.team;
                             const team = (histSeason.teams||[]).find(t => t.id === _simPrimaryId);
-                            const _simTeamDisplay = _simTeamsMap.size > 1 ? [..._simTeamsMap.values()].join(' / ') : (team?.name||'-');
+                            const _simTeamDisplay = _simTeamsMap.size > 1 ? [..._simTeamsMap.values()].join(' / ') : (team?.name || [..._simTeamsMap.values()].pop() || '-');
                             // TEAMFARBE AUCH FUER SIMULIERTE SAISONS (v0.9.17.32). Hier wurde
                             // `teamColor` gesetzt, aber kein `teamColorStyle` - und genau das
                             // liest die Zeile. Alle simulierten Jahre standen deshalb in Weiss,
