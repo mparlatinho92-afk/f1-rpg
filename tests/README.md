@@ -589,3 +589,9 @@ Rennen exakt, Quali nur als Obermenge.
 `node tests/dsq-rate.js 200` (≈1 min), Stichjahre per `DSQ_JAHRE=1955,1995`. Zählt DSQ je Rennen gegen `ERA_DSQ_RATE`,
 lässt bei jeder DSQ den Ticker durchlaufen und prüft, dass er sie am Ende gestrichen zeigt. Messfalle: Stichjahre der
 1950er enthalten das Indy 500 (ohne DSQ) im Nenner, deshalb liegt 1955 unter dem Soll. Soll-Tabelle im Skript gespiegelt.
+
+### `top-sperre.js` — Erfindungen wegen der Top-Team-Sperre (v0.9.21.76)
+`node tests/top-sperre.js 5 2` (≈ 5 min), Startjahre per `TS_JAHRE=1950,1980`. Liest `GAME_STATE.erfundeneFahrer` nach
+N Saisons je Startjahr: erfundene Starter in F1DB-Jahren, davon wie viele nur an der Top-Team-Regel (Pool nur mit F1-Starts)
+scheiterten (`echt.topSperre > 0` bei `frei === 0`). Messfalle: frischer Start ≠ langes Spiel — der Pool eines 1960er-Starts
+ist ein anderer als 1960 in einem Spiel ab 1950.

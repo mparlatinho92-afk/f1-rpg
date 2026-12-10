@@ -5584,3 +5584,22 @@ Die Werte des Neuspiel-Screens kamen erst danach. Jetzt `initFromYear(year, { si
   kommt erst mit der nächsten realen Indy-Meldung des Teams (Nutzer 09.12.2026). Gegenprobe 25× Banks vor der Saison 1950 tot,
   Saison + Saisonwechsel: 0 Ersatz, 0 erfundene Maserati-Fahrer (ein Vorlauf mit 10 Läufen hatte 2 erfundene bei MAS, nicht
   über Banks — vermutlich andere Ersatzwege, nicht weiter verfolgt).
+
+## Erfundene Fahrer bei Echt-Anteil 100 % (v0.9.21.76, 10.12.2026)
+
+Neu: Warnhinweis in der Übersicht + Protokoll `GAME_STATE.erfundeneFahrer` (Grund aus der Aufrufkette von `generateDriver`).
+Stichprobe sim-core, Start 1950, Todes-Realismus 100, je 4 Saisons: Lauf A 11 erfundene Starter in 3 Läufen
+(Tod im Rennen 4, Tod außerhalb der WM 5, Entlassung 2), Lauf B 6 (Vertretung 2, Tod im Rennen 2, Entlassung 2).
+- **Hauptursache 1950–53: die Top-Team-Regel** (Pool nur mit F1-Starts, 06.12.2026). Bei jedem Fall war kein echter Fahrer
+  frei, aber 105–106 echte Pool-Fahrer scheiterten NUR an dieser Regel (Talbot, Maserati, Alfa Romeo gelten 1950 als Top-Team;
+  wer noch nie gestartet ist, hat 1950 zwangsläufig keine F1-Starts). Abwerben mitten in der Saison greift selten
+  (`POACH_MIDSEASON_CHANCE`), `abwerbbar` war in allen Fällen 0.
+- Der Pool 1950 (Start 1950) besteht nur aus Gruppe C „kommend“: 149 echte Fahrer, alle ohne F1-Start. Ex-F1-Fahrer kann es
+  1950 nicht geben; Top-Teams gibt es trotzdem (ohne Vorjahr entscheidet der laufende Punktestand, `_istTopTeam`).
+- **Messung „wie oft würde Möglichkeit 1 die Regel brechen“** (`tests/top-sperre.js 5 2`, je Startjahr 2 Läufe × 5 Saisons):
+  1950–54: 3 erfundene Starter (44 Starts), **alle 3 an der Top-Sperre**, kein Fall „gar kein echter Fahrer“.
+  1960, 1970, 1980, 1990, 2000, 2010 (je 10 Saisons): **0**. Rückfallregel bräche die Regel also ≈ 0,3× je Saison, nur in den
+  frühen 1950ern; erfundene Fahrer bleiben dann lange (≈ 15 Starts je Fahrer). Nicht gemessen: lange Spiele ab 1950
+  (Pool-Zustand Jahrzehnte später anders als bei einem frischen Start im selben Jahr).
+- Messfalle: der Weg wird aus `new Error().stack` gelesen (V8 „at name (“, Firefox „name@“). Anonyme Aufrufer liefern
+  „Weg nicht zugeordnet“ mit den nächsten zwei Funktionsnamen im Feld `weg`.
