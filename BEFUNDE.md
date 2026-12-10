@@ -5615,3 +5615,20 @@ Anzeige in der Übersicht.
 - Erste Fassung ließ auch Debüt-Ereignisse durch die Lockerung (Top-Teams bekamen Debüts, die vorher ausfielen) → `!opts.rookie`.
 - Messung `TS_JAHRE=1950,1960 node tests/top-sperre.js 5 4` (je 20 Saisons): 1950–54 **0 erfundene Starter, 3 Lockerungen**
   (≈ 0,15 je Saison; vorher 3 erfundene Starter in 10 Saisons); 1960–64: 0 / 0. Ticker-Parität 40/40.
+
+## Indy-Fahrer nach dem Saisonwechsel verwaist, Maserati-Indy-Cockpit (v0.9.21.78, 10.12.2026)
+
+Real meldeten GP-Teams nur dreimal eigene Indy-Wagen: Maserati 1950 (Webb, Banks, Agabashian) und 1951 (McDowell), Ferrari 1952
+(Ascari, Crossover). Prüfung „kommt McDowell 1951 in einem fortgesetzten Spiel?“: **nie** (8 Läufe ab 1950, mit und ohne Banks' Tod).
+- Ursache: `startNewSeason` setzt ihn nach den Saisondaten 1951 zu Maserati, `enforceIndyOnlySeats` räumt ihn sofort wieder ab —
+  und ließ ihn teamlos im KADER. Der Ghost-Sweep (teamlose → Pool) läuft vorher, `fillIndyEntryList` sucht nur im Pool → die
+  ganze Saison unsichtbar. Er war der einzige so verwaiste Indy-Fahrer (Pool 42). Jetzt räumt `enforceIndyOnlySeats` in den Pool.
+- Danach fehlte er trotzdem: das Indy-Feld füllte nach Pool-Reihenfolge bis 44. Jetzt zuerst, wer in `SEASON_DATA[jahr].d` steht
+  (`DRIVER_STARTS` führt KEINE Indy-Fahrer — Messfalle). Ergebnis 4 Läufe: 4× gemeldet, 1× gestartet (P28), 3× DNQ.
+- Indy-Cockpit eines GP-Teams (Nutzer 10.12.2026: „dann nimmt Maserati irgendjemanden aus dem Indy-Pool“): steht in
+  `SEASON_DATA[jahr].d` ein Indy-Fahrer bei einem GP-Team, meldet `fillIndyEntryList` dort einen Wagen — der echte Fahrer, wenn
+  frei, sonst der erste freie Indy-Pool-Fahrer. Indy-Zeile erkannt über `HIST_NAMES` → `isIndyOnlyDriver` (erste Fassung brauchte
+  den Fahrer noch im Spiel → Rückfall griff nie). Betrifft real nur Maserati 1951 in fortgesetzten Spielen (1950 = Startsaison;
+  Ferrari 1952 = Ascari, kein Indy-Fahrer → unberührt). Ergebnis: 6/6 McDowell bei Maserati (4× Rennen P7–P30, 2× DNQ);
+  ohne McDowell 3/3 Gene Force bei Maserati.
+- `tests/indy-500-vs-gp.js`: 4 von 5 Läufen grün, ein Lauf mit 1 Fehlprüfung (nicht wiederholbar, Prüfung nicht notiert).
