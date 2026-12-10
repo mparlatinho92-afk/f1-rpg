@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.79</title>
+    <title>F1 RPG v0.9.21.80</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.79 (aktuell) - 10.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.80 (aktuell) - 10.12.2026</div>
+                            <div>&#8226; FIX: Starke Ex-Stammfahrer ohne Vertrag (z. B. Hamilton nach Nicht-Verlaengerung) blieben im Pool, weil Mittelfeld- und Hinterbaenkler-Teams sie als ueberqualifiziert abwerteten - jetzt nur noch leichter Abzug, wie Hill 1997 bei Arrows</div>
+                            <div class="font-bold text-slate-400">v0.9.21.79 - 10.12.2026</div>
                             <div>&#8226; NEU: Uebersicht zeigt beim WM-Leader das Fahrerfoto und beim Team-Leader das Teamlogo, wie die Weltmeister-Karten</div>
                             <div class="font-bold text-slate-400">v0.9.21.78 - 10.12.2026</div>
                             <div>&#8226; FIX: Indy-Fahrer, die beim Saisonwechsel aus einem Grand-Prix-Team geraeumt werden, kommen in den Pool statt teamlos im Kader zu verschwinden (McDowell 1951 fuhr nie)</div>
@@ -4600,7 +4602,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.79';
+        const VERSION = '0.9.21.80';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -26811,6 +26813,7 @@
             // 0 / 1 / 12 % (BEFUNDE.md 10.10.2026 (8)). Ein Nicht-Topteam laesst deshalb einen „average"/„poor"-
             // Fahrer mit SONDERDEBUT_CHANCE fuer einen jungen, zu langsamen Pool-Fahrer gehen; der Platz wird
             // ueber pendingAssignments in Phase 3 besetzt. Juniorprogramm waehlt nach Potenzial, Mitgift zufaellig.
+            const UEBERQUAL_STEIGUNG = 1;   // Ex-Stammfahrer ueber dem Tier-Ziel: −1 je Pace-Punkt statt −3 (10.12.2026)
             const SONDERDEBUT_CHANCE = 0.09;   // 0,15 ergab 32 % langsame Debütanten, 0,09 ergibt 22 % (BEFUNDE 11.10.2026)
             const _sonderDebutAktiv = currentYear >= _echteDatenBis();
             // === ABWANDERUNG IN ANDERE SERIEN (11.10.2026) ===
@@ -27311,9 +27314,16 @@
                         const _pot = c.driver.potentialPace || _cur;
                         const pace = _cur * 0.7 + _pot * 0.3; // 70/30: Talent zählt
                         const diff = pace - _tierTarget;
+                        // Ueberqualifiziert ist fuer einen Ex-Stammfahrer kein K.-o. (10.12.2026, Nutzer: „zur Not haette die
+                        // Konkurrenz ihn nehmen koennen“ - Hill 1997 Arrows). Die volle Glocke liess starke Fahrer im Pool
+                        // stehen: Hamilton 2019 Pace 97 → Score 13 bei einem Hinterbaenkler gegen ~100 fuer einen 68er.
+                        // Wer in den letzten 3 Jahren eine bewertete Saison fuhr, verliert nach oben nur UEBERQUAL_STEIGUNG
+                        // je Punkt; Pool-Talente ohne F1-Saison behalten die steile Kurve.
+                        const _exStamm = (c.driver.careerScores || []).some(cs => cs && !cs.preSim && cs.year >= currentYear - 3)
+                            || (c.driver.careerScores || []).some(cs => cs && cs.year >= currentYear - 3 && (c.driver.lastRacedYear || 0) >= currentYear - 3);
                         c.score = isTopTeam
                             ? Math.max(5, 50 + diff * 3)
-                            : Math.max(5, 100 - Math.abs(diff) * 3);
+                            : Math.max(5, 100 - (diff > 0 && _exStamm ? diff * UEBERQUAL_STEIGUNG : Math.abs(diff) * 3));
                         if (c.type === 'pool') c.score += 5; // hist. Fahrer leicht bevorzugt
                         // F1-Erfahrung (28.09.2026): wer in der abgelaufenen Saison gefahren ist, schlaegt
                         // den Neuling aus dem Pool. Vorher war jeder Pool-Fahrer ein gleichwertiges Los —
