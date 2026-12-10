@@ -5,7 +5,8 @@
  *
  * Abgang  = obere Tabellenhaelfte (unter allen mit >= halber Saison) in Jahr Y, im Jahr Y+1 kein Start.
  * Rueckkehr = so ein Abgang startet in einem spaeteren Jahr wieder (innerhalb des Laufs).
- * Real (F1DB, BEFUNDE.md): 1973–80 1,13 (0,25) · 1984–91 2,00 (0,63) · 1996–2003 0,63 (0,13) je Saison.
+ * Real mit GLEICHER Definition (tests/rueckkehr-real.js): 1980–1995 Rueckkehr 0,38 je Saison (6 Faelle).
+ * ⚠ Die aelteren Realwerte in BEFUNDE.md (1984–91 „2,00 (0,63)“) haben eine andere Definition — nicht vergleichen.
  * Messfalle: Rueckkehr nur innerhalb des Laufs messbar — spaete Abgaenge haben kaum Zeit zurueckzukommen.
  * Zusaetzlich: Karriereenden (Ruecktritt/Tod) unter den Abgaengen, damit „weg“ und „ohne Cockpit“ trennbar sind.
  */

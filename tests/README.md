@@ -600,3 +600,13 @@ ist ein anderer als 1960 in einem Spiel ab 1950.
 `node tests/rueckkehr.js 1983 8 4` (≈ 3 min). Abgang = obere Tabellenhälfte (≥ halbe Saison) ohne Start im Folgejahr,
 getrennt nach Karriereende; Rückkehr = startet später wieder. Real-Werte stehen im Skriptkopf (BEFUNDE.md).
 ⚠ Messfalle: ~0,3 Fälle je Saison — mit 4 Läufen kippt die Richtung zwischen Startjahren; ≥ 10 Läufe im eigenen Terminal.
+
+### `spaeteinstieg.js` / `rueckkehr-real.js` — Ersatzfahrer-Spur und reale Rückkehrer (10.12.2026)
+`node tests/spaeteinstieg.js tests/output/<Export>.json`: nachträgliche Saisoneinstiege je Dekade real (F1DB) gegen einen
+Spielstand-Export, plus Fahrer mit ≥ 3 solchen Saisons. `node tests/rueckkehr-real.js`: reale Rückkehrer 1980–1995 mit der
+Definition von `rueckkehr.js` (0,38 je Saison). Messfalle: ältere Realwerte in BEFUNDE.md nutzen eine andere Definition.
+
+### `ersatz-niveau.js` — Späteinstiege in frischen Sims (v0.9.21.81)
+`node tests/ersatz-niveau.js 1983 8 4` (≈ 3 min): Späteinstiege je Saison, Pace Ø, Anteil Stars (≥ 88), Fahrer mit ≥ 3
+Späteinstiegen je Lauf. Vergleich alt/neu über den Schalter `ERSATZ_NACH_NIVEAU` in index.html; real gleiches Fenster per
+Einzeiler aus BEFUNDE.md 10.12.2026 (1983–90: 4,13 je Saison, 0 Mehrfach).

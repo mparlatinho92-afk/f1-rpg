@@ -5658,3 +5658,30 @@ Schwache Teams holen jetzt mehr Ex-Stammfahrer und weniger Startlose — beides 
   ebenfalls Start 1983): Abgänge 1,02 / 0,89, Karriereende 0,75 / 0,62, ohne Cockpit 0,27 / 0,27, **zurück 0,12 / 0,12** je Saison
   (alt, 4 Läufe: 0,14 ohne Cockpit, 0,00 zurück; real 1980er 2,00 Abgänge, 0,63 zurück). Rückkehr jetzt vorhanden, aber weiter
   ~⅕ von real — real tragen auch Verletzungs- und Sabbatical-Pausen, die das Spiel nicht kennt.
+
+### Ersatzfahrer-Karussell und reale Rückkehrer (10.12.2026, Messung, kein Fix)
+**Nachträglicher Saisoneinstieg** (erstes Rennen > Rennen 1, vorher schon gefahren; `tests/spaeteinstieg.js`, real F1DB ohne
+Indy gegen Nutzer-Spielstand 2025_R3, 1950–2024): je Saison real/Spiel 1950er 18,4/22,2 · 60er 16,7/18,5 · 70er 13,8/13,4 ·
+80er 4,5/5,2 · 90er 3,2/3,2 · 2000er 1,8/1,3 · 2010er 1,4/1,8 · 2020er 0,7/0,5 — **die Häufigkeit stimmt.**
+**Die Personen nicht:** ≥ 3 solche Saisons ab 1980 real 3 Fahrer, alle sieglos (Alliot, de la Rosa, Zonta — Test-/Reservefahrer);
+im Spielstand 7, davon 4 Sieger (Alesi 11, Irvine 6, Johansson 2, **Hamilton 44 Siege, 5×**: 2005, 2010, 2020, 2021, 2023).
+Vermutete Ursache (ungeprüft): Mid-Season-Ersatz (`acquireSeatDriver`) nimmt den STÄRKSTEN freien Fahrer — oft ein Star aus dem
+Pool —, Vertrag nur bis Saisonende, danach nicht verlängert → zurück in den Pool. Real holten Teams ihren Test-/Reservefahrer.
+
+**Reale Rückkehrer 1980–1995** (`tests/rueckkehr-real.js`, gleiche Definition wie `tests/rueckkehr.js`): 6 in 16 Jahren = **0,38
+je Saison** — Jones 81→83 (Rücktritt, Comeback), Watson 83→85 (ohne Cockpit, Ersatz für Lauda), Brundle 89→91 (Sportwagen),
+Warwick 90→93 (Sportwagen), Prost 91→93 (Sabbatical), Mansell 92→94 (IndyCar, Ersatz bei Williams). Keine Verletzungspause.
+⚠ **Messfalle:** der oben (Abschnitt „Abgänge obere Hälfte“) genannte Realwert „1984–91: 2,00 (0,63)“ stammt aus einer anderen
+Definition und ist mit `rueckkehr.js` NICHT vergleichbar; gleiche Definition: 0,38. Spiel seit .80: 0,12 (12 Läufe ab 1983).
+**Weg 1 umgesetzt (v0.9.21.81): Ersatz mitten in der Saison nach Niveau** (`ERSATZ_NACH_NIVEAU`, gewichtetes Los um 78/68 statt
+des Stärksten; Top-Teams unverändert). `tests/ersatz-niveau.js` je 4 Läufe × 8 Saisons, alt → neu, real gleiches Fenster:
+
+| Start | Späteinstiege je Saison | Pace Ø | Stars ≥ 88 | Fahrer ≥ 3× je Lauf | real (Späteinst. / ≥ 3×) |
+|---|---|---|---|---|---|
+| 1983 | 6,00 → 5,69 | 71,2 → 69,2 | 4 → 2 % | 2,75 → 2,25 | 4,13 / 0 |
+| 2000 | 0,97 → 0,91 | 77,0 → 69,8 | 10 → 7 % | 0 → 0 | 2,00 / 2 (de la Rosa, Zonta) |
+
+Wirkung: weniger Stars als Ersatz, die Mehrfach-Einspringer sind jetzt Wandervögel (Pirro, Bailey, Palmer, Campos) statt
+Mansell/Boutsen/Johansson — der reale Typ. **Offen (Beobachtung):** in den 1980ern weiter zu viele Mehrfach-Späteinsteiger
+(2,25 je 8 Saisons gegen real 0) und Späteinstiege gesamt +38 %; ab 2000 zu wenige (0,9 gegen 2,0). Vermutlich tragen dort
+Teilzeit-Startpläne (Privatiers) bei, nicht nur Ersatz. Weg 2 (guter Ersatz bleibt, gewürfelt) vorerst nicht nötig.
