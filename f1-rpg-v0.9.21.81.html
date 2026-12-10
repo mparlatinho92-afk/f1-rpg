@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.80</title>
+    <title>F1 RPG v0.9.21.81</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.80 (aktuell) - 10.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.81 (aktuell) - 10.12.2026</div>
+                            <div>&#8226; FIX: Mittelfeld- und Hinterbaenkler-Teams holten als Ersatz mitten in der Saison immer den staerksten freien Fahrer - Stars wie Hamilton sprangen so immer wieder ein und landeten danach im Pool. Jetzt wie im Wintermarkt nach Team-Niveau</div>
+                            <div class="font-bold text-slate-400">v0.9.21.80 - 10.12.2026</div>
                             <div>&#8226; FIX: Starke Ex-Stammfahrer ohne Vertrag (z. B. Hamilton nach Nicht-Verlaengerung) blieben im Pool, weil Mittelfeld- und Hinterbaenkler-Teams sie als ueberqualifiziert abwerteten - jetzt nur noch leichter Abzug, wie Hill 1997 bei Arrows</div>
                             <div class="font-bold text-slate-400">v0.9.21.79 - 10.12.2026</div>
                             <div>&#8226; NEU: Uebersicht zeigt beim WM-Leader das Fahrerfoto und beim Team-Leader das Teamlogo, wie die Weltmeister-Karten</div>
@@ -23345,7 +23347,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.80';
+        const VERSION = '0.9.21.81';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -30711,6 +30713,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Ereignissen übrig — das wäre „nie" statt „selten", deshalb 0,50 (~3–4 in 192
         // Saisons). Wer es häufiger will, dreht hier, nicht am Gefälle.
         const POACH_MIDSEASON_CHANCE = 0.50;
+        // ERSATZ NACH NIVEAU (Nutzer 10.12.2026): mitten in der Saison nahm jedes Nicht-Top-Team den STAERKSTEN freien
+        // Fahrer - oft ein Star aus dem Pool, der danach wieder im Pool landete. Spielstand 2025_R3: ab 1980 sieben Fahrer
+        // mit ≥ 3 nachtraeglichen Saisoneinstiegen, darunter Hamilton 5×; real nur Test-/Reservefahrer (Alliot, de la Rosa,
+        // Zonta). Jetzt gewichtetes Los um das Tier-Ziel (wie Phase 3 im Wintermarkt: Mittelfeld 78, hinten 68).
+        const ERSATZ_NACH_NIVEAU = true;
 
         function acquireSeatDriver(teamId, year, opts = {}) {
             const { excludeIds = null, dismissedFromTeamId = null, replacedVictim = null, allowPoach = true } = opts;
@@ -30749,6 +30756,17 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const _topPoolOk = p => !opts.ohnePool && (!_topZiel || ((getF1DebutYear(p) || 9999) <= year));
             const _isBeginner = d => d.debutYear && (year - d.debutYear) < 1;
             const _effPace = d => { const cur = d.currentPace || d.pace || 0; return cur * 0.7 + (d.potentialPace || cur) * 0.3; };
+            // Ersatz mitten in der Saison: Los um das Tier-Ziel des Teams (Rang nach Punkten wie im Wintermarkt)
+            const _ersatzNachNiveau = kand => {
+                const rang = Object.entries(GAME_STATE.teamStandings || {}).map(([id, st]) => ({ id, p: st.points || 0 }))
+                    .sort((a, b) => b.p - a.p).findIndex(x => x.id === teamId);
+                const total = Object.keys(GAME_STATE.teamStandings || {}).length || (GAME_STATE.teams || []).length;
+                const ziel = (rang >= 0 && rang < Math.max(4, Math.ceil(total * 0.7))) ? 78 : 68;
+                const w = kand.map(d => Math.max(5, 100 - Math.abs(_effPace(d) - ziel) * 3));
+                let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+                for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break; }
+                return kand[i];
+            };
             const _ensureStanding = (d, tid) => {
                 if (!GAME_STATE.driverStandings[d.id])
                     GAME_STATE.driverStandings[d.id] = { name: d.name, team: tid, points: 0, wins: 0, podiums: 0, poles: 0, fastestLaps: 0, dnfs: 0, bestFinish: null };
@@ -30853,7 +30871,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                             const bew = generateDriver(teamId, year, wantRookie);
                             if (_effPace(bew) > _effPace(freeReal[0])) { _bewerber = bew; break; }
                         }
-                        picked = freeReal[0];  source = 'freeagent'; break;
+                        picked = (ERSATZ_NACH_NIVEAU && _midSeason && !_topZiel) ? _ersatzNachNiveau(freeReal) : freeReal[0];
+                        source = 'freeagent'; break;
                     }
                     if (src === 'poach' && poachReal.length) {
                         // Mid-season nicht stur den Schnellsten greifen – sonst ist es immer
