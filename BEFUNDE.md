@@ -5603,3 +5603,15 @@ Stichprobe sim-core, Start 1950, Todes-Realismus 100, je 4 Saisons: Lauf A 11 er
   (Pool-Zustand Jahrzehnte später anders als bei einem frischen Start im selben Jahr).
 - Messfalle: der Weg wird aus `new Error().stack` gelesen (V8 „at name (“, Firefox „name@“). Anonyme Aufrufer liefern
   „Weg nicht zugeordnet“ mit den nächsten zwei Funktionsnamen im Feld `weg`.
+
+### Top-Team-Regel gelockert statt erfunden (v0.9.21.77, 10.12.2026)
+Findet ein Top-Team in einem F1DB-Jahr keinen echten Fahrer mit F1-Starts, nimmt `acquireSeatDriver` jetzt einen echten
+künftigen Pool-Fahrer (nicht beim Debüt-Ereignis, das in F1DB-Jahren ohnehin ausfällt). Protokoll `GAME_STATE.topLockerungen`,
+Anzeige in der Übersicht.
+- Erste Fassung „stärkster künftiger“: Alfa/Maserati/Talbot holten 1950 **Moss (real 1951) und Hawthorn (1952)**. Jetzt sortiert
+  nach Abstand zum realen Debüt (`HIST_DRIVERS[histId][6]`), dann Pace: zuerst kommen Crossley (real 1950), Moss/Marimón (1951).
+- Messfalle: `getF1DebutYear` zählt ein reales Debüt nur VOR dem Spielstart — bei Start 1950 sind auch die echten
+  1950-Debütanten für Top-Teams gesperrt, deshalb ist die Sperre 1950 total.
+- Erste Fassung ließ auch Debüt-Ereignisse durch die Lockerung (Top-Teams bekamen Debüts, die vorher ausfielen) → `!opts.rookie`.
+- Messung `TS_JAHRE=1950,1960 node tests/top-sperre.js 5 4` (je 20 Saisons): 1950–54 **0 erfundene Starter, 3 Lockerungen**
+  (≈ 0,15 je Saison; vorher 3 erfundene Starter in 10 Saisons); 1960–64: 0 / 0. Ticker-Parität 40/40.
