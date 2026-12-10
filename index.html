@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.76</title>
+    <title>F1 RPG v0.9.21.77</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.76 (aktuell) - 10.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.77 (aktuell) - 10.12.2026</div>
+                            <div>&#8226; NEU: Findet ein Top-Team in einem Jahr mit realen Daten keinen echten Fahrer mit F1-Erfahrung, kommt ein echter kuenftiger Fahrer (wer real am naechsten vor seinem Debuet steht) statt eines erfundenen</div>
+                            <div>&#8226; NEU: Uebersicht listet jede solche Lockerung mit Jahr, Rennen, Team und Anlass</div>
+                            <div class="font-bold text-slate-400">v0.9.21.76 - 10.12.2026</div>
                             <div>&#8226; NEU: Warnhinweis ganz oben in der Uebersicht, wenn bei Echt-Anteil 100 % in einem Jahr mit realen Daten ein erfundener Fahrer faehrt - Liste mit Team, Jahren, Starts und Grund (z. B. Ersatz nach Tod, kein echter Fahrer frei, Top-Team-Sperre)</div>
                             <div class="font-bold text-slate-400">v0.9.21.75 - 09.12.2026</div>
                             <div>&#8226; FIX: Todes-Realismus stand nach dem automatischen Spiel 2024 auf 0 und wurde so in neue Spiele uebernommen - Standard jetzt immer 100, unabhaengig von der Aera</div>
@@ -4591,7 +4594,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.76';
+        const VERSION = '0.9.21.77';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -12079,7 +12082,31 @@
                 }
             }
 
+            // TOP-TEAM-REGEL LOCKERN STATT ERFINDEN (Nutzer 10.12.2026): Top-Teams nehmen aus dem Pool nur Fahrer
+            // mit F1-Starts. Ist so keiner frei, haette das Spiel in einem F1DB-Jahr einen Fahrer erfunden - dann
+            // lieber ein echter kuenftiger Fahrer, wer real am naechsten vor seinem Debuet steht. Gemessen: nur fruehe
+            // 1950er, ≈ 0,15× je Saison (BEFUNDE.md). Jeder Fall landet in GAME_STATE.topLockerungen (Uebersicht).
+            let _topLockerung = false;
+            // Nicht beim Debuet (opts.rookie): der faellt in F1DB-Jahren ohnehin aus, statt zu erfinden.
+            if (!picked && useReal && !_bewerber && !opts.rookie && _topZiel && !opts.ohnePool && SEASON_DATA[String(year)]) {
+                const _kand = (GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year)
+                    && _compat(p) && _excl(p) && !_topPoolOk(p) && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId));
+                // Wer real am naechsten vor seinem Debuet steht, zuerst - sonst holte Alfa 1950 Moss (real 1951)
+                // und Hawthorn (1952), die staerksten kuenftigen Fahrer. Gleicher Abstand: nach Pace.
+                const _debAbstand = p => { const e = (typeof HIST_DRIVERS !== 'undefined' && p.histId) ? HIST_DRIVERS[p.histId]?.[6] : null;
+                                           return e ? Math.abs(e - year) : 99; };
+                _kand.sort((a, b) => (_debAbstand(a) - _debAbstand(b)) || (_effPace(b) - _effPace(a)));
+                if (_kand.length) { picked = _kand[0]; source = 'freeagent'; _topLockerung = true; }
+            }
+
             if (picked) {
+                if (_topLockerung) {
+                    const w = _aufrufWeg();
+                    (GAME_STATE.topLockerungen || (GAME_STATE.topLockerungen = [])).push({
+                        jahr: year, rennen: GAME_STATE.currentRace || 0, team: team ? team.name : teamId,
+                        id: picked.id, name: picked.name, ersetzt: replacedVictim ? replacedVictim.name : null, grund: w.grund });
+                    logInfo('DRIVER', `${team ? team.name : teamId}: Top-Team-Regel gelockert - ${picked.name} (echter Rookie) statt erfundenem Fahrer`);
+                }
                 // v0.9.15.19: Herkunft feiner trennen — Free Agent (Ex-Grid) vs. Reserve-Pool.
                 const _wasPool = (GAME_STATE.reservePool || []).some(p => p === picked);
                 if (source === 'freeagent' && _wasPool) source = 'reserve';
@@ -12243,15 +12270,19 @@
             startNewSeason: 'neue Saison: freies Cockpit',
             initReservePool: 'Reserve-Pool aufgefüllt'
         };
-        function _erfundenMarkieren(d, teamId, year) {
-            if (!d || !SEASON_DATA[String(year)]) return;
+        // Weg aus der Aufrufkette: erste Funktion mit bekanntem Grund (_ERFUNDEN_WEGE)
+        function _aufrufWeg() {
             let namen = [];
             try { namen = [...String(new Error().stack || '').matchAll(/(?:at (?:[\w$]+\.)*([\w$]+) \(|^([\w$]+)@)/gm)].map(m => m[1] || m[2]); } catch (e) {}
             const weg = namen.find(n => _ERFUNDEN_WEGE[n]);
+            return { weg: weg || namen.filter(n => !/^(_aufrufWeg|_erfundenMarkieren|generateDriver|_generateDriverRoh|acquireSeatDriver)$/.test(n)).slice(0, 2).join(' < ') || null,
+                     grund: weg ? _ERFUNDEN_WEGE[weg] : 'Weg nicht zugeordnet' };
+        }
+        function _erfundenMarkieren(d, teamId, year) {
+            if (!d || !SEASON_DATA[String(year)]) return;
+            const w = _aufrufWeg();
             const tm = (GAME_STATE.teams || []).find(t => t.id === teamId);
-            d._genInfo = { jahr: year, rennen: GAME_STATE.currentRace || 0, team: tm ? tm.name : null,
-                           weg: weg || namen.filter(n => !/^(_erfundenMarkieren|generateDriver|_generateDriverRoh|acquireSeatDriver)$/.test(n)).slice(0, 2).join(' < ') || null,
-                           grund: weg ? _ERFUNDEN_WEGE[weg] : 'Weg nicht zugeordnet' };
+            d._genInfo = { jahr: year, rennen: GAME_STATE.currentRace || 0, team: tm ? tm.name : null, weg: w.weg, grund: w.grund };
         }
         // Aus applyRaceResults: erster Start eines erfundenen Fahrers in einem F1DB-Jahr wird protokolliert.
         function _erfundenGestartet(id) {
@@ -13183,6 +13214,7 @@
             if (!Array.isArray(sanitized.ruhestand)) sanitized.ruhestand = [];
             if (!Array.isArray(sanitized.comebacks)) sanitized.comebacks = [];
             if (!Array.isArray(sanitized.erfundeneFahrer)) sanitized.erfundeneFahrer = [];   // v0.9.21.76
+            if (!Array.isArray(sanitized.topLockerungen)) sanitized.topLockerungen = [];     // v0.9.21.77
             sanitized.history = sanitized.history || [];
             // Stresstest-Ballast (reine Daten): Serien=0 → aus; Defaults für Fahrer/Rennen vorbelegt
             sanitized.dummyJuniorSeries  = sanitized.dummyJuniorSeries  || 0;
@@ -33027,6 +33059,14 @@
                     <div class="text-xs text-tertiary mt-2 mb-2">In Jahren mit realen Daten sollte jeder Fahrer echt sein. Diese Fahrer musste das Spiel erfinden:</div>
                     ${_erf.map(e => `<div class="text-sm text-secondary pl-2 mb-1">• <span class="driver-link cursor-pointer" onclick="openDriverProfile('${e.id}')">${e.name}</span>${e.team ? ` <span class="text-tertiary">(${e.team})</span>` : ''} – ${e.bisJahr && e.bisJahr !== e.startJahr ? `${e.startJahr}–${e.bisJahr}` : (e.alt ? `ab ${e.startJahr}` : e.startJahr)}, ${e.starts} Start${e.starts === 1 ? '' : 's'}${e.alt ? ' gesamt' : ''}<br><span class="text-tertiary text-xs pl-3">${e.grund}${e.ersetzt ? ` für ${e.ersetzt}` : ''}${_erfEcht(e)}</span></div>`).join('')}
                 </details>`;
+            // Top-Team-Regel gelockert (Nutzer 10.12.2026): echter Rookie statt erfundenem Fahrer, als Befund sichtbar.
+            const _tl = GAME_STATE.topLockerungen || [];
+            const lockerungCard = !_tl.length ? '' : `
+                <details class="card p-4 rounded-xl mb-4">
+                    <summary class="text-sm font-bold cursor-pointer text-secondary">ℹ️ Top-Team-Regel ${_tl.length}× gelockert – echter Rookie statt erfundenem Fahrer</summary>
+                    <div class="text-xs text-tertiary mt-2 mb-2">Top-Teams holen aus dem Pool sonst nur Fahrer mit F1-Starts. War keiner frei, kam statt einer Erfindung ein echter künftiger Fahrer – wer real am nächsten vor seinem Debüt stand:</div>
+                    ${_tl.map(e => `<div class="text-sm text-secondary pl-2 mb-1">• ${e.jahr}${e.rennen ? `, nach Rennen ${e.rennen}` : ''}: <span class="driver-link cursor-pointer" onclick="openDriverProfile('${e.id}')">${e.name}</span> → ${e.team}<br><span class="text-tertiary text-xs pl-3">${e.grund}${e.ersetzt ? ` für ${e.ersetzt}` : ''}</span></div>`).join('')}
+                </details>`;
 
             return `
                 <div class="flex justify-between items-center mb-6">
@@ -33035,6 +33075,7 @@
                 </div>
 
                 ${erfundenCard}
+                ${lockerungCard}
                 ${eraWarning}
                 ${comebackCard}
                 ${nonWMEvents}
