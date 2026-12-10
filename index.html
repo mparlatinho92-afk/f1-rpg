@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.77</title>
+    <title>F1 RPG v0.9.21.78</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.77 (aktuell) - 10.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.78 (aktuell) - 10.12.2026</div>
+                            <div>&#8226; FIX: Indy-Fahrer, die beim Saisonwechsel aus einem Grand-Prix-Team geraeumt werden, kommen in den Pool statt teamlos im Kader zu verschwinden (McDowell 1951 fuhr nie)</div>
+                            <div>&#8226; FIX: Das Indy-500-Feld nimmt zuerst die Fahrer, die in diesem Jahr real gemeldet waren</div>
+                            <div>&#8226; NEU: Grand-Prix-Teams mit echter Indy-Meldung (Maserati 1951) melden auch in fortgesetzten Spielen einen Indy-Wagen - mit dem echten Fahrer oder einem aus dem Indy-Pool</div>
+                            <div class="font-bold text-slate-400">v0.9.21.77 - 10.12.2026</div>
                             <div>&#8226; NEU: Findet ein Top-Team in einem Jahr mit realen Daten keinen echten Fahrer mit F1-Erfahrung, kommt ein echter kuenftiger Fahrer (wer real am naechsten vor seinem Debuet steht) statt eines erfundenen</div>
                             <div>&#8226; NEU: Uebersicht listet jede solche Lockerung mit Jahr, Rennen, Team und Anlass</div>
                             <div class="font-bold text-slate-400">v0.9.21.76 - 10.12.2026</div>
@@ -4594,7 +4598,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.77';
+        const VERSION = '0.9.21.78';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11166,6 +11170,32 @@
                 return typeof isIndyOnlyConstructor === 'function'
                     && (isIndyOnlyConstructor(t.id) || isIndyOnlyConstructor(t.histId));
             };
+            // INDY-COCKPIT EINES GP-TEAMS (Nutzer 10.12.2026): steht in den echten Saisondaten ein Indy-Fahrer bei einem
+            // Grand-Prix-Team (Maserati 1950/51), meldet das Team einen Indy-Wagen. Der echte Fahrer, wenn frei im Pool,
+            // sonst irgendein freier Indy-Fahrer. Sonst gab es Maserati beim Indy 500 nur in der Startsaison.
+            {
+                const _sd = (typeof SEASON_DATA !== 'undefined' && SEASON_DATA[String(GAME_STATE.currentYear)]) || null;
+                const _poolIndy = () => (GAME_STATE.reservePool || []).filter(d => d && d.id && !drin.has(d.id)
+                    && d.status !== 'deceased' && (!d.status || d.status === 'active') && _istIndy(d));
+                for (const row of ((_sd && _sd.d) || [])) {
+                    if (activeDrivers.length >= INDY_FELD) break;
+                    const t = (GAME_STATE.teams || []).find(x => x.id === row[2]);
+                    if (!t || _istIndyTeam(t.id)) continue;
+                    const frei = _poolIndy();
+                    const echt = frei.find(d => d.name === row[1]);
+                    // Nur Zeilen echter Indy-Fahrer - aus den Stammdaten, auch wenn der Fahrer nicht mehr im Spiel ist
+                    const _hid = typeof HIST_NAMES !== 'undefined'
+                        ? Object.keys(HIST_NAMES).find(k => HIST_NAMES[k] === row[1]) : null;
+                    const istIndyZeile = echt || (_hid && typeof isIndyOnlyDriver === 'function' && isIndyOnlyDriver(_hid));
+                    if (!istIndyZeile) continue;
+                    if (activeDrivers.some(d => d.name === row[1])) continue;   // faehrt schon
+                    const d = echt || frei[0];
+                    if (!d) continue;
+                    d.team = t.id; d.isGuest = true;
+                    activeDrivers.push(d); drin.add(d.id);
+                    logInfo('DRIVER', `Indy 500: ${t.name} meldet ${d.name}${echt ? '' : ` (statt ${row[1]})`}`);
+                }
+            }
             const teamsImFeld = [...new Set(activeDrivers.map(d => d.team).filter(Boolean))]
                 .filter(_istIndyTeam);
             if (!teamsImFeld.length) return activeDrivers;
@@ -11182,7 +11212,13 @@
             // Pilot rutscht nie nach. Verstorbene nie (Status heisst `deceased`).
             const _kommend = d => !!d.feederInfo || !!d.feederFictionalSkills
                 || String(d.id || '').startsWith('feeder-');
-            const kand = _wahl.filter(d => !d.status || d.status === 'active')
+            // Wer in diesem Jahr real gemeldet war (SEASON_DATA-Kader; DRIVER_STARTS fuehrt keine Indy-Fahrer), zuerst -
+            // sonst entschied die Listenreihenfolge des Pools, und McDowell (real 1951) fehlte im vollen Feld (10.12.2026).
+            const _sdJahr = (typeof SEASON_DATA !== 'undefined' && SEASON_DATA[String(GAME_STATE.currentYear)]) || null;
+            const _realNamen = new Set(((_sdJahr && _sdJahr.d) || []).map(r => r[1]));
+            const _realGemeldet = d => _realNamen.has(d.name);
+            const _aktiv = _wahl.filter(d => !d.status || d.status === 'active');
+            const kand = _aktiv.filter(_realGemeldet).concat(_aktiv.filter(d => !_realGemeldet(d)))
                 .concat(_wahl.filter(d => d.status === 'retired'))
                 .concat(_frei.filter(d => !_istIndy(d) && _kommend(d)
                     && (!d.status || d.status === 'active')));
@@ -12431,6 +12467,13 @@
                 d.team = null; d.contractEnd = null; d.isReserve = true;
                 geraeumt++;
                 logInfo('TRANSFER', `↩️ ${d.name} passt nicht zu ${t.name} (Indy und Grand Prix getrennt) – wieder frei`);
+                // In den Pool, nicht teamlos im Kader lassen: der Ghost-Sweep in startNewSeason laeuft VORHER, und
+                // fillIndyEntryList sucht nur im Pool. McDowell (real 1951 Maserati) blieb so die ganze Saison 1951
+                // verwaist und fuhr nie (10.12.2026).
+                if (!(GAME_STATE.reservePool || (GAME_STATE.reservePool = [])).some(p => p.id === d.id))
+                    GAME_STATE.reservePool.push({ ...JSON.parse(JSON.stringify(d)), isReserve: true, poolGroup: d.poolGroup || 'A',
+                        lastRacedYear: d.lastRacedYear || (year - 1), scheduledRaces: null });
+                GAME_STATE.drivers = GAME_STATE.drivers.filter(x => x !== d);
                 // Nur Grand-Prix-Sitze nachbesetzen. Ein Indy-Cockpit fuellt sich beim
                 // Rennwochenende ueber fillIndyEntryList aus dem Indy-Kreis.
                 if (tIndy) continue;
