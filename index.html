@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.75</title>
+    <title>F1 RPG v0.9.21.76</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.75 (aktuell) - 09.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.76 (aktuell) - 10.12.2026</div>
+                            <div>&#8226; NEU: Warnhinweis ganz oben in der Uebersicht, wenn bei Echt-Anteil 100 % in einem Jahr mit realen Daten ein erfundener Fahrer faehrt - Liste mit Team, Jahren, Starts und Grund (z. B. Ersatz nach Tod, kein echter Fahrer frei, Top-Team-Sperre)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.75 - 09.12.2026</div>
                             <div>&#8226; FIX: Todes-Realismus stand nach dem automatischen Spiel 2024 auf 0 und wurde so in neue Spiele uebernommen - Standard jetzt immer 100, unabhaengig von der Aera</div>
                             <div>&#8226; FIX: Neues Spiel wuerfelte die Todesfaelle der ersten Saison mit Standardwerten statt mit den gewaehlten Einstellungen</div>
                             <div>&#8226; FIX: Faellt ein reiner Indy-Fahrer eines GP-Teams aus (z. B. Maserati 1950), kommt kein Ersatz mehr - das Cockpit erst wieder mit der naechsten Indy-Meldung des Teams</div>
@@ -4589,7 +4591,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.75';
+        const VERSION = '0.9.21.76';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11593,7 +11595,14 @@
             return { z: (pace - mx) / Math.sqrt(sxx / n || 1), rho: sxy / Math.sqrt(sxx * syy || 1) };
         }
 
+        // Einziger Erzeuger erfundener Fahrer. Haengt _genInfo an (Weg/Grund), damit der Warnhinweis
+        // „erfundene Fahrer in echten Jahren" spaeter sagen kann, warum er noetig war (Nutzer 10.12.2026).
         function generateDriver(teamId, year, isRookie = true, nationSource = 'decade') {
+            const d = _generateDriverRoh(teamId, year, isRookie, nationSource);
+            _erfundenMarkieren(d, teamId, year);
+            return d;
+        }
+        function _generateDriverRoh(teamId, year, isRookie = true, nationSource = 'decade') {
             // Prüfe ob dies ein Indy-500-only Team ist
             const team = GAME_STATE.teams?.find(t => t.id === teamId);
             const isIndyTeam = team && (isIndyOnlyConstructor(team.id) || isIndyOnlyConstructor(team.histId));
@@ -11962,6 +11971,7 @@
             const _mark = d => { if (replacedVictim) { d.replacedDriver = replacedVictim.id; d.replacedDriverName = replacedVictim.name; d.replacedInYear = year; } };
 
             let picked = null, source = null, poachedFromTeamId = null;
+            let _echtStat = null;   // was die Suche nach echten Fahrern fand (Warnhinweis erfundene Fahrer)
             let _bewerber = null;   // generierter Gegenkandidat, wenn „echt vor generiert" aus ist
 
             if (useReal) {
@@ -12039,6 +12049,12 @@
                         .sort((a, b) => _effPace(b) - _effPace(a));
                 }
 
+                // Echte Pool-Fahrer, die NUR an der Top-Team-Regel scheitern (Pool nur mit F1-Starts, 06.12.2026)
+                const _poolEcht = (GAME_STATE.reservePool || []).filter(p => !_isGeneratedId(p.id) && poolMinAgeOk(p, year) && _compat(p) && _excl(p)
+                    && !GAME_STATE.drivers.some(d => d.histId && d.histId === p.histId));
+                _echtStat = { frei: noCockpit.length, abwerbbar: poachReal.length, neuling: !!wantRookie,
+                              topSperre: opts.ohnePool ? _poolEcht.length : _poolEcht.filter(p => !_topPoolOk(p)).length,
+                              ohnePool: !!opts.ohnePool };
                 const preferPoach = Math.random() < poachPref;
                 const order = (preferPoach && poachReal.length) ? ['poach', 'free'] : ['free', 'poach'];
                 for (const src of order) {
@@ -12126,6 +12142,7 @@
             const gen = _bewerber || generateDriver(teamId, year, wantRookie);
             if (_bewerber) gen._genReason = 'outvalued-real';   // stärker als der beste echte Kandidat
             else if (useReal) gen._genReason = 'pool-empty';   // echt versucht, keiner verfügbar → unvermeidbar
+            if (gen._genInfo) gen._genInfo.echt = useReal ? _echtStat : 'wurf';   // 'wurf' = Echt-Anteil unter 100 %
             _mark(gen);
             GAME_STATE.drivers.push(gen);
             _ensureStanding(gen, teamId);
@@ -12204,6 +12221,64 @@
         }
         // v0.9.15.20: generierte Fahrer sicher an der id erkennen (auch ohne Fahrer-Objekt / in Alt-Ständen).
         function _isGeneratedId(id) { return /^(gen|exp)-/.test(String(id || '')); }
+
+        // === ERFUNDENE FAHRER IN ECHTEN JAHREN (Nutzer 10.12.2026) ===
+        // Warnhinweis oben in der Uebersicht, wenn bei Echt-Anteil 100 % in einem F1DB-Jahr ein erfundener
+        // Fahrer faehrt, mit dem Grund. Der Weg kommt aus der Aufrufkette (erste bekannte Funktion ueber
+        // generateDriver/acquireSeatDriver), damit die zehn Aufrufer nichts mitgeben muessen.
+        const _ERFUNDEN_WEGE = {
+            simulateRace: 'Ersatz nach tödlichem Unfall im Rennen',
+            simulateTraining: 'Ersatz nach tödlichem Unfall im Training',
+            simulateQualifying: 'Ersatz nach tödlichem Unfall im Qualifying',
+            applyPendingNonWMDeaths: 'Ersatz nach Tod außerhalb der WM',
+            processMidSeasonDismissals: 'Ersatz nach Entlassung in der Saison',
+            _wechselAusfuehren: 'Ersatz nach Teamwechsel in der Saison',
+            _gastspielAusfuehren: 'Vertretung in der Saison',
+            _debuetAusfuehren: 'Debüt in der Saison',
+            _signIndyDriver: 'Indy-Cockpit ohne freien echten Indy-Fahrer',
+            enforceIndyOnlySeats: 'Indy-Cockpit ohne freien echten Indy-Fahrer',
+            enforceNationalityOnlySeats: 'Landsmann-Team ohne freien echten Landsmann',
+            fillEmptyTeamSeats: 'leeres Cockpit beim Saisonstart',
+            processTeamChanges: 'Transfermarkt: freies Cockpit',
+            startNewSeason: 'neue Saison: freies Cockpit',
+            initReservePool: 'Reserve-Pool aufgefüllt'
+        };
+        function _erfundenMarkieren(d, teamId, year) {
+            if (!d || !SEASON_DATA[String(year)]) return;
+            let namen = [];
+            try { namen = [...String(new Error().stack || '').matchAll(/(?:at (?:[\w$]+\.)*([\w$]+) \(|^([\w$]+)@)/gm)].map(m => m[1] || m[2]); } catch (e) {}
+            const weg = namen.find(n => _ERFUNDEN_WEGE[n]);
+            const tm = (GAME_STATE.teams || []).find(t => t.id === teamId);
+            d._genInfo = { jahr: year, rennen: GAME_STATE.currentRace || 0, team: tm ? tm.name : null,
+                           weg: weg || namen.filter(n => !/^(_erfundenMarkieren|generateDriver|_generateDriverRoh|acquireSeatDriver)$/.test(n)).slice(0, 2).join(' < ') || null,
+                           grund: weg ? _ERFUNDEN_WEGE[weg] : 'Weg nicht zugeordnet' };
+        }
+        // Aus applyRaceResults: erster Start eines erfundenen Fahrers in einem F1DB-Jahr wird protokolliert.
+        function _erfundenGestartet(id) {
+            const y = GAME_STATE.currentYear;
+            if (!_isGeneratedId(id) || !SEASON_DATA[String(y)]) return;
+            const log = GAME_STATE.erfundeneFahrer || (GAME_STATE.erfundeneFahrer = []);
+            const alt = log.find(e => e.id === id);
+            if (alt) { alt.starts++; alt.bisJahr = y; return; }
+            const d = (GAME_STATE.drivers || []).find(x => x.id === id);
+            const gi = (d && d._genInfo) || {};
+            log.push({ id, name: d ? d.name : id, startJahr: y, bisJahr: y, starts: 1,
+                       team: (GAME_STATE.teams || []).find(t => t.id === (d && d.team))?.name || gi.team || null,
+                       entstanden: gi.jahr || null, grund: gi.grund || 'nicht protokolliert (vor v0.9.21.76 erzeugt)',
+                       weg: gi.weg || null, echt: gi.echt || null, ersetzt: (d && d.replacedDriverName) || null });
+        }
+        // Liste fuer den Warnhinweis: Protokoll + aeltere erfundene Fahrer aus der Gesamtstatistik.
+        function erfundeneInEchtJahren() {
+            const log = (GAME_STATE.erfundeneFahrer || []).slice();
+            const drin = new Set(log.map(e => e.id));
+            for (const [id, st] of Object.entries(GAME_STATE.allTimeStATS?.drivers || {})) {
+                if (drin.has(id) || !_isGeneratedId(id) || !(st.races > 0)) continue;
+                if (!st.firstSimYear || !SEASON_DATA[String(st.firstSimYear)]) continue;
+                log.push({ id, name: st.name || id, startJahr: st.firstSimYear, starts: st.races, team: null,
+                           grund: 'nicht protokolliert (vor v0.9.21.76 erzeugt)', alt: true });
+            }
+            return log.sort((a, b) => (a.startJahr - b.startJahr) || String(a.name).localeCompare(String(b.name)));
+        }
 
         // v0.9.15.23: Indy-Cockpit besetzen — echte Indy-Fahrer (INDY_500_ONLY_DRIVERS, im Reserve-Pool
         // era-passend mit Pace-Schätzung) VOR dem Generieren. realPreference-gesteuert wie mid-season.
@@ -13107,6 +13182,7 @@
             // Comeback (06.12.2026): Alt-Stände ohne die Felder starten mit leerer Liste
             if (!Array.isArray(sanitized.ruhestand)) sanitized.ruhestand = [];
             if (!Array.isArray(sanitized.comebacks)) sanitized.comebacks = [];
+            if (!Array.isArray(sanitized.erfundeneFahrer)) sanitized.erfundeneFahrer = [];   // v0.9.21.76
             sanitized.history = sanitized.history || [];
             // Stresstest-Ballast (reine Daten): Serien=0 → aus; Defaults für Fahrer/Rennen vorbelegt
             sanitized.dummyJuniorSeries  = sanitized.dummyJuniorSeries  || 0;
@@ -17920,6 +17996,7 @@
             for (const id of (raceResult.dnq  || [])) _standingsZeile(id);
             for (const id of (raceResult.dns  || [])) _standingsZeile(id);
             for (const id of (raceResult.dnpq || [])) _standingsZeile(id);
+            for (const r of raceResult.results) _erfundenGestartet(r.driver);   // Warnhinweis erfundene Fahrer
             raceResult.results.forEach(r => {
                 // === WER FAEHRT, GEHOERT IN DIE TABELLE (v0.9.17.20) ===
                 // Hier stand nur `if (GAME_STATE.driverStandings[r.driver])` — ein Fahrer ohne
@@ -32939,12 +33016,25 @@
                     }).join('')}
                 </div>`;
 
+            // Erfundene Fahrer in echten Jahren (Nutzer 10.12.2026): bei Echt-Anteil 100 % ganz oben, mit Grund.
+            const _erf = (GAME_STATE.simRules?.realPreference ?? 100) === 100 ? erfundeneInEchtJahren() : [];
+            const _erfEcht = e => !e.echt ? '' : e.echt === 'wurf' ? ' · Echt-Anteil lag damals unter 100 %'
+                : (e.echt.frei === 0 ? ` · kein freier echter ${e.echt.neuling ? 'Neuling' : 'Fahrer'} passte` : ` · ${e.echt.frei} echte frei – trotzdem erfunden`)
+                  + (e.echt.topSperre ? ` (${e.echt.topSperre} echte im Pool gesperrt: ${e.echt.ohnePool ? 'Saisonstart ohne Pool' : 'Top-Team nimmt nur Fahrer mit F1-Starts'})` : '');
+            const erfundenCard = !_erf.length ? '' : `
+                <details class="card p-4 rounded-xl mb-4" style="border:1px solid var(--accent-main)">
+                    <summary class="text-sm font-bold cursor-pointer" style="color:var(--accent-main-text)">⚠️ ${_erf.length} erfundene${_erf.length > 1 ? '' : 'r'} Fahrer in echten Jahren – Echt-Anteil steht auf 100 %</summary>
+                    <div class="text-xs text-tertiary mt-2 mb-2">In Jahren mit realen Daten sollte jeder Fahrer echt sein. Diese Fahrer musste das Spiel erfinden:</div>
+                    ${_erf.map(e => `<div class="text-sm text-secondary pl-2 mb-1">• <span class="driver-link cursor-pointer" onclick="openDriverProfile('${e.id}')">${e.name}</span>${e.team ? ` <span class="text-tertiary">(${e.team})</span>` : ''} – ${e.bisJahr && e.bisJahr !== e.startJahr ? `${e.startJahr}–${e.bisJahr}` : (e.alt ? `ab ${e.startJahr}` : e.startJahr)}, ${e.starts} Start${e.starts === 1 ? '' : 's'}${e.alt ? ' gesamt' : ''}<br><span class="text-tertiary text-xs pl-3">${e.grund}${e.ersetzt ? ` für ${e.ersetzt}` : ''}${_erfEcht(e)}</span></div>`).join('')}
+                </details>`;
+
             return `
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-3xl font-bold" style="display:flex;align-items:center;gap:10px;">${getF1LogoHtml(GAME_STATE.currentYear, 30)} Saison ${GAME_STATE.currentYear} Übersicht</h2>
                     <button onclick="showOffSeasonModal(${GAME_STATE.currentYear})" class="btn-secondary px-3 py-2 rounded text-sm">📋 Off-Season</button>
                 </div>
 
+                ${erfundenCard}
                 ${eraWarning}
                 ${comebackCard}
                 ${nonWMEvents}
