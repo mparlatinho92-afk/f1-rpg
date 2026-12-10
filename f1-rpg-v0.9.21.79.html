@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.78</title>
+    <title>F1 RPG v0.9.21.79</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.78 (aktuell) - 10.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.79 (aktuell) - 10.12.2026</div>
+                            <div>&#8226; NEU: Uebersicht zeigt beim WM-Leader das Fahrerfoto und beim Team-Leader das Teamlogo, wie die Weltmeister-Karten</div>
+                            <div class="font-bold text-slate-400">v0.9.21.78 - 10.12.2026</div>
                             <div>&#8226; FIX: Indy-Fahrer, die beim Saisonwechsel aus einem Grand-Prix-Team geraeumt werden, kommen in den Pool statt teamlos im Kader zu verschwinden (McDowell 1951 fuhr nie)</div>
                             <div>&#8226; FIX: Das Indy-500-Feld nimmt zuerst die Fahrer, die in diesem Jahr real gemeldet waren</div>
                             <div>&#8226; NEU: Grand-Prix-Teams mit echter Indy-Meldung (Maserati 1951) melden auch in fortgesetzten Spielen einen Indy-Wagen - mit dem echten Fahrer oder einem aus dem Indy-Pool</div>
@@ -23341,7 +23343,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.78';
+        const VERSION = '0.9.21.79';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -51761,6 +51763,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const teamLeader = Object.entries(GAME_STATE.teamStandings)
                 .map(([id, s]) => ({ id, ...s }))
                 .sort((a, b) => b.points - a.points)[0];
+            // Foto und Logo wie auf den Weltmeister-Karten (Nutzer 10.12.2026); Foto-Schluessel ueber die histId.
+            const _leaderDrv = leader && ((GAME_STATE.drivers || []).find(d => d.id === leader.id)
+                || (GAME_STATE.reservePool || []).find(d => d.id === leader.id));
+            const _leaderFoto = leader && (leader.points || 0) > 0 ? renderDriverPhotoHtml(_leaderDrv?.histId || leader.id) : '';
+            const _tlTeam = teamLeader && (GAME_STATE.teams || []).find(t => t.id === teamLeader.id);
+            const _teamLogo = teamLeader && (teamLeader.points || 0) > 0
+                ? renderTeamLogoHtml(_tlTeam?.histId || teamLeader.id, GAME_STATE.currentYear,
+                    getTeamColors(_tlTeam?.id || teamLeader.id, GAME_STATE.currentYear, _tlTeam?.color)[0], _tlTeam?.name || teamLeader.name || '')
+                : '';
             
             const nextRace = GAME_STATE.races[GAME_STATE.currentRace];
             // Off-Season: Meldeliste der abgeschlossenen Saison mit Team zur Rennzeit (v0.9.21.31)
@@ -51872,15 +51883,21 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         <p class="text-2xl font-bold">${GAME_STATE.currentRace}/${GAME_STATE.races.length}</p>
                         <p class="text-sm text-secondary">${nextRace ? nextRace.name : 'Saison beendet'}</p>
                     </div>
-                    <div class="card p-6 rounded-xl">
+                    <div class="card p-6 rounded-xl" style="display:flex;align-items:center;gap:12px">
+                        ${_leaderFoto ? `<div class="champ-card-media">${_leaderFoto}</div>` : ''}
+                        <div style="min-width:0">
                         <h3 class="text-sm font-bold mb-2 text-secondary">🏆 WM-Leader</h3>
                         <p class="text-xl font-bold${leader?.id ? ' driver-link' : ''}"${leader?.id ? ` onclick="openDriverProfile('${leader.id}')"` : ''}>${leader?.name || '-'}</p>
                         <p class="text-2xl accent-gold">${leader?.points || 0} Punkte</p>
+                        </div>
                     </div>
-                    <div class="card p-6 rounded-xl">
+                    <div class="card p-6 rounded-xl" style="display:flex;align-items:center;gap:12px">
+                        ${_teamLogo ? `<div class="champ-card-media">${_teamLogo}</div>` : ''}
+                        <div style="min-width:0">
                         <h3 class="text-sm font-bold mb-2 text-secondary">🏎️ Team-Leader</h3>
                         <p class="text-xl font-bold${teamLeader?.id ? ' team-link' : ''}"${teamLeader?.id ? ` onclick="openTeamProfile('${teamLeader.id}')"` : ''}>${teamLeader?.name || '-'}</p>
                         <p class="text-2xl accent-blue">${teamLeader?.points || 0} Punkte</p>
+                        </div>
                     </div>
                 </div>
                 
