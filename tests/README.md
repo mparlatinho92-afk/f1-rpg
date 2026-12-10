@@ -595,3 +595,8 @@ lässt bei jeder DSQ den Ticker durchlaufen und prüft, dass er sie am Ende gest
 N Saisons je Startjahr: erfundene Starter in F1DB-Jahren, davon wie viele nur an der Top-Team-Regel (Pool nur mit F1-Starts)
 scheiterten (`echt.topSperre > 0` bei `frei === 0`). Messfalle: frischer Start ≠ langes Spiel — der Pool eines 1960er-Starts
 ist ein anderer als 1960 in einem Spiel ab 1950.
+
+### `rueckkehr.js` — Abgänge starker Fahrer und Rückkehr (v0.9.21.80)
+`node tests/rueckkehr.js 1983 8 4` (≈ 3 min). Abgang = obere Tabellenhälfte (≥ halbe Saison) ohne Start im Folgejahr,
+getrennt nach Karriereende; Rückkehr = startet später wieder. Real-Werte stehen im Skriptkopf (BEFUNDE.md).
+⚠ Messfalle: ~0,3 Fälle je Saison — mit 4 Läufen kippt die Richtung zwischen Startjahren; ≥ 10 Läufe im eigenen Terminal.

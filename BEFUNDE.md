@@ -5632,3 +5632,29 @@ Real meldeten GP-Teams nur dreimal eigene Indy-Wagen: Maserati 1950 (Webb, Banks
   Ferrari 1952 = Ascari, kein Indy-Fahrer → unberührt). Ergebnis: 6/6 McDowell bei Maserati (4× Rennen P7–P30, 2× DNQ);
   ohne McDowell 3/3 Gene Force bei Maserati.
 - `tests/indy-500-vs-gp.js`: 4 von 5 Läufen grün, ein Lauf mit 1 Fehlprüfung (nicht wiederholbar, Prüfung nicht notiert).
+
+## Überqualifiziert ist kein K.-o. mehr: Ex-Stammfahrer im Markt (v0.9.21.80, 10.12.2026)
+
+Anlass: Spielstand 2025_R3, Hamilton dreimal Ersatzfahrer. 2018 (33 J., 3 Siege, Score 93) verlängerte McLaren nicht —
+das ist die gewollte Alters-Nicht-Verlängerung (`processTeamChanges`, ab Ära-Rücktrittsalter, mit 3 Siegen ≤ 7,5 %).
+Danach holte ihn 2019 niemand: Mittelfeld/Hinterbänkler werten mit der Glocke um 78 / 68 — Pace 97 gab Score ~43 / ~13 gegen
+~100 für einen passenden Fahrer (schon 06.12.2026 als Engpass benannt, Lauda 1975). Nutzer: „zur Not hätte die Konkurrenz ihn
+nehmen können“ (Hill 1997 Arrows). Jetzt: Ex-Stammfahrer (bewertete Saison in den letzten 3 Jahren) verlieren über dem Ziel nur
+`UEBERQUAL_STEIGUNG` = 1 je Pace-Punkt statt 3 (Hamilton hinten ~71). Pool-Talente ohne F1-Saison behalten die steile Kurve.
+
+Vergleich Steigung 1 gegen 3 (alt), `tests/markt-abgang.js 1983 8 4`, Zugang zu Stammplätzen (eigenes / anderes Team (Stamm) /
+Teilzeit / kein Start), real 1980er aus `markt-real.js --zugang`:
+
+| | Steigung 1 | Steigung 3 (alt) | real 1980er |
+|---|---|---|---|
+| Team mittel | 47,8 / 27,6 / 8,1 / 16,5 | 51,2 / 23,1 / 10,5 / 15,3 | 54,3 / 25,5 / 7,4 / 12,8 |
+| Team schwach | 41,9 / 23,4 / 9,7 / 25,0 | 35,8 / 21,1 / 12,1 / 31,0 | 33,8 / 25,0 / 14,7 / 26,5 |
+
+Schwache Teams holen jetzt mehr Ex-Stammfahrer und weniger Startlose — beides näher an real (n ≈ 250 je Zeile, ±3 Pp.).
+- **Negativergebnis / Messfalle `tests/rueckkehr.js`** (neu, Abgang = obere Hälfte ohne Start im Folgejahr): zu wenige Fälle.
+  1983×4: Abgänge ohne Karriereende 0,36 (Steigung 1) gegen 0,14 (3), 1995×4: 0,18 gegen 0,35 — die Richtung kippt zwischen den
+  Startjahren, ein Fall = 0,04. Für eine Aussage ≥ 10 Läufe nötig (langer Lauf, Nutzer-Terminal).
+- **Nachtrag langer Lauf (Nutzer-Terminal, Steigung 1):** zweimal `rueckkehr.js 1983 8 12` (die zweite Datei `r95.txt` enthält
+  ebenfalls Start 1983): Abgänge 1,02 / 0,89, Karriereende 0,75 / 0,62, ohne Cockpit 0,27 / 0,27, **zurück 0,12 / 0,12** je Saison
+  (alt, 4 Läufe: 0,14 ohne Cockpit, 0,00 zurück; real 1980er 2,00 Abgänge, 0,63 zurück). Rückkehr jetzt vorhanden, aber weiter
+  ~⅕ von real — real tragen auch Verletzungs- und Sabbatical-Pausen, die das Spiel nicht kennt.
