@@ -5697,3 +5697,21 @@ Fenster frischer Sims (`ersatz-niveau.js`, mit Quellen) gegen real nur Starts: 1
 2,0 / 2 (Ghinzani, Caffi) — **passt**; die Aussage „1980er +38 %, zu viele Mehrfach-Einsteiger“ oben ist damit **widerlegt**.
 2000–07 Spiel 0,81 / real 1,88 — ab 2000 zu wenig. Quelle im Spiel 1983: Team+voller Plan 3,69 (fehlte in Rennen 1, meist DNQ),
 Startplan 1,03, Ersatz 0,94, sonst 0,09; 2000: Ersatz 0,56, Team+voller Plan 0,16, Startplan 0,09.
+
+## Spielstand Start 1982 (Sheet 11.12.2026): Villeneuve, Tambay, de Cesaris (Analyse, v0.9.21.82)
+
+`tests/output/F1RPG_1984_R0_2026-12-11.json`, 2 Saisons.
+- **Villeneuve 1982: 1 Start von 16, als Privatier.** `DRIVER_STARTS[1982]` hat `gilles-villeneuve: 5` (real 4 Starts + Zolder, Tod).
+  Teilsaisons werden gewürfelt (.60) → 5 zufällige Rennen (Hockenheim, Spielberg, Dijon, Monza, Las Vegas); Ferrari meldet je
+  Rennen die REALE Wagenzahl (`TEAM_CARS`) — nach dem echten Tod oft nur 1 Wagen. Folge: R1–R4 (real 2 Ferrari) fuhr nur Pironi,
+  in Villeneuves Rennen war kein Wagen frei, nur Monza. Tambay (real Villeneuves Ersatz ab R8) als Teilzeit mit 8 Rennen.
+  **Kern:** eine reale Teilsaison durch Tod/Verletzung wird als Plan übernommen, obwohl der Grund im Spiel nicht eintritt.
+  `REAL_FATAL_ACCIDENTS` (data/fatal-accidents.js) wird nur im Steckbrief gelesen, nicht im Startplan.
+- **Villeneuve 1983/84:** ohne Festvertrag (Privatier) nach der Saison im Pool, 1984 mit Pace 84 noch ohne Team.
+- **de Cesaris „1983 Ferrari“, 0 Starts:** kein Fahrfehler im Plan — er war 1983 die ganze Saison ohne Cockpit (keine
+  Wertungszeile), Ferrari holte ihn erst im Winter 83/84 („Rückkehr nach 1 Jahr Pause“ stimmt). Die Karriere-Historie zeigte
+  das Team aus dem Kader-Schnappschuss, der NACH dem Wintermarkt entsteht = Team der Folgesaison. Fix: ohne Wertungszeile und
+  ohne Rennen → „ohne Cockpit“. Inhaltlich bleibt: real fuhr er 1983 die volle Saison (Alfa) — wie Villeneuve ein realer
+  Stammfahrer des Fahrjahres ohne Cockpit (Markt, Schritt 3).
+- Messfalle beim Prüfen: Plan-Strecken des Vorjahres decken sich großteils mit dem neuen Kalender — ein „veralteter Plan“
+  erklärt 0 Starts nicht; erst die fehlende Wertungszeile zeigte, dass er gar kein Team hatte.
