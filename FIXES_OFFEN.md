@@ -24,6 +24,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
 - ✚ Fahrer-Steckbrief: Pace-Verlauf wohl gleicher Fehler wie Konstanz: Potenzial wird nicht immer angezeigt. Bindestrich heißt ja Potenzial wurde erreicht. Bei Abbau dann nicht mehr. Die Dartstellung ist irreführend. Aber die Balken, die den Unterschied zwischen Pace und Potenzial ausmachen, sind an sich eine gute Idee
 - ✚ für unser 3D-Spiel ära-typische Vorlagen: https://formulareaders.com/de/historia/autos/
+- ✚ 1982 Startjahr. pironi fährt alleine . Villeneuve ist privateer und tambay trotz Vollstatus auch nur privateer.  https://drive.google.com/file/d/1nkvU7p6BTE_LfQN3ESL_lMydOISxbA5W/view?usp=drive_link. villeneuve als privateer starke performance am ende der saison aber da kein festvertrag verschwindet er sogar aus dem fahrerfeld. passend zum thema vertreter können bei guter leistung aufsteigen. er ist noch nicht einmal  bei einem anderem team gelandet. wenn ein privateer oder vertreter überzeuegend fährt, soll die wahrscheiinlichkeit ihn zu nehmen steigen. auch im spielstand , doch gefunden dass im fahrer-Steckbrief ein ganzes Jahr fehlt . Andrea der cesaris 1983 Ferrari . fuhr er überhaupt oder  war er einfach so unter Vertrag ohne Einsatz . und dann heißt es auch noch : Comebacks 1984 – „Andrea de Cesaris kehrt nach 1 Jahr Pause zurück – Ferrari"
 
 ---
 

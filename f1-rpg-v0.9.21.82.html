@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.81</title>
+    <title>F1 RPG v0.9.21.82</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.81 (aktuell) - 10.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.82 (aktuell) - 11.12.2026</div>
+                            <div>&#8226; FIX: Karriere-Historie zeigte fuer eine Saison ganz ohne Cockpit das Team der naechsten Saison (de Cesaris 1983 Ferrari) - jetzt ohne Cockpit</div>
+                            <div class="font-bold text-slate-400">v0.9.21.81 - 10.12.2026</div>
                             <div>&#8226; FIX: Mittelfeld- und Hinterbaenkler-Teams holten als Ersatz mitten in der Saison immer den staerksten freien Fahrer - Stars wie Hamilton sprangen so immer wieder ein und landeten danach im Pool. Jetzt wie im Wintermarkt nach Team-Niveau</div>
                             <div class="font-bold text-slate-400">v0.9.21.80 - 10.12.2026</div>
                             <div>&#8226; FIX: Starke Ex-Stammfahrer ohne Vertrag (z. B. Hamilton nach Nicht-Verlaengerung) blieben im Pool, weil Mittelfeld- und Hinterbaenkler-Teams sie als ueberqualifiziert abwerteten - jetzt nur noch leichter Abzug, wie Hill 1997 bei Arrows</div>
@@ -23347,7 +23349,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.81';
+        const VERSION = '0.9.21.82';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -59715,9 +59717,13 @@ Empfohlene Wertebereiche:
                                     });
                                 }
                             }
-                            const _primaryTeamId = _teamsFromRaces.size > 0 ? [..._teamsFromRaces.keys()].pop() : histDriver?.team;
-                            const team = (season.teams || []).find(t => t.id === _primaryTeamId);
-                            const _teamDisplay = _teamsFromRaces.size > 1
+                            // OHNE WERTUNGSZEILE UND OHNE RENNEN = die ganze Saison ohne Cockpit (10.12.2026): jeder Fahrer mit
+                            // Team bekommt zum Saisonstart eine Zeile. Das Team im Kader-Schnappschuss stammt erst NACH dem
+                            // Wintermarkt - es ist das der naechsten Saison (de Cesaris „1983 Ferrari“, real erst 1984 geholt).
+                            const _ohneCockpit = !driverStanding && _teamsFromRaces.size === 0;
+                            const _primaryTeamId = _ohneCockpit ? null : _teamsFromRaces.size > 0 ? [..._teamsFromRaces.keys()].pop() : histDriver?.team;
+                            const team = _ohneCockpit ? null : (season.teams || []).find(t => t.id === _primaryTeamId);
+                            const _teamDisplay = _ohneCockpit ? 'ohne Cockpit' : _teamsFromRaces.size > 1
                                 ? [..._teamsFromRaces.values()].join(' / ')
                                 : (team?.name || [..._teamsFromRaces.values()][0] || histDriver?.team || '-');
                             // Pro Team ein Eintrag → eigener Link + eigene Ära-Farbe
@@ -59730,7 +59736,7 @@ Empfohlene Wertebereiche:
                                          punkte: _rn.reduce((s, r) => s + (r.pt || 0), 0),
                                          siege: _rn.filter(r => !r.dnf && r.p === 1).length };
                             });
-                            if (_teamList.length === 0 && (team || histDriver?.team)) {
+                            if (_teamList.length === 0 && !_ohneCockpit && (team || histDriver?.team)) {
                                 _teamList.push({ name: _teamDisplay, id: team?.id || histDriver?.team, color: team?.color });
                             }
 
@@ -59751,7 +59757,7 @@ Empfohlene Wertebereiche:
                                 year: season.year,
                                 team: _teamDisplay,
                                 teams: _teamList,
-                                teamId: team?.id || histDriver?.team || null,
+                                teamId: _ohneCockpit ? null : (team?.id || histDriver?.team || null),
                                 teamColor: getTeamColors(team?.id || '', season.year, team?.color)[0] || ensureReadable(team?.color || '#888'),
                                 races: driverStanding?.races || _rcRaces || 0,
                                 wins: driverStanding?.wins || _rcWins || 0,
