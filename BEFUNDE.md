@@ -5685,3 +5685,15 @@ Wirkung: weniger Stars als Ersatz, die Mehrfach-Einspringer sind jetzt Wandervö
 Mansell/Boutsen/Johansson — der reale Typ. **Offen (Beobachtung):** in den 1980ern weiter zu viele Mehrfach-Späteinsteiger
 (2,25 je 8 Saisons gegen real 0) und Späteinstiege gesamt +38 %; ab 2000 zu wenige (0,9 gegen 2,0). Vermutlich tragen dort
 Teilzeit-Startpläne (Privatiers) bei, nicht nur Ersatz. Weg 2 (guter Ersatz bleibt, gewürfelt) vorerst nicht nötig.
+
+**⚠ KORREKTUR (10.12.2026, später am Tag): die realen Späteinstiege oben stehen auf einer Messfalle.** F1DB-Rennergebnisse enthalten
+auch Nicht-Starter (DNQ 1.040, DNPQ 339, DNS 383, DNP 5, EX 15) — real zählte ein DNQ als Auftritt, im Spiel nicht. Nur Starts
+(`tests/spaeteinstieg.js` jetzt so): je Saison real/Spiel 1950er 18,0/22,2 · 60er 14,4/18,5 · 70er 11,4/13,4 · **80er 5,4/5,2 ·
+90er 4,7/3,2 · 2000er 1,7/1,3 · 2010er 2,1/1,8 · 2020er 0,9/0,5**. Fahrer mit ≥ 3 Späteinstiegen ab 1980 real **13** (nicht 3:
+Lammers, de Cesaris, Ghinzani, Johansson, Alliot, Caffi, Larini, Martini, Tarquini, Dalmas, Herbert, de la Rosa, Hülkenberg),
+einziger Sieger Herbert (3); Spielstand 7, davon Alesi 11, Irvine 6, Hamilton 44 Siege. → Zahl der Mehrfach-Einspringer stimmt,
+nur die Personen waren zu stark — das behebt Weg 1.
+Fenster frischer Sims (`ersatz-niveau.js`, mit Quellen) gegen real nur Starts: 1983–90 Spiel 5,75 / real 5,38, ≥ 3× je 8 Saisons
+2,0 / 2 (Ghinzani, Caffi) — **passt**; die Aussage „1980er +38 %, zu viele Mehrfach-Einsteiger“ oben ist damit **widerlegt**.
+2000–07 Spiel 0,81 / real 1,88 — ab 2000 zu wenig. Quelle im Spiel 1983: Team+voller Plan 3,69 (fehlte in Rennen 1, meist DNQ),
+Startplan 1,03, Ersatz 0,94, sonst 0,09; 2000: Ersatz 0,56, Team+voller Plan 0,16, Startplan 0,09.

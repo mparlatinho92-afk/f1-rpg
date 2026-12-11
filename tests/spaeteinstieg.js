@@ -17,7 +17,10 @@ function auswerten(saisons, label){ // saisons: [{year, rennen:[[driverIds]...]}
 // --- real (ohne Indy 500), 1950-2025
 const R=require(process.cwd()+'/f1db-json-splitted/f1db-races-race-results.json'), RA=require(process.cwd()+'/f1db-json-splitted/f1db-races.json');
 const real={}; RA.filter(r=>!(r.grandPrixId==='indianapolis'&&r.year<=1960)).forEach(r=>{(real[r.year]=real[r.year]||{year:r.year,r:[]}).r.push(r)});
-const resBy={}; R.forEach(e=>{(resBy[e.raceId]=resBy[e.raceId]||[]).push(e.driverId)});
+// NUR STARTS: F1DB-Rennergebnisse enthalten auch DNQ/DNPQ/DNS/DNP/EX (2.282 Zeilen) - das Spiel zaehlt nur Starter.
+// Ohne diesen Filter zaehlte ein DNQ real als Auftritt (Messfalle 10.12.2026: 1983–90 real 4,13 statt 5,38).
+const _NS=new Set(['DNQ','DNPQ','DNS','DNP','EX']);
+const resBy={}; R.forEach(e=>{if(_NS.has(e.positionText))return;(resBy[e.raceId]=resBy[e.raceId]||[]).push(e.driverId)});
 const realS=Object.values(real).map(y=>({year:y.year,rennen:y.r.sort((a,b)=>a.round-b.round).map(r=>resBy[r.id]||[])}));
 const wins={}; R.filter(e=>e.positionNumber===1).forEach(e=>wins[e.driverId]=(wins[e.driverId]||0)+1);
 const a=auswerten(realS,'real');
