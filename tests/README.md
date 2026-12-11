@@ -610,3 +610,13 @@ Definition von `rueckkehr.js` (0,38 je Saison). Messfalle: ältere Realwerte in 
 `node tests/ersatz-niveau.js 1983 8 4` (≈ 3 min): Späteinstiege je Saison, Pace Ø, Anteil Stars (≥ 88), Fahrer mit ≥ 3
 Späteinstiegen je Lauf. Vergleich alt/neu über den Schalter `ERSATZ_NACH_NIVEAU` in index.html; real gleiches Fenster per
 Einzeiler aus BEFUNDE.md 10.12.2026 (1983–90: 4,13 je Saison, 0 Mehrfach).
+
+### `vertreter-real.js` / `tools/build-vertretungen.js` — reale Vertretungen, Label V (v0.9.21.83)
+`node tests/vertreter-real.js [--liste] [--von=1982 --bis=1982]`: je Dekade Vertretungen nach Grund (Tod / Rückkehr / keine
+Rückkehr), mit `--liste` jeder Fall mit Vertreter. `node tools/build-vertretungen.js` erzeugt `data/vertretungen.js` neu
+(nach F1DB-Update laufen lassen). Messfalle: „Rückkehr“ enthält geplante Rotationen, „keine Rückkehr“ Entlassungen und
+verletzungsbedingte Karriereenden gemischt.
+
+### `verletzungen-real.js` — Dauer realer Ausfälle (11.12.2026)
+`node tests/verletzungen-real.js`: je Fall aus `tests/verletzungen-faelle.json` (Nutzer-Sheet) Team, längste Lücke in Teamrennen,
+Rückkehr (auch Folgejahr) oder „nie (Team)“. Grundlage `VERLETZUNGEN_PLAN.md`.

@@ -5715,3 +5715,21 @@ Startplan 1,03, Ersatz 0,94, sonst 0,09; 2000: Ersatz 0,56, Team+voller Plan 0,1
   Stammfahrer des Fahrjahres ohne Cockpit (Markt, Schritt 3).
 - Messfalle beim Prüfen: Plan-Strecken des Vorjahres decken sich großteils mit dem neuen Kalender — ein „veralteter Plan“
   erklärt 0 Starts nicht; erst die fehlende Wertungszeile zeigte, dass er gar kein Team hatte.
+
+## Vertretungen, Label „V“ (v0.9.21.83, 11.12.2026)
+
+`tests/vertreter-real.js` (F1DB, Meldungen inkl. DNQ): Stammfahrer beim ersten Saisonrennen gemeldet, fehlt danach, in der
+Lücke meldet ein anderer für das Team. Je Saison Tod / Rückkehr in der Saison (Ø Rennen weg) / keine Rückkehr:
+1950er 1,0 / 5,9 (2,0) / 7,8 · 60er 0,8 / 3,3 (1,7) / 6,6 · 70er 0,8 / 3,7 (2,0) / 4,6 · 80er 0,4 / 1,4 (1,6) / 4,2 ·
+90er 0,2 / 2,0 (4,2) / 4,1 · 2000er 0 / 1,3 (1,8) / 2,3 · 2010er 0 / 1,1 (1,8) / 1,4 · 2020er 0 / 1,3 (1,3) / 1,3.
+„Keine Rückkehr“ mischt Entlassung, Wechsel und Karriereende (Pironi 1982) — nicht trennbar, bleibt Realplan.
+„Rückkehr“ enthält auch geplante Rotationen (Klien/Liuzzi Red Bull 2005).
+
+`tools/build-vertretungen.js` → `data/vertretungen.js`: 65 Saisons, 274 Stammfahrer → volle Saison, 197 reine Vertreter
+(alle Meldungen des Jahres als Vertreter; Andretti 1982 auch Williams → kein V), 180 Ein-Wagen-Rennen → Zwei-Wagen
+(`TEAM_CARS`). Beim Laden auf `DRIVER_STARTS`/`TEAM_CARS` angewandt; reine Vertreter starten frei im Pool — **keine
+Vorbestimmung** (Nutzer 11.12.2026: erste Fassung gab Tambay Vorrang bei Ferrari, zurückgenommen). Label „V“ nur bei
+vorübergehendem Einsatz (`_vertretung`: Ersatz für einen Verstorbenen; Verletzte folgen, `VERLETZUNGEN_PLAN.md`).
+Test Start 1982, je 3 Läufe: normal Villeneuve 15–16/16 Starts (vorher 1/16), Tambay wartet (einmal 1 Start als Ersatz bei
+Arrows); Villeneuve-Tod nach R5 erzwungen → Tambay springt bei Ferrari ein (10–12 Starts). Ferrari behält einzelne
+Ein-Wagen-Rennen über Pironis realen Teilplan (12, „keine Rückkehr“). Ticker-Parität 40/40, Indy-Wächter grün.
