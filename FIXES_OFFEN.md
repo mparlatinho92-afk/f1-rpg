@@ -182,6 +182,9 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Einbau in die Haupt-HTML bleibt offen
 
 ### Rennsimulation
+- **Verletzungen, Krankheit, Vertreter (Label V)** — Konzept in `VERLETZUNGEN_PLAN.md` (Nutzer 11.12.2026: geparkt).
+  Ausfall mit Rückkehr, Vertreter nicht vorbestimmt, ✚ verletzt / ❤️‍🩹 genesen mit Zeitraum; Messwerte aus F1DB und Nutzer-Sheet.
+  Vorstufe v0.9.21.83: reale Teilsaisons durch Tod/Ausfall = volle Saison, V für Ersatz eines Verstorbenen
 - **Geteilte Wagen (Fahrerwechsel im Rennen, 1950–1964)** — Konzept in `GETEILTE_WAGEN_PLAN.md` (Nutzer 08.12.2026:
   erst Konzept, nicht versionieren). F1DB: 77 Wagen mit mehreren Fahrern ohne Indy, 3 geteilte Siege, Punkte bis 1957
   geteilt; im Spiel stehen 89 Ablöser unmarkiert doppelt im selben historischen Rennen, die Simulation kennt keinen Wechsel

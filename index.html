@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.82</title>
+    <title>F1 RPG v0.9.21.83</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.82 (aktuell) - 11.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.83 (aktuell) - 11.12.2026</div>
+                            <div>&#8226; FIX: Stammfahrer, die real durch Tod oder Verletzung nur Teile einer Saison fuhren (Villeneuve 1982), fahren im Spiel die volle Saison statt zufaelliger Einzelrennen als Privatier</div>
+                            <div>&#8226; FIX: Ein-Wagen-Rennen, die real nur durch so einen Ausfall entstanden, werden zu Zwei-Wagen-Rennen</div>
+                            <div>&#8226; NEU: Label V in der Meldeliste fuer voruebergehende Vertreter (Ersatz fuer einen verstorbenen Fahrer), wer einspringt entscheidet der Markt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.82 - 11.12.2026</div>
                             <div>&#8226; FIX: Karriere-Historie zeigte fuer eine Saison ganz ohne Cockpit das Team der naechsten Saison (de Cesaris 1983 Ferrari) - jetzt ohne Cockpit</div>
                             <div class="font-bold text-slate-400">v0.9.21.81 - 10.12.2026</div>
                             <div>&#8226; FIX: Mittelfeld- und Hinterbaenkler-Teams holten als Ersatz mitten in der Saison immer den staerksten freien Fahrer - Stars wie Hamilton sprangen so immer wieder ein und landeten danach im Pool. Jetzt wie im Wintermarkt nach Team-Niveau</div>
@@ -4206,6 +4210,7 @@
     <script src="data/feeder-elo.js"></script>
     <script src="data/car-numbers.js"></script>
     <script src="data/fatal-accidents.js"></script>
+    <script src="data/vertretungen.js"></script>
     <script src="data/konstanz.js"></script>
     <script>
 
@@ -4606,7 +4611,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.82';
+        const VERSION = '0.9.21.83';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11971,6 +11976,51 @@
         // Hebel; dieser Wert dämpft nur noch nach. Bei 0,20 blieben rechnerisch 1,4 von 48
         // Ereignissen übrig — das wäre „nie" statt „selten", deshalb 0,50 (~3–4 in 192
         // Saisons). Wer es häufiger will, dreht hier, nicht am Gefälle.
+        // === VERTRETUNGEN, LABEL „V“ (Nutzer 11.12.2026) ===
+        // Reale Teilsaisons durch Tod oder Ausfall mit Rueckkehr (data/vertretungen.js, tools/build-vertretungen.js) sind
+        // kein Plan: Villeneuve 1982 fuhr real 5 Rennen, weil er starb — im Spiel wuerfelte er 5 zufaellige Rennen als
+        // Privatier, Ferrari meldete nach der realen Wagenzahl oft nur einen Wagen, Pironi fuhr allein, Tambay (real sein
+        // Ersatz) als Teilzeit daneben. Jetzt: der Stammfahrer faehrt die volle Saison (DRIVER_STARTS = 0), die nur durch
+        // die Luecke entstandenen Ein-Wagen-Rennen werden Zwei-Wagen-Rennen (TEAM_CARS), und der reine Vertreter startet
+        // frei im Pool. Einmal beim Laden auf die Daten angewandt, damit
+        // alle Leser (markPrivateers, Startplaene, Schwanz-Fueller, Praesenz) dasselbe sehen.
+        function _teamSlug(t) { return String((t && (t.histId || t.id)) || '').toLowerCase().replace(/[^a-z0-9]/g, '-'); }
+        (function _vertretungenAnwenden() {
+            if (typeof VERTRETUNGEN === 'undefined') return;
+            for (const [y, v] of Object.entries(VERTRETUNGEN)) {
+                const z = (typeof DRIVER_STARTS !== 'undefined') ? DRIVER_STARTS[y] : null;
+                if (z) {
+                    for (const h of Object.keys(v.voll || {})) if (h in z) z[h] = 0;
+                    for (const h of Object.keys(v.v || {})) delete z[h];
+                }
+                const tc = (typeof TEAM_CARS !== 'undefined') ? TEAM_CARS[y] : null;
+                if (tc) for (const [k, n] of Object.entries(v.wagen || {})) {
+                    const row = tc[k];
+                    if (!Array.isArray(row)) continue;
+                    const m = Math.min(n, row[0] || 0);   // Ein-Wagen-Rennen → Zwei-Wagen-Rennen
+                    row[0] -= m; row[1] = (row[1] || 0) + m;
+                }
+            }
+        })();
+        // Zu Saisonbeginn: wer real NUR Vertreter war, startet frei im Pool - wer im Spiel einspringt, entscheidet der
+        // Markt (Nutzer 11.12.2026: „nicht vorher festgelegt, wer es wird“). Das V bekommt erst, wer wirklich einspringt.
+        function _vertreterParken(year) {
+            const v = (typeof VERTRETUNGEN !== 'undefined' && VERTRETUNGEN[String(year)]) ? VERTRETUNGEN[String(year)].v : null;
+            if (!v) return 0;
+            let n = 0;
+            const pool = GAME_STATE.reservePool || (GAME_STATE.reservePool = []);
+            for (const d of [...(GAME_STATE.drivers || []), ...pool]) {
+                const e = v[String(d.histId || '').toLowerCase()];
+                if (!e || (d.status && d.status !== 'active') || !d.team) continue;
+                d.team = null; d.contractEnd = null; d.isPrivateer = false; d.scheduledRaces = null; d.isReserve = true;
+                if (!pool.some(p => p.id === d.id)) pool.push(d);
+                GAME_STATE.drivers = GAME_STATE.drivers.filter(x => x !== d);
+                if (GAME_STATE.driverStandings) delete GAME_STATE.driverStandings[d.id];
+                n++;
+                logInfo('DRIVER', `${d.name}: real nur Vertreter ${year} (${e.team} fuer ${e.fuer}) - frei im Pool`);
+            }
+            return n;
+        }
         const POACH_MIDSEASON_CHANCE = 0.50;
         // ERSATZ NACH NIVEAU (Nutzer 10.12.2026): mitten in der Saison nahm jedes Nicht-Top-Team den STAERKSTEN freien
         // Fahrer - oft ein Star aus dem Pool, der danach wieder im Pool landete. Spielstand 2025_R3: ab 1980 sieben Fahrer
@@ -12031,7 +12081,14 @@
                     GAME_STATE.driverStandings[d.id] = { name: d.name, team: tid, points: 0, wins: 0, podiums: 0, poles: 0, fastestLaps: 0, dnfs: 0, bestFinish: null };
                 GAME_STATE.driverStandings[d.id].team = tid;
             };
-            const _mark = d => { if (replacedVictim) { d.replacedDriver = replacedVictim.id; d.replacedDriverName = replacedVictim.name; d.replacedInYear = year; } };
+            const _mark = d => {
+                if (!replacedVictim) return;
+                d.replacedDriver = replacedVictim.id; d.replacedDriverName = replacedVictim.name; d.replacedInYear = year;
+                // Label V (11.12.2026): nur voruebergehend - Ersatz fuer einen Verstorbenen, bis das Team einen neuen
+                // Stammfahrer hat (Verletzte folgen mit VERLETZUNGEN_PLAN.md). Ersatz nach Entlassung = neuer Stammfahrer.
+                const _opfer = (GAME_STATE.drivers || []).find(x => x.id === replacedVictim.id);
+                if (_opfer && _opfer.status === 'deceased') d._vertretung = { jahr: year, fuer: replacedVictim.name, grund: 'Tod' };
+            };
 
             let picked = null, source = null, poachedFromTeamId = null;
             let _echtStat = null;   // was die Suche nach echten Fahrern fand (Warnhinweis erfundene Fahrer)
@@ -12120,7 +12177,7 @@
                               ohnePool: !!opts.ohnePool };
                 const preferPoach = Math.random() < poachPref;
                 const order = (preferPoach && poachReal.length) ? ['poach', 'free'] : ['free', 'poach'];
-                for (const src of order) {
+                if (!picked) for (const src of order) {
                     if (src === 'free'  && freeReal.length)  {
                         // simRules.realFirst === false: der beste echte Kandidat tritt gegen EINEN
                         // generierten Bewerber an, der hoehere Marktwert gewinnt (v0.9.20.8). Sonst
@@ -16766,6 +16823,7 @@
             assignSeasonNumbers(year, true);
             initStandings();
             initReservePool(year);  // v0.9.1: Reserve-Pool mit unbesetzten hist. Fahrern befüllen
+            _vertreterParken(year);  // reine Vertreter (Label V) warten im Pool
             fillCarNumbers(year);
             prePopulateDriverCareerScores(year);
             rollSeasonNonWMDeaths();  // HOCH#4: Tode außerhalb WM für die 1. Saison terminieren
@@ -29908,6 +29966,7 @@
             }
             markSmallConstructors(GAME_STATE.teams, GAME_STATE.drivers, newYear);
             // Startplan für die neue Saison neu ziehen (nach Home-Only, s. dort).
+            _vertreterParken(newYear);   // reine Vertreter (Label V) warten im Pool
             assignPrivateerSchedules(GAME_STATE.drivers, GAME_STATE.races, newYear, GAME_STATE.teams);
             // Feld-Schwanz: für real gemeldete Teilzeitfahrer, die es in dieser Spielwelt
             // nicht mehr gibt, springt ein anderer Hinterbänkler ein. MUSS vor
@@ -33688,6 +33747,7 @@
                                 replacedDriverName: d.replacedDriverName,
                                 replacedDriver: d.replacedDriver,
                                 replacedInYear: d.replacedInYear,
+                                _vertretung: d._vertretung,   // Label V
                             };
                         })
                         .sort((a, b) => a.isPrivateer - b.isPrivateer); // Werksfahrer zuerst
@@ -34507,6 +34567,7 @@
                                     ${renderTVBadge(prevYearChampId && (driver.id === prevYearChampId || driver.histId === prevYearChampId), year - 1)}
                                     ${driver.isDebut ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(34,197,94,0.15);color:' + lesbareTextfarbe('#22C55E') + ';white-space:nowrap">Debüt</span>' : ''}
                                     ${driver.isPrivateer ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(156,163,175,0.15);color:' + lesbareTextfarbe('#9CA3AF') + ';white-space:nowrap">P</span>' : ''}
+                                    ${(driver._vertretung && driver._vertretung.jahr === year) ? '<span class="text-xs px-1.5 py-0.5 rounded" title="Vertreter für ' + driver._vertretung.fuer + '" style="background:rgba(96,165,250,0.15);color:' + lesbareTextfarbe('#60A5FA') + ';white-space:nowrap">V</span>' : ''}
                                     ${driver.replacedDriverName && driver.replacedInYear === year ? `<span class="text-xs text-tertiary">(ersetzt ${driver.replacedDriver ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${driver.replacedDriver}')">${driver.replacedDriverName}</span>` : driver.replacedDriverName})</span>` : ''}
                                 </div>
                                 <div class="flex items-center gap-2 flex-shrink-0 text-xs text-tertiary">
