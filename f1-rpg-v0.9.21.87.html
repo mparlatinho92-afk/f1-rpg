@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.86</title>
+    <title>F1 RPG v0.9.21.87</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.86 (aktuell) - 12.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.87 (aktuell) - 12.12.2026</div>
+                            <div>&#8226; NEU: Verletzte mit rotem Kreuz, Genesene mit Herz-Symbol, Vertreter mit V, jeweils mit Zeitraum und Namen</div>
+                            <div>&#8226; NEU: Karriere-Historie und zurueckgeblaetterte Saisons zeigen Verletzungen und Vertretungen dauerhaft</div>
+                            <div class="font-bold text-slate-400">v0.9.21.86 - 12.12.2026</div>
                             <div>&#8226; NEU: Unfaelle fuehren je nach Schwere zu Verletzung, Koma oder Tod, dazu Trainingsunfaelle und Krankheit</div>
                             <div>&#8226; NEU: Verletzte behalten ihren Vertrag, ein Vertreter (V) springt ein und gibt das Cockpit bei der Rueckkehr zurueck</div>
                             <div>&#8226; NEU: Karriereende durch Verletzung und spaeterer Tod nach Koma</div>
@@ -23369,7 +23372,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.86';
+        const VERSION = '0.9.21.87';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -30283,7 +30286,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Saison gemeldet war, mit dem Team zur Rennzeit (Kopie, team ueberschrieben) — ein fuer
         // naechstes Jahr verpflichteter Neuling ohne Rennen erscheint dort nicht. Tote fehlen wie bisher.
         function fahrerDerSaison() {
-            const aktiv = d => !d.status || d.status === 'active';
+            const aktiv = d => !d.status || d.status === 'active' || d.status === 'injured';   // Verletzte bleiben im Kader (v0.9.21.87)
             if (!GAME_STATE._seasonEndEventsProcessed) return (GAME_STATE.drivers || []).filter(d => aktiv(d) && d.team);
             const alle = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])];
             const out = [];
@@ -30931,6 +30934,64 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (!rep) return;
             rep.driver._vertretung = { jahr: year, fuer: driver.name, fuerId: driver.id, grund: e.art === 'Krankheit' ? 'Krankheit' : 'Verletzung' };
             e.vertreter = rep.driver.name; e.vertreterId = rep.driver.id;
+            (e.vertreterListe = e.vertreterListe || []).push({ id: rep.driver.id, name: rep.driver.name, jahr: year });
+        }
+
+        // === ANZEIGE VERLETZUNGEN (v0.9.21.87, Nutzer 12.12.2026) ===
+        // Symbol (✚ verletzt / ❤️‍🩹 genesen), V und Klammer-Info gelten gemeinsam vom Unfalljahr bis zum Ende der Saison der
+        // Rueckkehr (Ausfall ueber den Jahreswechsel: auch die ganze Folgesaison). Danach nur noch in der Karriere-Historie.
+        // Liest ausschliesslich GAME_STATE.verletzungen — gilt auch beim Zurueckblaettern.
+        function _verletzungZeitraum(e) {
+            const ab = (e.quelle === 'training' ? e.rennenIdx : e.rennenIdx + 1) + 1;   // Runde (1-basiert)
+            const nK = j => ((GAME_STATE.history || []).find(h => h.year === j)?.results?.length) || (j === GAME_STATE.currentYear ? (GAME_STATE.races || []).length : 0);
+            let von = { j: e.jahr, r: ab };
+            if (nK(e.jahr) && ab > nK(e.jahr)) von = { j: e.jahr + 1, r: 1 };   // Unfall im letzten Rennen
+            const ende = e.zurueck ? { j: e.zurueck.jahr, r: e.zurueck.rennenIdx } : e.tod ? { j: e.tod.jahr, r: e.tod.rennenIdx + 1 } : null;
+            const fmt = (a, b) => a.j === b.j ? (a.r === b.r ? `R${a.r} ${a.j}` : `R${a.r}–R${b.r} ${a.j}`) : `R${a.r} ${a.j} – R${b.r} ${b.j}`;
+            if (ende && ende.r < 1) { ende.j -= 1; ende.r = nK(ende.j) || 1; }   // zurueck zum Saisonauftakt: fehlte bis Saisonende
+            return ende ? fmt(von, ende) : `seit R${von.r} ${von.j}`;
+        }
+        function _verletzungEndJahr(e) {
+            if (e.zurueck) return e.zurueck.jahr;
+            if (e.tod) return e.tod.jahr;
+            if (e.karriereEnde) return e.jahr;
+            return Math.max(e.jahr, GAME_STATE.currentYear);
+        }
+        // → { symbol, titel, text, v, vText } fuer Fahrer d (Objekt oder id) in Saison year, sonst null
+        function verletzungsAnzeige(d, year) {
+            const log = GAME_STATE.verletzungen || [];
+            if (!log.length || !d) return null;
+            const id = typeof d === 'string' ? d : d.id, hid = typeof d === 'string' ? null : d.histId;
+            const passt = x => x === id || (hid && x === hid);
+            const imJahr = e => e.jahr <= year && year <= _verletzungEndJahr(e);
+            const eig = log.filter(e => (passt(e.id) || passt(e.histId)) && imJahr(e)).pop();
+            const ver = log.filter(e => imJahr(e) && (e.vertreterListe || (e.vertreterId ? [{ id: e.vertreterId, name: e.vertreter }] : [])).some(v => passt(v.id))).pop();
+            if (!eig && !ver) return null;
+            const out = {};
+            if (eig) {
+                const genesen = e => e.zurueck && e.zurueck.jahr <= year;
+                const krank = eig.quelle === 'krankheit';
+                out.symbol = eig.tod ? null : genesen(eig) ? '❤️‍🩹' : '✚';
+                const _ort = String(eig.rennen || '').includes(String(eig.jahr)) ? eig.rennen : `${eig.rennen} ${eig.jahr}`;
+                out.titel = `${krank ? 'Krankheit' : eig.art + ' (' + eig.schwere + ')'} — ${_ort}${eig.karriereEnde ? ', Karriereende' : ''}`;
+                const namen = [...new Set((eig.vertreterListe || []).map(v => v.name).concat(eig.vertreter && !eig.vertreterListe ? [eig.vertreter] : []))];
+                const z = _verletzungZeitraum(eig);
+                const was = !z.startsWith('seit') ? `fehlte ${z}` : eig.karriereEnde ? `fiel ${z.replace('seit', 'ab')} aus, Karriereende` : `fehlt ${z}`;
+                out.text = `${was}${namen.length ? ', vertreten durch ' + namen.join(', ') : ''}`;
+            }
+            if (ver) { out.v = true; out.vText = `vertritt ${ver.name} (${_verletzungZeitraum(ver)})`; }
+            return out;
+        }
+        // HTML-Abzeichen fuer Meldeliste/Steckbrief (Symbol + Klammer-Info, V)
+        function verletzungsAbzeichen(d, year, mitV = true) {
+            const a = verletzungsAnzeige(d, year);
+            if (!a) return '';
+            let h = '';
+            if (a.symbol) h += `<span class="text-xs" title="${a.titel}" style="${a.symbol === '✚' ? 'color:' + lesbareTextfarbe('#EF4444') + ';font-weight:bold' : ''}">${a.symbol}</span>`;
+            if (a.v && mitV) h += `<span class="text-xs px-1.5 py-0.5 rounded" title="${a.vText}" style="background:rgba(96,165,250,0.15);color:${lesbareTextfarbe('#60A5FA')};white-space:nowrap">V</span>`;
+            if (a.text) h += `<span class="text-xs text-tertiary" style="white-space:nowrap">(${a.text})</span>`;
+            if (a.vText) h += `<span class="text-xs text-tertiary" style="white-space:nowrap">(${a.vText})</span>`;
+            return h;
         }
         // Nach jedem Rennen (applyRaceResults): Restdauer zaehlen, Spaettod, Rueckkehr vor dem naechsten Rennen
         function verletzungenFortschreiben(fertigIdx) {
@@ -53586,8 +53647,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                     ${renderTVBadge(prevYearChampId && (driver.id === prevYearChampId || driver.histId === prevYearChampId), year - 1)}
                                     ${driver.isDebut ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(34,197,94,0.15);color:' + lesbareTextfarbe('#22C55E') + ';white-space:nowrap">Debüt</span>' : ''}
                                     ${driver.isPrivateer ? '<span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(156,163,175,0.15);color:' + lesbareTextfarbe('#9CA3AF') + ';white-space:nowrap">P</span>' : ''}
-                                    ${(driver._vertretung && driver._vertretung.jahr === year) ? '<span class="text-xs px-1.5 py-0.5 rounded" title="Vertreter für ' + driver._vertretung.fuer + '" style="background:rgba(96,165,250,0.15);color:' + lesbareTextfarbe('#60A5FA') + ';white-space:nowrap">V</span>' : ''}
-                                    ${driver.replacedDriverName && driver.replacedInYear === year ? `<span class="text-xs text-tertiary">(ersetzt ${driver.replacedDriver ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${driver.replacedDriver}')">${driver.replacedDriverName}</span>` : driver.replacedDriverName})</span>` : ''}
+                                    ${(driver._vertretung && driver._vertretung.jahr === year && driver._vertretung.grund === 'Tod') ? '<span class="text-xs px-1.5 py-0.5 rounded" title="Vertreter für ' + driver._vertretung.fuer + '" style="background:rgba(96,165,250,0.15);color:' + lesbareTextfarbe('#60A5FA') + ';white-space:nowrap">V</span>' : ''}
+                                    ${verletzungsAbzeichen(driver, year)}
+                                    ${driver.replacedDriverName && driver.replacedInYear === year && !(verletzungsAnzeige(driver, year) || {}).v ? `<span class="text-xs text-tertiary">(ersetzt ${driver.replacedDriver ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${driver.replacedDriver}')">${driver.replacedDriverName}</span>` : driver.replacedDriverName})</span>` : ''}
                                 </div>
                                 <div class="flex items-center gap-2 flex-shrink-0 text-xs text-tertiary">
                                     ${driver.wins > 0 ? `<span class="accent-gold">${driver.wins}S</span>` : ''}
@@ -59328,6 +59390,7 @@ Empfohlene Wertebereiche:
                 const _saisonLaeuft = (GAME_STATE.currentRace || 0) < (GAME_STATE.races || []).length;
                 const debut = getF1DebutYear(driver) ?? (jahr === GAME_STATE.currentYear && driver.team && _saisonLaeuft ? jahr : null);
                 if (debut === jahr) teile.push(pille('Debüt', '#22C55E', `Debütsaison ${jahr}`));
+                teile.push(verletzungsAbzeichen(driver, jahr));   // ✚ / ❤️‍🩹, V, Klammer-Info (v0.9.21.87)
                 return teile.filter(Boolean).length ? ' ' + teile.filter(Boolean).join(' ') : '';
             })();
             document.getElementById('driverProfileTitle').innerHTML = `${renderFlag(driver.nation, driver.name, profileFlagYear)} ${driver.name}${titleSuffix}${titelAbzeichen}`;
@@ -60188,6 +60251,7 @@ Empfohlene Wertebereiche:
                                                         : (h.team !== '-'
                                                             ? renderTeamNameColored(h.team, h.teamId, h.year, h.teamColor)
                                                             : '<span class="text-tertiary text-xs">-</span>')}
+                                                    ${h.isHistorical ? '' : verletzungsAbzeichen(driver, h.year)}
                                                 </td>
                                                 <td class="p-1 text-center ${h.wins > 0 ? 'accent-gold font-bold' : ''}">${h.wins}</td>
                                                 <td class="p-1 text-center">${h.podiums}</td>
