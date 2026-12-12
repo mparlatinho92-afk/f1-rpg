@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.84</title>
+    <title>F1 RPG v0.9.21.85</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.84 (aktuell) - 12.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.85 (aktuell) - 12.12.2026</div>
+                            <div>&#8226; NEU: Top-Saisons je Fahrer aus Punkten je Meldung (inkl. DNQ) gegen Konkurrenz und Teamkollegen, gleitend gewichtet</div>
+                            <div>&#8226; FIX: Zurueckgetretene Ex-Top-Fahrer koennen auch in Jahren mit echten Daten ein Comeback geben (vorher 0 ab Start 1983)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.84 - 12.12.2026</div>
                             <div>&#8226; FIX: Teilzeitfahrer mit Punkten steigen in den 1960ern/70ern nicht mehr zu oft zum Stammfahrer auf (naeher an der Realitaet)</div>
                             <div class="font-bold text-slate-400">v0.9.21.83 - 11.12.2026</div>
                             <div>&#8226; FIX: Stammfahrer, die real durch Tod oder Verletzung nur Teile einer Saison fuhren (Villeneuve 1982), fahren im Spiel die volle Saison statt zufaelliger Einzelrennen als Privatier</div>
@@ -4613,7 +4616,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.84';
+        const VERSION = '0.9.21.85';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11812,8 +11815,100 @@
         const COMEBACK_REAL_CHANCE = 0.85;
         const COMEBACK_STAR_CHANCE = 0.12;
         // Ex-Top-Fahrer: mindestens eine starke Saison (Score ≥ 75, wie die Erfolgsdämpfung in checkCareerEnds)
+        // oder „Top aus eigener Sicht“ (12.12.2026, Nutzer): careerScores gibt es erst ab Simstart — Jones, Rosberg,
+        // Laffite (Start 1983) waren nie Ex-Top, Comebacks nach Rücktritt im Spiel 0,00 je Saison.
         function _exTopFahrer(d) {
-            return !!d && Array.isArray(d.careerScores) && d.careerScores.some(c => c && typeof c.score === 'number' && c.score >= 75);
+            if (!d) return false;
+            if (Array.isArray(d.careerScores) && d.careerScores.some(c => c && typeof c.score === 'number' && c.score >= 75)) return true;
+            return _topAnteil(d) >= EX_TOP_ANTEIL;
+        }
+
+        // === TOP-SAISONS: Leistung gegen die Konkurrenz und das eigene Team (Nutzer 12.12.2026) ===
+        // Je Saison: Quote = Punkte / Meldungen (auch DNQ, DNPQ, DNS), hochgerechnet auf den Kalender; wertbar ab
+        // max(3, Kalender/4) Meldungen. Top-Saison: Punkte > 0 und hochgerechneter Rang ≤ 5, oder Rang ≤ 2 × Konstrukteursrang
+        // − TOP_VORSPRUNG und Quote ≥ jedes wertbaren Teamkollegen (ein Mittelfeld-Team ist mit dem regelmäßigen Punkter
+        // zufrieden). Anteil gleitend wie weightedCareerAverage (letzte wertbare Saison ×4, ×3, ×2, ältere ×1).
+        // F1DB (tests/ex-top-real.js): alle realen Rückkehrer 1980–95 im Jahr vor der Pause ≥ 0,45 (Brundle 89), Jones 0,92.
+        const TOP_VORSPRUNG = 2;
+        const EX_TOP_ANTEIL = 0.4;
+        // eintraege: [{key, m, p, team}] → { w: [keys wertbar], t: [keys top] }
+        function _topSaisonBewerten(eintraege, K) {
+            const min = Math.max(3, K / 4);
+            const teamPkt = {};
+            eintraege.forEach(x => { teamPkt[x.team] = (teamPkt[x.team] || 0) + x.p; });
+            const tRang = {};
+            Object.entries(teamPkt).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).forEach(([k], i) => { tRang[k] = i + 1; });
+            const nT = Object.keys(tRang).length;
+            const wb = eintraege.filter(x => x.m >= min).map(x => ({ ...x, q: x.p / x.m })).sort((a, b) => b.q - a.q);
+            const t = [];
+            wb.forEach((x, i) => {
+                if (!(x.p > 0)) return;
+                const rang = i + 1, tr = tRang[x.team] || nT + 1;
+                const kolle = wb.filter(z => z !== x && z.team === x.team);
+                if (rang <= 5 || (rang <= 2 * tr - TOP_VORSPRUNG && kolle.every(z => x.q >= z.q))) t.push(x.key);
+            });
+            return { w: wb.map(x => x.key), t };
+        }
+        // Hauptteam = Team mit den meisten Meldungen
+        function _topEintraege(roh) {
+            return Object.entries(roh).map(([key, s]) => ({ key, m: s.m, p: s.p,
+                team: Object.entries(s.team).sort((a, b) => b[1] - a[1])[0][0] }));
+        }
+        const _topRealCache = {};
+        function _topSaisonReal(y) {
+            if (_topRealCache[y] !== undefined) return _topRealCache[y];
+            const races = typeof getF1DBYear === 'function' ? getF1DBYear(y) : null;
+            if (!races || !races.length) return (_topRealCache[y] = null);
+            const roh = {}; let K = 0;
+            for (const r of races) {
+                if (r.isIndy500) continue;
+                K++;
+                for (const e of r.entries || []) {
+                    const s = roh[e.driverId] = roh[e.driverId] || { m: 0, p: 0, team: {} };
+                    s.m++; s.p += e.points || 0; s.team[e.constrId] = (s.team[e.constrId] || 0) + 1;
+                }
+            }
+            return (_topRealCache[y] = K ? _topSaisonBewerten(_topEintraege(roh), K) : null);
+        }
+        // Saisonende: simulierte Saison bewerten und speichern (Schlüssel histId, sonst id)
+        function topSaisonSpeichern() {
+            const y = GAME_STATE.currentYear;
+            const byId = {}; [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].forEach(d => { byId[d.id] = d; });
+            const key = id => { const d = byId[id]; return (d && d.histId) || id; };
+            const roh = {}; let K = 0;
+            const melde = (id, team, p) => {
+                const k = key(id), s = roh[k] = roh[k] || { m: 0, p: 0, team: {} };
+                s.m++; s.p += p || 0; if (team) s.team[team] = (s.team[team] || 0) + 1;
+            };
+            for (const r of GAME_STATE.results || []) {
+                if (istIndy500(r, y)) continue;
+                K++;
+                (r.results || []).forEach(e => melde(e.driver, e.team, e.points));
+                for (const f of ['dnq', 'dnpq', 'dns']) (r[f] || []).forEach(x => {
+                    const id = typeof x === 'string' ? x : (x && (x.driver || x.id));
+                    if (id && !(r.results || []).some(e => e.driver === id)) melde(id, (byId[id] || {}).team || (x && x.team), 0);
+                });
+            }
+            Object.values(roh).forEach(s => { if (!Object.keys(s.team).length) s.team['?'] = 1; });
+            if (!K) return;
+            GAME_STATE.topSaisons = GAME_STATE.topSaisons || {};
+            GAME_STATE.topSaisons[y] = _topSaisonBewerten(_topEintraege(roh), K);
+        }
+        // Gleitender Anteil der Top-Saisons bis einschließlich bisJahr (Standard: laufendes Jahr)
+        function _topAnteil(d, bisJahr) {
+            const k = d && (d.histId || d.id);
+            if (!k) return 0;
+            const bis = bisJahr ?? GAME_STATE.currentYear;
+            const simStart = parseInt(GAME_STATE.templateUsed) || bis;
+            const jahre = [];
+            for (let y = 1950; y <= bis; y++) {
+                const s = y < simStart ? (d.histId ? _topSaisonReal(y) : null) : (GAME_STATE.topSaisons || {})[y];
+                if (s && s.w.includes(k)) jahre.push(s.t.includes(k));
+            }
+            if (!jahre.length) return 0;
+            let sum = 0, g = 0;
+            jahre.forEach((top, i) => { const f = jahre.length - 1 - i, gw = f === 0 ? 4 : f === 1 ? 3 : f === 2 ? 2 : 1; g += gw; if (top) sum += gw; });
+            return sum / g;
         }
         // Jüngster Comeback-Eintrag eines Fahrers (id oder histId), sonst null
         function _comebackVon(d, jahr) {
@@ -11860,8 +11955,10 @@
                 if (d._pause) {
                     // Reale Pause (Fangio 1952): keine Entscheidung, sondern Verletzung/Auszeit — Rückkehr sicher
                     kommt = true;
-                } else if (realJahr && hid) {
-                    // real geführt: nur echte Rückkehr nach Pause (fuhr real nextYear, aber nicht im Jahr davor)
+                } else if (realJahr && hid && (hid in realJahr) && !(realVorjahr && hid in realVorjahr)) {
+                    // real geführt und real eine Rückkehr nach Pause (fuhr real nextYear, aber nicht im Jahr davor).
+                    // Sonst gilt auch in Realjahren die Star-Chance unten (12.12.2026): vorher war jeder Rücktritt in
+                    // einem Realjahr endgültig, sobald das reale Comeback-Jahr nicht passte — 0 Comebacks ab Start 1983.
                     kommt = (hid in realJahr) && !(realVorjahr && hid in realVorjahr) && Math.random() < COMEBACK_REAL_CHANCE;
                 } else {
                     const alter = d.birthYear ? nextYear - d.birthYear : 99;
@@ -22649,6 +22746,7 @@
             if (!anySimRuleOn()) return;
 
             updateDriverCareerScores();
+            topSaisonSpeichern();            // Top-Saisons gegen Konkurrenz/Team (_exTopFahrer, 12.12.2026)
             updateDriverReputations();       // Welle 2: Reputation VOR processTeamChanges aktualisieren
             processDriverPaceDevelopment();
             checkCareerEnds();
