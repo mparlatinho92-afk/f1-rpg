@@ -1,6 +1,8 @@
 # Verletzungen, Krankheit, Vertreter — Konzept
 
-**Status:** Konzept, nicht begonnen (Nutzer 11.12.2026: „zu viel Rabbithole" — erst parken).
+**Status:** Mechanik eingebaut v0.9.21.86 (Unfall → Verletzung → Tod, Krankheit, Vertreter V, Rückkehr, Spättod,
+Karriereende, Protokoll `GAME_STATE.verletzungen`). Offen: Anzeige (✚ / ❤️‍🩹, V, Klammer-Info, Historie), Pace-Folgeschaden,
+Vertreter behalten (Bewertung).
 Eintrag in `FIXES_OFFEN.md` unter Rennsimulation verweist hierher. Vorstufe ist schon im Spiel (v0.9.21.83):
 reale Teilsaisons durch Tod/Ausfall mit Rückkehr werden volle Saisons (`data/vertretungen.js`), Label **V** für
 vorübergehende Vertreter (bisher nur Ersatz für einen Verstorbenen).
@@ -27,6 +29,30 @@ vorübergehende Vertreter (bisher nur Ersatz für einen Verstorbenen).
   Mindestzahl, Vergleich mit dem vertretenen Stammfahrer und dem Teamkollegen im selben Zeitraum. Ergebnis fließt in den Markt
   (`processTeamChanges`); dann den pauschalen Pace-Schub `AUFSTIEG_SCHUB_ERA` (v0.9.21.84) prüfen, ob er ersetzt werden kann.
 - Vertreter, die überzeugen, sollen eher einen festen Vertrag bekommen (siehe auch Villeneuve-Eintrag in der Fix-Liste).
+
+## Ein Topf: Unfall → Verletzung → Tod (Nutzer 12.12.2026)
+
+Tod, Verletzung und Krankheit laufen über **eine** Kette statt getrennter Würfel. Tod ist die schwerste Folge einer
+Verletzung, die Verletzung die Folge eines Unfalls. Die bisherige Todesrate je Ära (`ERA_ACCIDENT_LETHALITY`) bleibt das
+Eichziel, neu ist nur der Hintergrund. Ein Fahrer kann auch **später** sterben (Bianchi 2014 → 2015).
+
+- **Schweregrad je Unfall:** unverletzt · leicht (0–1 Rennen) · mittel (2–3) · schwer (4–12, auch über die Saison) ·
+  lebensbedrohlich/Koma (lange Pause, Karriereende oder späterer Tod) · tödlich (sofort, Anteil = heutige Letalität).
+- **Art der Verletzung:** sachlich, ohne Einzelheiten (Nutzer: keine makabren Details bei echten Namen und Gesichtern) —
+  etwa Kopf/Gehirnerschütterung, Wirbelsäule, Bein/Fuß, Arm/Hand, Brustkorb, Verbrennungen; Krankheit als eigener Grund.
+- **Krankheit:** eigene Quelle (kein Unfall), gleiche Folgen-Kette (Ausfall, Vertreter, selten Karriereende).
+- **Karriereende durch Verletzung:** ersetzt einen Teil der bisherigen Rücktritte, die Gesamtzahl der Karriereenden bleibt
+  geeicht (BEFUNDE „Abgänge“/Karriereenden gegen real) — sonst gäbe es auf einmal mehr.
+- **Folgeschaden an der Pace (Nutzer 12.12.2026, für später):** Manche Verletzte bleiben dauerhaft langsamer, unabhängig
+  von der Pausenlänge; Wahrscheinlichkeit und Höhe hängen von Art und Schwere ab. Nicht dasselbe wie Rost (`ROST`,
+  `rostPruefen`: vorübergehend, baut sich je Rennen ab), aber daneben: Pause → Rost wie bisher, Verletzung → zusätzlich
+  ggf. ein bleibender Abzug, der nicht abgebaut wird. Im Steckbrief je betroffener Saison sichtbar (Pace-Verlauf).
+  Der Folgeschaden hat einen **eigenen Schweregrad** (keiner · leicht · deutlich · schwer), gewürfelt bzw. berechnet aus
+  Art und Schwere der Verletzung — nicht 1:1 an die Verletzungsschwere gekoppelt (Nutzer 12.12.2026).
+- **Voraussetzung:** Unfall-Ausfälle je Saison im Spiel (12.12.2026, ohne Tote, 2 Läufe): 1955 15 · **1965 1,5** · 1975 46 ·
+  1985 55 · **1995 82** · 2005 36 · 2015 29 · 2022 28. **Geprüft 12.12.2026** (BEFUNDE „Unfall-Ausfälle Spiel gegen real“):
+  stimmt Jahr für Jahr mit F1DB, 1965 ist real so niedrig. Verletzung je Unfall je Dekade eichen (1960er ≈ 9 %, ab 1970 ≈ 1–3 %),
+  Trainingsunfälle gesondert.
 
 ## Messwerte (11.12.2026)
 

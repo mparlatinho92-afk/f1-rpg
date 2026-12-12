@@ -603,6 +603,15 @@ getrennt nach Karriereende; Rückkehr = startet später wieder. Real-Werte stehe
 Seit 12.12.2026 zählt auch Rückkehr nach Rücktritt (Spalte „nach Rücktritt“), vorher fielen Comebacks heraus (real 3 der 6).
 Alle Comebacks unabhängig von der oberen Hälfte: `GAME_STATE.comebacks` je Saison zählen (BEFUNDE 12.12.2026).
 
+### `verletzungen-sim.js` — Verletzungen, Krankheit, Spättod im Spiel (v0.9.21.86)
+`node tests/verletzungen-sim.js 1983 8 3` (≈ 4 min). Häufigkeit je Quelle, Dauer, Karriereenden durch Verletzung, Spättote,
+alle Toten und Karriereenden; prüft, dass kein Verletzter im Ausfallzeitraum startet. Gegenprobe ohne Verletzungen per
+`SIMCORE_PATCH` (`_pVerl = 0`, Training `&& false`, `krankheitJeSaison` → 0, `SPAETTOD_ANTEIL = 0`).
+
+### `unfaelle.js` — Unfall-Ausfälle real gegen Sim (12.12.2026)
+`node tests/unfaelle.js --real [--jahre=1964,1965]` (Sekunden) · `node tests/unfaelle.js 1965,1985,1995 2` (≈ 1 min je Jahr).
+Grundlage der Kette Unfall → Verletzung → Tod. Messfalle: einzelne Jahre schwanken real stark (1965: 1 Unfall).
+
 ### `ex-top-real.js` — Top aus eigener Sicht an F1DB (12.12.2026)
 `node tests/ex-top-real.js [--vorsprung=2] [--liste=1985] [--fahrer=a,b]` (Sekunden). Top-Saisons je Fahrer (Quote Punkte/Meldungen
 inkl. DNQ, hochgerechnet, gegen Konstrukteursrang und Teamkollegen), Anteil je Dekade gegen „Sieger“, gleitender Anteil realer

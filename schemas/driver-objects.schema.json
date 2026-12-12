@@ -36,7 +36,7 @@
       "birthYear":     { "type": "integer|null" },
       "debutYear":     { "type": "integer|null", "description": "Erstes F1-Jahr im Spiel" },
       "contractEnd":   { "type": "integer|null", "description": "Saison bis der Vertrag läuft" },
-      "status":        { "type": "string",       "values": ["active", "retired", "dead"] }
+      "status":        { "type": "string",       "values": ["active", "retired", "deceased", "injured"], "description": "deceased (nie dead); injured seit v0.9.21.86: verletzt/krank, raus aus Rennen, Markt und Ersatzsuche, Vertrag bleibt in _verletzt" }
     },
 
     "$reservePool": {
@@ -50,7 +50,9 @@
       "replacedDriver":     { "type": "string|null",  "description": "ID des ersetzten Fahrers" },
       "replacedDriverName": { "type": "string|null" },
       "replacedInYear":     { "type": "integer|null" },
-      "_vertretung":        { "type": "object|undefined", "description": "v0.9.21.83 Label V: {jahr, fuer, grund} – nur bei voruebergehendem Einsatz (Ersatz fuer einen Verstorbenen, bis ein neuer Stammfahrer da ist; Verletzte folgen). Gesetzt in acquireSeatDriver (_mark), Anzeige in der Meldeliste" },
+      "_vertretung":        { "type": "object|undefined", "description": "v0.9.21.83 Label V: {jahr, fuer, fuerId?, grund} – nur bei voruebergehendem Einsatz: Ersatz fuer einen Verstorbenen (acquireSeatDriver/_mark) oder seit v0.9.21.86 fuer Verletzte/Kranke (grund Verletzung|Krankheit, _vertreterHolen). Anzeige in der Meldeliste" },
+      "_verletzt":          { "type": "object|undefined", "description": "v0.9.21.86: {log (Index in GAME_STATE.verletzungen), team (Vertragsteam), rest (noch zu verpassende Rennen), ab (erstes verpasstes Rennen der Saison), saisonwechsel?}. Nur solange der Ausfall laeuft (fahrerVerletzen, verletzungenFortschreiben)" },
+      "_verletzungsEnde":   { "type": "boolean|undefined", "description": "v0.9.21.86: Karriereende durch Verletzung (retirementReason injury) - kein Comeback (pruefeComebacks)" },
       "satisfaction":       { "type": "integer",      "range": "0–100", "description": "Zufriedenheit mit aktuellem Team" }
     }
   },

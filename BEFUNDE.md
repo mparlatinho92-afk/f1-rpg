@@ -5818,3 +5818,40 @@ Top aus eigener Sicht beim Hinterbänkler). `COMEBACK_STAR_CHANCE` 0,12 bleibt. 
 Rücktritt) — die obere Hälfte bleibt die engere Definition. Messfalle: Brundle/Warwick haben bei Start 1983 Anteil 0
 (keine wertbare Punkte-Saison vor 1983) — korrekt nach Regel.
 
+## Unfall-Ausfälle Spiel gegen real (12.12.2026, Messung, kein Fix) — Grundlage Verletzungen
+`tests/unfaelle.js` (real: DNF mit Grund accident/collision/spun; Sim: `dnfType === 'accident'` ohne Tote, 2 Läufe je Startjahr).
+
+| | 1950er | 60er | 70er | 80er | 90er | 2000er | 2010er | 2020er |
+|---|---|---|---|---|---|---|---|---|
+| real Unfall/Saison | 9,8 | 10,9 | 38,3 | 46,6 | 62,1 | 36,7 | 29,7 | 25,3 |
+| real Anteil an DNF | 13 % | 13 % | 26 % | 24 % | 35 % | 36 % | 41 % | 48 % |
+| Sim (Startjahre) | 15 (1955) | 7–10 (61/63/67/69) | 46 (1975) | 55 (1985) | 60–82 (91–99) | 36 (2005) | 29 (2015) | 28 (2022) |
+
+**Befund:** die Unfallzahlen folgen der Realität Jahr für Jahr (Tabelle in `getEraDNFRate`/`dnfWahrscheinlichkeit`).
+**Messfalle:** 1965 hat im Spiel nur 1,5 Unfälle — real ebenso (F1DB 1965: 1 von 67 Ausfällen, 1964: 4 von 73). Kein Fehler.
+1990er im Spiel eher etwas hoch (1997 78 gegen real 61, 1999 64 gegen 51; n je 2 Läufe).
+**Folge für die Kette Unfall → Verletzung:** Verletzung je Unfall muss je Dekade geeicht werden (Ziel Sheet ≈ 1 Verletzung je
+Saison): grob 1960er 9 % · 70er 2,4 % · 80er 3 % · 90er 2 % · 2000er 1,9 % · 2010er 1,3 % · 2020er ≈ 2 % (ohne Krankheit).
+Trainingsunfälle fehlen in F1DB-Rennergebnissen — Teil der Verletzungen entsteht dort, gesondert würfeln.
+
+## Verletzungen: Kette Unfall → Verletzung → Tod im Spiel (12.12.2026, v0.9.21.86)
+Eingebaut nach VERLETZUNGEN_PLAN.md „Ein Topf“: je Rennunfall Tod (Letalität × 0,9) · Koma mit Spättod (Letalität × 0,1) ·
+Verletzung (`ERA_VERLETZUNG_JE_UNFALL`); Trainingsverletzung je Wochenende (`ERA_TRAININGS_VERLETZUNG`); Krankheit je Saison
+(`krankheitJeSaison`). Schwere leicht 1 · mittel 2–3 · schwer 4–12 · Koma 8–20 Rennen, Karriereende 0 / 5 / 35 / 50 %.
+`tests/verletzungen-sim.js` (Läufe × 8 Saisons):
+
+| Start | Verletzungen/Krankheit je Saison | real (Sheet) | Dauer 1 / 2–3 / länger | Karriereende Verl. | alle Toten | alle Karriereenden |
+|---|---|---|---|---|---|---|
+| 1963 (×2) | 1,38 (Rennen 0,81 · Training 0,50) | 60er 1,0 | 45 / 41 / 14 % | 0,00 | 1,38 | 3,88 |
+| 1983 (×3) | 1,13 | 80er 1,4 | 52 / 30 / 19 % | 0,08 | 0,42 | 3,17 |
+| 1983 ohne Verletzungen (×3) | 0 | – | – | – | 0,50 | 3,04 |
+| 2005 (×2) | 0,75 | 2000er 0,7 | 75 / 25 / 0 % | 0,06 | 0,13 | 2,25 |
+
+- **Prüfung:** kein Verletzter startet im Ausfallzeitraum (48 Rennen, 0 Starts); Vertreter im ersten Ausfallrennen gemeldet 18/19;
+  Ticker-Parität 40/40.
+- **Todesrate:** unverändert im Rauschen (0,42 gegen 0,50 je Saison, ein Spättoter dabei).
+- **Karriereenden:** +0,13 je Saison gegen ohne (3,17 / 3,04), davon 0,08 durch Verletzung — im Rauschen, kein Ausgleich im
+  Rücktritts-Haushalt nötig. Real war ⅓ der Sheet-Fälle Karriereende (Pironi, Regazzoni …); das Spiel liegt mit ≈ 7 % darunter
+  (Sheet überzeichnet: bekannte Fälle). Beobachtung.
+- **Messfalle:** 1960er etwas hoch (1,38 gegen 1,0) — Trainingswurf 0,50 je Saison; Sheet vor 1960 unvollständig, nicht nachgeeicht.
+
