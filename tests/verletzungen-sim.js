@@ -22,10 +22,10 @@ for (let l = 0; l < LAEUFE; l++) {
         const y = G().currentYear, res = G().results || [];
         // Pruefung: im Ausfallzeitraum (ab Training-Rennen bzw. naechstem Rennen bis vor der Rueckkehr) kein Start
         for (const v of (G().verletzungen || []).filter(v => v.jahr === y)) {
-            const ab = v.quelle === 'training' ? v.rennenIdx : v.rennenIdx + 1;
+            const ab = (v.quelle === 'training' || v.quelle === 'qualifikation') ? v.rennenIdx : v.rennenIdx + 1;
             const bis = v.zurueck && v.zurueck.jahr === y ? v.zurueck.rennenIdx - 1 : res.length - 1;
             for (let i = ab; i <= bis; i++) { const r = res.find(x => x.raceIndex === i); geprueft++;
-                if (r && (r.results || []).some(e => e.driver === v.id)) fehler++; }
+                if (r && (r.results || []).some(e => e.driver === v.id)) { fehler++; if (process.env.DEBUG) console.log('START', y, i, v.name, v.quelle, v.rennenIdx, JSON.stringify(v.zurueck), v.vertreter); } }
         }
         tote += (G().seasonDeaths || []).length;
         c.processSeasonEndEvents();

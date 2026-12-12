@@ -607,6 +607,7 @@ Alle Comebacks unabhängig von der oberen Hälfte: `GAME_STATE.comebacks` je Sai
 `node tests/verletzungen-sim.js 1983 8 3` (≈ 4 min). Häufigkeit je Quelle, Dauer, Karriereenden durch Verletzung, Spättote,
 alle Toten und Karriereenden; prüft, dass kein Verletzter im Ausfallzeitraum startet. Gegenprobe ohne Verletzungen per
 `SIMCORE_PATCH` (`_pVerl = 0`, Training `&& false`, `krankheitJeSaison` → 0, `SPAETTOD_ANTEIL = 0`).
+Quelle `qualifikation` seit v0.9.21.88 (fehlt ab diesem Rennen, DNS). `DEBUG=1` listet jeden Start im Ausfallzeitraum.
 
 ### `unfaelle.js` — Unfall-Ausfälle real gegen Sim (12.12.2026)
 `node tests/unfaelle.js --real [--jahre=1964,1965]` (Sekunden) · `node tests/unfaelle.js 1965,1985,1995 2` (≈ 1 min je Jahr).

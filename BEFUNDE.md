@@ -5864,3 +5864,26 @@ behält den Eintrag (Mansell 1984 „fehlte R2–R9 1984, vertreten durch Alan J
 **Beobachtung:** die Rennergebnis-Matrix im Steckbrief zeigt die Ausfallrennen als „nicht gemeldet“ (schraffiert), nicht als
 verletzt. **Beobachtung:** zurückgeblätterte Meldelisten führen Fahrer mit Teamwechsel mehrfach (bestehende Logik `_rennFahrer`).
 
+### Praxistest Verletzungen, Spielstand 1982–1999 (12.12.2026, v0.9.21.88)
+Nutzer-Spielstand `F1RPG_1999_R0` (Start 1982, 23 Einträge in `GAME_STATE.verletzungen`). **Fehler 1 — Einträge ohne Ende:**
+Tambay (Koma R10 1988, 20 Rennen) ging zum Saisonende über das normale historische Karriereende, das den Eintrag nicht schloss →
+Anzeige rechnete ihn bis ins aktuelle Jahr, Vertreter Herbert trug 11 Jahre das V. Gleich: Bellof 1985 (historisches
+Karriereende), Arnoux 1990 (Krankheit im letzten Rennen, danach weg), Larini 1993 (zum Saisonwechsel aus dem Team in den Pool,
+`verletzungenSaisonstart` sah nur Fahrer mit Cockpit → `_verletzt` blieb bis 1999 hängen). Jetzt: Saisonstart schließt jeden
+offenen Eintrag (`endeJahr` = Abgangsjahr aus den Saisons, `_verletzungAustritt`), Verletzte im Pool kurieren weiter aus und sind
+für Ersatzsuche und Grid-Füller gesperrt; alte Spielstände löst die Anzeige über die gespeicherten Abgänge auf (Browser:
+Herbert V nur 1988 „vertritt Patrick Tambay (ab R10 1988)“, Tambay „fehlte ab R10 1988, Karriereende 1988“, Coulthard V nur
+1993–94). **Fehler 2 — Session nur behauptet:** Wochenend-Unfälle würfelten nur im Training. Jetzt würfeln freies Training und
+Qualifikation je zur Hälfte (`QUALI_VERLETZUNG_ANTEIL`) in ihrer eigenen Simulation; Quali-Verletzte stehen mit oder ohne Zeit
+im Ergebnis und starten nicht (DNS). Messfalle dabei: das Rennen lädt Quali-Teilnehmer nach (`_qVor`, „Rennen folgt der
+Quali“) und setzte Quali-Verletzte trotz Status `injured` ins Feld — `verletzungen-sim.js` meldete 2–5 Starts im
+Ausfallzeitraum, nach dem Ausschluss 0 (83 Ausfallrennen). **Neu:** Karriereende-Wurf bei jedem Saisonwechsel, an dem der Fahrer
+noch fehlt (`VERLETZUNG_ENDE_WINTER`: Grundwert je Schwere + 3 % je verpasstem Rennen, max. 85 %); Zustand und voraussichtliche
+Rückkehr bei Verletzten („mittelschwer verletzt, voraussichtlich zurück ab R1 1986“). Zustand im Verlauf
+(`_verletzungZustand`, Anteil verpasster Rennen): Koma „Zustand kritisch“ → „stabil“ → „aus dem Koma erwacht, in der Reha“ (erst
+dann eine Prognose), wer an den Folgen stirbt bleibt „kritisch“; schwer „im Krankenhaus“ → „in der Reha“; Krankheit „krank“ →
+„auf dem Weg der Besserung“.
+Messung `verletzungen-sim.js 1983 8 3` danach: 1,50 Verletzungen je Saison (Quali 0,29 · Rennen 0,83 · Training 0,21 · Krankheit
+0,17; vorher 1,13 bzw. 1,25 im Lauf davor — Streuung bei 24 Saisons groß), Karriereende durch Verletzung 0,13, alle
+Karriereenden 3,42 (vorher 3,17). Ticker-Parität 40/40.
+
