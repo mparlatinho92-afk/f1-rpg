@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.87</title>
+    <title>F1 RPG v0.9.21.88</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,14 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.87 (aktuell) - 12.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.88 (aktuell) - 12.12.2026</div>
+                            <div>&#8226; FIX: Vertreter-Kennzeichen endet mit dem Karriereende oder Abgang des Verletzten (vorher ewig)</div>
+                            <div>&#8226; FIX: Verletzte im Pool kurieren aus und koennen nicht verpflichtet werden</div>
+                            <div>&#8226; FIX: In der Qualifikation Verletzte starten nicht mehr im Rennen (DNS)</div>
+                            <div>&#8226; NEU: Unfall im freien Training oder in der Qualifikation, jeweils in dieser Session gewuerfelt und angezeigt</div>
+                            <div>&#8226; NEU: Karriereende-Chance steigt mit Schwere und Ausfalldauer</div>
+                            <div>&#8226; NEU: Gesundheitszustand im Verlauf (Koma kritisch, stabil, erwacht, Reha) und voraussichtliche Rueckkehr</div>
+                            <div class="font-bold text-slate-400">v0.9.21.87 - 12.12.2026</div>
                             <div>&#8226; NEU: Verletzte mit rotem Kreuz, Genesene mit Herz-Symbol, Vertreter mit V, jeweils mit Zeitraum und Namen</div>
                             <div>&#8226; NEU: Karriere-Historie und zurueckgeblaetterte Saisons zeigen Verletzungen und Vertretungen dauerhaft</div>
                             <div class="font-bold text-slate-400">v0.9.21.86 - 12.12.2026</div>
@@ -4623,7 +4630,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.87';
+        const VERSION = '0.9.21.88';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11100,7 +11107,7 @@
                 //   Der Crossover (Indy-Fahrer beim US-Grand-Prix) laeuft NICHT hierueber,
                 //   sondern wird vorher direkt ins Feld gesetzt — er bleibt unberuehrt.
                 !(d.isIndyOnly || (typeof isIndyOnlyDriver === 'function' && isIndyOnlyDriver(d.histId || d.id))) &&
-                d.status !== 'retired' && !_istTot(d) &&
+                d.status !== 'retired' && d.status !== 'injured' && !_istTot(d) &&
                 GAME_STATE.teams.some(t => t.id === d.team) &&
                 _teamDarfHier(d.team)
             );
@@ -12146,6 +12153,16 @@
             ['leicht', 0.50, 1, 1, 0], ['mittel', 0.35, 2, 3, 0.05], ['schwer', 0.12, 4, 12, 0.35], ['koma', 0.03, 8, 20, 0.5]
         ];
         const VERLETZUNG_ARTEN = ['Gehirnerschütterung', 'Kopfverletzung', 'Wirbelsäule', 'Bein/Fuß', 'Arm/Hand', 'Brustkorb', 'Verbrennungen'];
+        // Wochenend-Unfaelle (ERA_TRAININGS_VERLETZUNG) teilen sich auf freies Training und Qualifikation; jede Session
+        // wuerfelt selbst (Nutzer 12.12.2026: „wirklich diese eine Session“). Quali-Verletzte stehen mit Zeit (oder ohne)
+        // im Ergebnis, starten nicht (DNS), der Vertreter kommt erst zum naechsten Rennen.
+        const QUALI_VERLETZUNG_ANTEIL = 0.5;
+        // Karriereende waechst mit der Ausfalldauer (Nutzer 12.12.2026): bei jedem Saisonwechsel, an dem der Fahrer noch
+        // fehlt, erneuter Wurf — Grundwert je Schwere + je bereits verpasstem Rennen, gedeckelt.
+        const VERLETZUNG_ENDE_WINTER = { leicht: 0, mittel: 0.05, schwer: 0.15, koma: 0.35, je: 0.03, max: 0.85 };
+        // Ab welchem Rennen der Fahrer fehlt: Training/Quali → schon dieses Rennen, Rennen/Krankheit → ab dem naechsten
+        const _verletzungAb = e => (e.quelle === 'training' || e.quelle === 'qualifikation') ? e.rennenIdx : e.rennenIdx + 1;
+        const _verletzungOrt = e => String(e.rennen || '').includes(String(e.jahr)) ? e.rennen : `${e.rennen} ${e.jahr}`.trim();
 
         function _verletzungsSchwere() {
             let r = Math.random();
@@ -12173,11 +12190,11 @@
             };
             if (!GAME_STATE.verletzungen) GAME_STATE.verletzungen = [];
             GAME_STATE.verletzungen.push(e);
-            driver._verletzt = { log: GAME_STATE.verletzungen.length - 1, team: driver.team, rest: fehlt,
-                                 ab: quelle === 'training' ? raceIndex : raceIndex + 1 };
+            driver._verletzt = { log: GAME_STATE.verletzungen.length - 1, team: driver.team, rest: fehlt, ab: _verletzungAb(e) };
             driver.status = 'injured';
             logInfo('DRIVER', `✚ ${driver.name} (${e.teamName}): ${e.art}, ${e.schwere}, fehlt ${fehlt} Rennen${e.karriereEnde ? ' — Karriereende' : ''}${e.todNach ? ' — Koma' : ''}`);
-            _vertreterHolen(driver, e, year);
+            if (quelle === 'qualifikation') e.vertreterOffen = true;   // Startfeld steht, Vertreter erst zum naechsten Rennen
+            else _vertreterHolen(driver, e, year);
             return e;
         }
         function _vertreterHolen(driver, e, year) {
@@ -12193,7 +12210,7 @@
         // Rueckkehr (Ausfall ueber den Jahreswechsel: auch die ganze Folgesaison). Danach nur noch in der Karriere-Historie.
         // Liest ausschliesslich GAME_STATE.verletzungen — gilt auch beim Zurueckblaettern.
         function _verletzungZeitraum(e) {
-            const ab = (e.quelle === 'training' ? e.rennenIdx : e.rennenIdx + 1) + 1;   // Runde (1-basiert)
+            const ab = _verletzungAb(e) + 1;   // Runde (1-basiert)
             const nK = j => ((GAME_STATE.history || []).find(h => h.year === j)?.results?.length) || (j === GAME_STATE.currentYear ? (GAME_STATE.races || []).length : 0);
             let von = { j: e.jahr, r: ab };
             if (nK(e.jahr) && ab > nK(e.jahr)) von = { j: e.jahr + 1, r: 1 };   // Unfall im letzten Rennen
@@ -12202,12 +12219,62 @@
             if (ende && ende.r < 1) { ende.j -= 1; ende.r = nK(ende.j) || 1; }   // zurueck zum Saisonauftakt: fehlte bis Saisonende
             return ende ? fmt(von, ende) : `seit R${von.r} ${von.j}`;
         }
+        // Fahrer, der diesen Eintrag gerade auskuriert (Feld oder Pool), sonst null
+        function _verletzungFahrer(e) {
+            const i = (GAME_STATE.verletzungen || []).indexOf(e);
+            if (i < 0) return null;
+            return [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])]
+                .find(d => d && d._verletzt && d._verletzt.log === i
+                    && (d.status === 'injured' || (d._verletzt.saisonwechsel && e.jahr >= GAME_STATE.currentYear - 1))) || null;
+        }
+        // Abgang (Ruecktritt, Entlassung ohne Rueckkehr, Tod) aus den gespeicherten Saisons — fuer Eintraege alter Spielstaende,
+        // die beim Abgang nicht geschlossen wurden (Tambay 1988: Koma, dann historisches Karriereende; Spielstand 12.12.2026)
+        function _verletzungAustritt(e) {
+            const hat = l => (l || []).some(x => x && (x.driver === e.id || (e.histId && x.histId === e.histId)));
+            const jahre = (GAME_STATE.history || []).filter(h => h.year >= e.jahr && (hat(h.retirements) || hat(h.deaths))).map(h => h.year);
+            if (hat(GAME_STATE.seasonRetirements) || hat(GAME_STATE.seasonDeaths)) jahre.push(GAME_STATE.currentYear);
+            return jahre.length ? Math.min(...jahre) : null;
+        }
         function _verletzungEndJahr(e) {
             if (e.zurueck) return e.zurueck.jahr;
             if (e.tod) return e.tod.jahr;
+            if (e.endeJahr) return e.endeJahr;
             if (e.karriereEnde) return e.jahr;
-            return Math.max(e.jahr, GAME_STATE.currentYear);
+            if (_verletzungFahrer(e)) return Math.max(e.jahr, GAME_STATE.currentYear);
+            const aus = _verletzungAustritt(e);
+            if (aus) return aus;
+            const ab = _verletzungAb(e) + 1, nK = (GAME_STATE.history || []).find(h => h.year === e.jahr)?.results?.length || 0;
+            return nK && ab > nK ? e.jahr + 1 : e.jahr;
         }
+        // Voraussichtliche Rueckkehr eines noch Verletzten: „R5 1999“, oder null (ungewiss)
+        function _verletzungPrognose(e, d) {
+            const v = d && d._verletzt;
+            if (!v || e.todNach || e.karriereEnde) return null;
+            if (e.schwere === 'koma' && _verletzungFortschritt(e, d) < 0.6) return null;   // erst nach dem Aufwachen absehbar
+            const y = GAME_STATE.currentYear, n = (GAME_STATE.races || []).length || 1;
+            const start = v.saisonwechsel ? n : Math.max(v.ab || 0, GAME_STATE.currentRace || 0);
+            let idx = start + v.rest, j = y;
+            while (idx >= n) { idx -= n; j++; }
+            return `R${idx + 1} ${j}`;
+        }
+        // Anteil der Ausfallzeit, die schon hinter dem Fahrer liegt (0 … 1)
+        function _verletzungFortschritt(e, d) {
+            const v = d && d._verletzt;
+            return v && e.fehlt ? Math.max(0, Math.min(1, (e.fehlt - v.rest) / e.fehlt)) : 0;
+        }
+        // Gesundheitszustand eines noch Verletzten (Nutzer 12.12.2026: „wie der Zustand an sich ist“), sachlich, ohne
+        // Einzelheiten. Verlauf aus dem Anteil der schon verpassten Rennen; wer an den Folgen stirbt (todNach), bleibt kritisch.
+        function _verletzungZustand(e, d) {
+            const f = _verletzungFortschritt(e, d);
+            if (e.quelle === 'krankheit') return f < 0.5 || e.fehlt < 3 ? 'krank' : 'auf dem Weg der Besserung';
+            if (e.schwere === 'koma') {
+                if (e.todNach) return 'im Koma, Zustand kritisch';
+                return f < 0.3 ? 'im Koma, Zustand kritisch' : f < 0.6 ? 'im Koma, Zustand stabil' : 'aus dem Koma erwacht, in der Reha';
+            }
+            if (e.schwere === 'schwer') return f < 0.4 ? 'schwer verletzt, im Krankenhaus' : 'schwer verletzt, in der Reha';
+            return e.schwere === 'mittel' ? 'mittelschwer verletzt' : 'leicht verletzt';
+        }
+        const VERLETZUNG_URSACHE = { rennen: 'Rennunfall', training: 'Unfall im freien Training', qualifikation: 'Unfall in der Qualifikation', krankheit: 'erkrankt' };
         // → { symbol, titel, text, v, vText } fuer Fahrer d (Objekt oder id) in Saison year, sonst null
         function verletzungsAnzeige(d, year) {
             const log = GAME_STATE.verletzungen || [];
@@ -12222,15 +12289,29 @@
             if (eig) {
                 const genesen = e => e.zurueck && e.zurueck.jahr <= year;
                 const krank = eig.quelle === 'krankheit';
+                const fahrer = _verletzungFahrer(eig);
+                const endJ = _verletzungEndJahr(eig);
+                const beendet = !eig.zurueck && !eig.tod && !fahrer && (eig.karriereEnde || _verletzungAustritt(eig));
                 out.symbol = eig.tod ? null : genesen(eig) ? '❤️‍🩹' : '✚';
-                const _ort = String(eig.rennen || '').includes(String(eig.jahr)) ? eig.rennen : `${eig.rennen} ${eig.jahr}`;
-                out.titel = `${krank ? 'Krankheit' : eig.art + ' (' + eig.schwere + ')'} — ${_ort}${eig.karriereEnde ? ', Karriereende' : ''}`;
-                const namen = [...new Set((eig.vertreterListe || []).map(v => v.name).concat(eig.vertreter && !eig.vertreterListe ? [eig.vertreter] : []))];
+                const ursache = `${VERLETZUNG_URSACHE[eig.quelle] || 'Unfall'} R${eig.rennenIdx + 1} ${eig.jahr}`;
                 const z = _verletzungZeitraum(eig);
-                const was = !z.startsWith('seit') ? `fehlte ${z}` : eig.karriereEnde ? `fiel ${z.replace('seit', 'ab')} aus, Karriereende` : `fehlt ${z}`;
-                out.text = `${was}${namen.length ? ', vertreten durch ' + namen.join(', ') : ''}`;
+                let was;
+                if (!z.startsWith('seit')) was = `fehlte ${z}`;
+                else if (beendet) was = `fehlte ${z.replace('seit', 'ab')}, Karriereende ${endJ}`;
+                else if (fahrer) {
+                    const p = _verletzungPrognose(eig, fahrer);
+                    const zustand = _verletzungZustand(eig, fahrer);
+                    was = `fehlt ${z}, ${zustand}, ${p ? 'voraussichtlich zurück ab ' + p : 'Rückkehr ungewiss'}`;
+                } else was = `fehlte ${z.replace('seit', 'ab')}`;
+                out.titel = `${krank ? 'Krankheit' : eig.art + ' (' + eig.schwere + ')'} — ${VERLETZUNG_URSACHE[eig.quelle] || 'Unfall'}, ${_verletzungOrt(eig)}${beendet ? ', Karriereende ' + endJ : ''}`;
+                const namen = [...new Set((eig.vertreterListe || []).map(v => v.name).concat(eig.vertreter && !eig.vertreterListe ? [eig.vertreter] : []))];
+                out.text = `${ursache} · ${was}${namen.length ? ', vertreten durch ' + namen.join(', ') : ''}`;
             }
-            if (ver) { out.v = true; out.vText = `vertritt ${ver.name} (${_verletzungZeitraum(ver)})`; }
+            if (ver) {
+                let zv = _verletzungZeitraum(ver);
+                if (zv.startsWith('seit') && !_verletzungFahrer(ver)) zv = zv.replace('seit', 'ab');   // Ausfall ohne Rueckkehr beendet
+                out.v = true; out.vText = `vertritt ${ver.name} (${zv})`;
+            }
             return out;
         }
         // HTML-Abzeichen fuer Meldeliste/Steckbrief (Symbol + Klammer-Info, V)
@@ -12244,10 +12325,16 @@
             if (a.vText) h += `<span class="text-xs text-tertiary" style="white-space:nowrap">(${a.vText})</span>`;
             return h;
         }
-        // Nach jedem Rennen (applyRaceResults): Restdauer zaehlen, Spaettod, Rueckkehr vor dem naechsten Rennen
+        // Kleines ✚ in Training-/Quali-Tabellen: wer sich in DIESER Session verletzt hat
+        function sessionVerletztMarke(r) {
+            if (!r || !r.verletzt) return '';
+            return ` <span title="Unfall, verletzt" style="color:${lesbareTextfarbe('#EF4444')};font-weight:bold;font-size:0.8em">✚ verletzt</span>`;
+        }
+        // Nach jedem Rennen (applyRaceResults): Restdauer zaehlen, Spaettod, Rueckkehr vor dem naechsten Rennen.
+        // Auch Verletzte im Pool (Team zum Saisonwechsel verloren) kurieren weiter aus.
         function verletzungenFortschreiben(fertigIdx) {
             const year = GAME_STATE.currentYear;
-            for (const d of GAME_STATE.drivers || []) {
+            for (const d of [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])]) {
                 const v = d._verletzt;
                 if (!v || d.status !== 'injured' || fertigIdx < v.ab) continue;
                 v.rest--;
@@ -12262,12 +12349,17 @@
                     GAME_STATE.seasonDeaths.push({ driver: d.id, name: d.name, team: e.teamName, race: fertigIdx, raceName: race.name,
                         raceCountry: race.country, fatalSession: 'spaetfolge', unfallRennen: e.rennen, unfallJahr: e.jahr,
                         replacement: e.vertreter, replacementId: e.vertreterId, replacementTeam: e.team });
-                    logError('DEATH', `💀 ${d.name} erliegt den Folgen seines Unfalls (${e.rennen} ${e.jahr})`);
+                    logError('DEATH', `💀 ${d.name} erliegt den Folgen seines Unfalls (${_verletzungOrt(e)})`);
                     continue;
                 }
-                if (v.rest > 0 || e.karriereEnde) continue;
+                if (v.rest > 0 || e.karriereEnde) {
+                    // Quali-Unfall: Startfeld stand schon, der Vertreter kommt jetzt zum naechsten Rennen
+                    if (e.vertreterOffen) { delete e.vertreterOffen; if (v.team && v.rest > 0) _vertreterHolen(d, e, year); }
+                    continue;
+                }
+                delete e.vertreterOffen;
                 // Rueckkehr: Stammfahrer zurueck ins Team, Vertreter ohne Cockpit (V bleibt fuer die Saison)
-                const team = GAME_STATE.teams.find(t => t.id === v.team);
+                const team = v.team && GAME_STATE.teams.find(t => t.id === v.team);
                 d.status = 'active';
                 delete d._verletzt;
                 e.zurueck = { jahr: year, rennenIdx: fertigIdx + 1 };
@@ -12278,39 +12370,56 @@
                 logInfo('DRIVER', `❤️‍🩹 ${d.name} zurück bei ${team.name}${ver ? ', ' + ver.name + ' ohne Cockpit' : ''}`);
             }
         }
-        // Saisonende (vor updateDriverCareerScores): Karriereende durch Verletzung; wer noch fehlt, zaehlt fuer den Markt
-        // wieder als Vertragsfahrer seines Teams (Platz reserviert) und faellt zum Saisonstart erneut aus.
+        // Saisonende (vor updateDriverCareerScores): Karriereende durch Verletzung; wer noch fehlt, wuerfelt erneut
+        // (VERLETZUNG_ENDE_WINTER, waechst mit der Ausfalldauer) und zaehlt sonst fuer den Markt wieder als Vertragsfahrer
+        // seines Teams (Platz reserviert), faellt zum Saisonstart erneut aus.
         function verletzungenSaisonende() {
             const year = GAME_STATE.currentYear;
-            for (const d of GAME_STATE.drivers || []) {
+            for (const d of [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])]) {
                 const v = d._verletzt;
                 if (!v || d.status !== 'injured') continue;
                 const e = (GAME_STATE.verletzungen || [])[v.log] || {};
+                if (!e.karriereEnde && !e.todNach && v.rest > 0) {
+                    const W = VERLETZUNG_ENDE_WINTER;
+                    if (Math.random() < Math.min(W.max, (W[e.schwere] || 0) + W.je * (e.fehlt - v.rest))) e.karriereEnde = true;
+                }
                 if (e.karriereEnde) {
+                    e.endeJahr = year;
                     d.status = 'retired'; d.retirementYear = year; d.retirementReason = 'injury'; d._verletzungsEnde = true;
                     d.team = null; delete d._verletzt;
                     if (!GAME_STATE.seasonRetirements) GAME_STATE.seasonRetirements = [];
                     GAME_STATE.seasonRetirements.push({ driver: d.id, name: d.name, type: 'injury',
-                        reason: `Karriereende nach ${e.quelle === 'krankheit' ? 'Krankheit' : 'Verletzung'} (${e.art}, ${e.rennen} ${e.jahr})` });
+                        reason: `Karriereende nach ${e.quelle === 'krankheit' ? 'Krankheit' : 'Verletzung'} (${e.art}, ${_verletzungOrt(e)})` });
                     continue;
                 }
                 d.status = 'active';
-                d.team = GAME_STATE.teams.some(t => t.id === v.team) ? v.team : d.team;
+                d.team = v.team && GAME_STATE.teams.some(t => t.id === v.team) ? v.team : d.team;
                 v.ab = 0; v.saisonwechsel = true;
             }
         }
-        // Saisonstart (nach allen Sitzvergaben): Ausfall ueber den Jahreswechsel fortsetzen
+        // Saisonstart (nach allen Sitzvergaben): Ausfall ueber den Jahreswechsel fortsetzen — mit Team: Vertreter holen;
+        // ohne Team (Pool): weiter auskurieren, kein Team kann ihn verpflichten. Danach jeden offenen Eintrag schliessen,
+        // dessen Fahrer ueber einen anderen Weg gegangen ist (Ruecktritt, Entlassung, Tod) — sein Jahr ist das letzte mit V.
         function verletzungenSaisonstart(year) {
-            for (const d of GAME_STATE.drivers || []) {
+            for (const d of [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])]) {
                 const v = d._verletzt;
-                if (!v || !v.saisonwechsel || (d.status && d.status !== 'active')) continue;
+                if (!v || !v.saisonwechsel) continue;
                 delete v.saisonwechsel;
                 const e = (GAME_STATE.verletzungen || [])[v.log];
-                if (!e || v.rest <= 0 || !d.team) { delete d._verletzt; continue; }
-                v.team = d.team; v.ab = 0;
+                if (!e || v.rest <= 0 || (d.status && d.status !== 'active') || e.jahr < year - 1) {
+                    delete d._verletzt;   // e.jahr < year-1: haengengebliebener Eintrag alter Spielstaende (Larini 1993 im Pool)
+                    if (e && !e.zurueck && !e.endeJahr) e.endeJahr = Math.min(year - 1, e.jahr + 1);
+                    continue;
+                }
+                v.ab = 0;
                 d.status = 'injured';
-                _vertreterHolen(d, e, year);
+                if (d.team) { v.team = d.team; _vertreterHolen(d, e, year); }
+                else v.team = null;
             }
+            (GAME_STATE.verletzungen || []).forEach(e => {
+                if (e.zurueck || e.tod || e.endeJahr || _verletzungFahrer(e)) return;
+                e.endeJahr = _verletzungAustritt(e) || year - 1;   // ueber Ruecktritt/Entlassung/Tod gegangen
+            });
         }
 
         const POACH_MIDSEASON_CHANCE = 0.50;
@@ -12349,7 +12458,7 @@
                 if (teamIsIndy ? !isIndy : isIndy) return false;
                 return _teamNationOk(GAME_STATE.teams.find(t => t.id === teamId), d);
             };
-            const _excl   = d => !excludeIds || !excludeIds.has(d.id);
+            const _excl   = d => d.status !== 'injured' && (!excludeIds || !excludeIds.has(d.id));   // Verletzte nie (auch im Pool)
             // Pool fuer Top-Teams nur mit F1-Starts (06.12.2026, Nutzer: Ersatz mit F1-Erfahrung ja, z. B. Salo
             // 1999 Ferrari). _isBeginner griff hier nicht: nie gestartete Pool-Fahrer haben kein debutYear.
             // opts.ohnePool: Notnagel beim Saisonstart — Top-Teams zwischen den Saisons nie aus dem Pool.
@@ -17529,7 +17638,7 @@
                     if (!qr.driver || _da.has(qr.driver) || _dnpqOut.has(qr.driver)) continue;
                     const _obj = (GAME_STATE.reservePool || []).find(x => x.id === qr.driver)
                               || (GAME_STATE.drivers || []).find(x => x.id === qr.driver);
-                    if (!_obj || !_obj.team) continue;
+                    if (!_obj || !_obj.team || _obj.status === 'injured') continue;   // in der Quali verletzt → DNS
                     if (!(GAME_STATE.teams || []).some(t => t.id === _obj.team)) continue;
                     activeDrivers.push(_obj);
                     _da.add(qr.driver);
@@ -17637,6 +17746,12 @@
                         _dnsIds.push(d.id);
                         return false;
                     });
+                }
+                // In der Qualifikation verletzt: stand in der Quali, startet nicht (Nutzer 12.12.2026)
+                for (const d of GAME_STATE.drivers || []) {
+                    const _vq = d.status === 'injured' && d._verletzt && (GAME_STATE.verletzungen || [])[d._verletzt.log];
+                    if (_vq && _vq.quelle === 'qualifikation' && _vq.rennenIdx === raceIndex && _vq.jahr === GAME_STATE.currentYear
+                        && !_dnsIds.includes(d.id)) _dnsIds.push(d.id);
                 }
             }
 
@@ -18811,7 +18926,7 @@
 
             // Trainingsunfall mit Verletzung (12.12.2026): faellt schon fuer dieses Rennen aus, Vertreter faehrt Quali und Rennen
             if (!isIndyRace && simRule('deaths') && GAME_STATE.deathRealism > 0
-                && Math.random() < getEraValue(ERA_TRAININGS_VERLETZUNG, year)) {
+                && Math.random() < getEraValue(ERA_TRAININGS_VERLETZUNG, year) * (1 - QUALI_VERLETZUNG_ANTEIL)) {
                 const _kand = results.filter(x => !x.fatal).map(x => GAME_STATE.drivers.find(d => d.id === x.driver)).filter(Boolean);
                 if (_kand.length) {
                     const _e = fahrerVerletzen(_kand[Math.floor(Math.random() * _kand.length)], raceIndex, 'training');
@@ -19014,6 +19129,17 @@
                 });
             });
             
+            // Quali-Unfall mit Verletzung (Nutzer 12.12.2026): passiert in DIESER Session. Halb vor, halb nach der
+            // gezeiteten Runde; der Fahrer startet nicht (DNS in simulateRace), der Vertreter kommt zum naechsten Rennen.
+            if (!isIndyRace && simRule('deaths') && GAME_STATE.deathRealism > 0
+                && Math.random() < getEraValue(ERA_TRAININGS_VERLETZUNG, year) * QUALI_VERLETZUNG_ANTEIL) {
+                const _kandQ = results.filter(x => !x.fatal).map(x => GAME_STATE.drivers.find(d => d.id === x.driver)).filter(Boolean);
+                if (_kandQ.length) {
+                    const _eQ = fahrerVerletzen(_kandQ[Math.floor(Math.random() * _kandQ.length)], raceIndex, 'qualifikation');
+                    const _xQ = _eQ && results.find(x => x.driver === _eQ.id);
+                    if (_xQ) { _xQ.verletzt = true; if (Math.random() < 0.5) { _xQ.keineZeit = true; _xQ.time = null; _xQ.score = -1e6; } }
+                }
+            }
             markiereOhneZeit(results, ERA_QUALI_NO_TIME, isRain);   // s. ERA_QUALI_NO_TIME
 
             // Sortieren: Fatale ans Ende, dann nach Score (schnellste Zeit = höchste Score)
@@ -45933,7 +46059,7 @@ Empfohlene Wertebereiche:
                     const posColor = isDNQ || isDNPQ ? 'color:#8A8A8A' : isPole ? '' : 'color:var(--text-tertiary)';
                     return sepRow + `<tr class="border-t border-custom"${rowStyle}>
                         <td class="p-2 font-bold ${isPole ? 'accent-gold' : ''}" style="${posColor}">${_simQualiPos}</td>
-                        <td class="p-2 ${isPole ? 'font-bold' : ''}" style="${nameStyle}"><span class="driver-link" onclick="closeRaceDetail(); openDriverProfile('${driverId}')">${isPole ? '🏁 ' : ''}${getDriverName(driverId)}</span>${guestBadge}${statusBadge}${strafeBadge(r)}</td>
+                        <td class="p-2 ${isPole ? 'font-bold' : ''}" style="${nameStyle}"><span class="driver-link" onclick="closeRaceDetail(); openDriverProfile('${driverId}')">${isPole ? '🏁 ' : ''}${getDriverName(driverId)}</span>${guestBadge}${statusBadge}${strafeBadge(r)}${sessionVerletztMarke(r)}</td>
                         <td class="p-2 text-tertiary">${getTeamName(driverId)}</td>
                         ${zeitCell}
                     </tr>`;
@@ -45955,7 +46081,7 @@ Empfohlene Wertebereiche:
                     const nameStyle = isFatal ? 'text-decoration:line-through;color:var(--text-neg)' : '';
                     return `<tr class="border-t border-custom${isFatal ? '" style="background:rgba(239,68,68,0.08)' : ''}">
                         <td class="p-2 font-bold ${isBest ? 'accent-gold' : 'text-tertiary'}">${r.position ?? ''}</td>
-                        <td class="p-2 driver-link cursor-pointer" onclick="closeRaceDetail();openDriverProfile('${r.driver}')" style="${nameStyle}">${getDriverName(r.driver)}</td>
+                        <td class="p-2 driver-link cursor-pointer" onclick="closeRaceDetail();openDriverProfile('${r.driver}')" style="${nameStyle}">${getDriverName(r.driver)}${sessionVerletztMarke(r)}</td>
                         <td class="p-2 text-tertiary">${getTeamName(r.driver)}</td>
                         ${zeitCell}
                     </tr>`;

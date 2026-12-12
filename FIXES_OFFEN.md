@@ -184,7 +184,8 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 ### Rennsimulation
 - **Verletzungen, Krankheit, Vertreter (Label V)** — Konzept in `VERLETZUNGEN_PLAN.md`. Mechanik v0.9.21.86 (Unfall → Verletzung/Koma/Tod,
   Training, Krankheit, Vertreter V mit Rückkehr, Karriereende, Spättod). Anzeige v0.9.21.87 (✚ verletzt / ❤️‍🩹 genesen, V, Zeitraum und Name
-  in Meldeliste, Steckbrief und Historie). Offen: Pace-Folgeschaden, Vertreter behalten. Vorstufe v0.9.21.83: reale Teilsaisons durch Tod/Ausfall = volle Saison
+  in Meldeliste, Steckbrief und Historie). Offen: Pace-Folgeschaden, dazu Off-Season-Report mit allen Verletzungen und Vertretungen
+  samt Emojis (Nutzer 12.12.2026), Vertreter behalten. Vorstufe v0.9.21.83: reale Teilsaisons durch Tod/Ausfall = volle Saison
 - **Geteilte Wagen (Fahrerwechsel im Rennen, 1950–1964)** — Konzept in `GETEILTE_WAGEN_PLAN.md` (Nutzer 08.12.2026:
   erst Konzept, nicht versionieren). F1DB: 77 Wagen mit mehreren Fahrern ohne Indy, 3 geteilte Siege, Punkte bis 1957
   geteilt; im Spiel stehen 89 Ablöser unmarkiert doppelt im selben historischen Rennen, die Simulation kennt keinen Wechsel
@@ -209,6 +210,9 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 ### Fahrermarkt & Daten
 - **Red Bull Racing und Schwesterteams:** Verhältnis prüfen und festlegen, Transfer-Wahrscheinlichkeiten in beide
   Richtungen. Red Bull hat wohl nie einen Rookie geholt; vermutlich erst ab 2008/09 gültig
+- **Privatier oder nur Ersatz?** (Nutzer 12.12.2026) Prüfen, wer wirklich Privatier ist und wer nur als Ersatz
+  einspringt. Beispiel: Mario Andretti 1982 steht fälschlich als sporadischer Privatier im Spiel, real fuhr er nur als
+  Ersatz (Williams Long Beach, Ferrari Monza und Las Vegas). Am besten alle Privatiers aller Saisons prüfen
 - ◐ **Nachfolgeteams übernehmen Verträge** — laufende ja: `applyTeamSuccessions` (`CONSTRUCTOR_SUCCESSION`) behält
   Fahrer mit `contractEnd` > Vorjahr, `team.id` bleibt, nur Name und Farbe wechseln. ❌ Auslaufende werden nie
   verlängert (gleiche Wahrscheinlichkeit wie sonst), alle werden Free Agent (Code 12.11.2026)
