@@ -3,7 +3,7 @@
 **Status:** Mechanik eingebaut v0.9.21.86 (Unfall → Verletzung → Tod, Krankheit, Vertreter V, Rückkehr, Spättod,
 Karriereende, Protokoll `GAME_STATE.verletzungen`). Anzeige v0.9.21.87 (✚ / ❤️‍🩹, V, Klammer-Info, Historie). Praxistest v0.9.21.88: Einträge enden mit jedem Abgang, Session
 (freies Training / Qualifikation) echt gewürfelt, Karriereende wächst mit der Ausfalldauer, Zustand und voraussichtliche Rückkehr. Pace-Folgeschaden und Off-Season-Abschnitt
-„Verletzungen & Vertretungen“ v0.9.21.89. Offen: Vertreter behalten (Bewertung).
+„Verletzungen & Vertretungen“ v0.9.21.89. Vertreter behalten v0.9.21.90 (vertreterBewerten, VERTRETER_BONUS). Offen: epochenspezifische Messung (s. unten).
 Eintrag in `FIXES_OFFEN.md` unter Rennsimulation verweist hierher. Vorstufe ist schon im Spiel (v0.9.21.83):
 reale Teilsaisons durch Tod/Ausfall mit Rückkehr werden volle Saisons (`data/vertretungen.js`), Label **V** für
 vorübergehende Vertreter (bisher nur Ersatz für einen Verstorbenen).
@@ -30,6 +30,10 @@ vorübergehende Vertreter (bisher nur Ersatz für einen Verstorbenen).
   Mindestzahl, Vergleich mit dem vertretenen Stammfahrer und dem Teamkollegen im selben Zeitraum. Ergebnis fließt in den Markt
   (`processTeamChanges`); dann den pauschalen Pace-Schub `AUFSTIEG_SCHUB_ERA` (v0.9.21.84) prüfen, ob er ersetzt werden kann.
 - Vertreter, die überzeugen, sollen eher einen festen Vertrag bekommen (siehe auch Villeneuve-Eintrag in der Fix-Liste).
+- **Für später (Nutzer 12.12.2026): epochenspezifische Messungen.** Der Effekt „überzeugt → Stammfahrer“ wird zunächst
+  einheitlich ab 1950 geeicht (F1DB gesamt × 1,7 Stamm, × 2,0 selbes Team; gleitend kein Trend über das Rauschen, BEFUNDE
+  „Vertreter behalten: real“). Später je Epoche nachmessen (mehr Daten, z. B. Sheet-Fälle, F2/F3-Vertreter) und bei einem
+  echten Unterschied eine fließende Kurve statt Jahreszahl-Schnitt einbauen.
 
 ## Ein Topf: Unfall → Verletzung → Tod (Nutzer 12.12.2026)
 

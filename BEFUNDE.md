@@ -5911,3 +5911,42 @@ zusammen, Verletzungen kommen gehäuft). Beide Läufe zusammen (Lauf 1 auf die n
 höher) und 2010er ≈ 0,62 / 0,4 (real nur ≈ 4 Fälle in 10 Saisons) bleiben unverändert. Browser (Spielstand 1999): Off-Season 1998 zeigt Noda ❤️‍🩹, Marques 🏁, Tuero ❤️‍🩹 mit V-Vertreter
 verlinkt; Pace-Verlauf Schumacher (Folgeschaden zum Test gesetzt) „🩹 −3“ in der Rückkehrsaison 1997.
 
+## Vertreter behalten: real (12.12.2026, Messung, Grundlage)
+`node tests/vertreter-real.js --folge`: Vertreter bei Ausfall mit Rückkehr oder Tod, je Vertreter seine Rennen in der Lücke gegen
+den Teamkollegen in denselben Rennen. Überzeugt = Quote (Punkte je Meldung) ≥ Teamkollege und (Punkte > 0 oder ≥ Hälfte der
+Duelle). Folgejahr Stamm = mindestens halbe Saison gemeldet.
+
+| 1970–2024 | n | Stamm | selbes Team | weg |
+|---|---|---|---|---|
+| überzeugt | 38 | 55 % | 24 % | 34 % |
+| nicht überzeugt | 118 | 38 % | 14 % | 46 % |
+
+Überzeugen hebt Stamm im Folgejahr ≈ × 1,45, beim selben Team ≈ × 1,7 — deutlich, aber kein Automatismus. Beispiele:
+Gethin 1971 BRM, Pryce 1974 Shadow, Jones 1977 Shadow, Johansson 1984, Caffi 1990, Trulli 1997 Prost. **Messfalle:** 1950er/60er
+mit 176/107 „nicht überzeugten“ voller Rotationen und Teilzeit-Werksfahrer (dasselbe F1DB-Muster), nicht zum Eichen nehmen;
+ab 1980 je Jahrzehnt nur 2–7 Überzeugte.
+**Nachtrag (Nutzer: fließend statt Schnitt 1970):** Rotationen über die Daten gefiltert statt über eine Jahreszahl — Stammfahrer
+nur, wer ≥ 80 % der Teamrennen **außerhalb** der Lücke meldete (erster Versuch ≥ 60 % aller Teamrennen warf lange Ausfälle
+raus, Panis 1997 7 von 17 → Trulli fehlte). Alle Jahre 1950–2024: überzeugt n 81 · Stamm 49 % · selbes Team 22 % · weg 28 % —
+nicht überzeugt n 317 · 29 % · 11 % · 43 % → **Stamm × 1,7, selbes Team × 2,0**. Gleitend (15 Jahre, Mitte alle 5): Faktor
+Stamm 1955 1,95 · 1960 1,88 · 1965 1,43 · 1970 1,41 · 1975 1,63 · 1980 1,50 · 1985 1,84 · 1990 1,13 · 1995 1,07 · 2000 1,04 ·
+2005 1,70 · 2010 2,86 · 2015 2,50 · 2020 1,75 — bei 5–40 Überzeugten je Fenster kein Trend über das Rauschen hinaus (Tief um
+1995–2000 mit n 7–9). Selbes Team je Fenster zu dünn (oft 0–2 Fälle).
+
+### Vertreter behalten im Spiel (12.12.2026, v0.9.21.90, `tests/vertreter-sim.js`, 240 Saisons je Lauf)
+`vertreterBewerten` (Saisonende vor dem Markt, gleiche Regel wie real), Wirkung nur über Losgewichte (`VERTRETER_BONUS`: eigenes
+Team, andere Teams, Verlängerung im Cockpit) und Vertretungsvertrag nur bis Saisonende.
+
+| | überzeugt Stamm · selbes Team · weg | nicht Stamm · selbes Team · weg | Faktor Stamm · Team |
+|---|---|---|---|
+| ohne Bonus (n 100 / 270) | 58 % · 23 % · 28 % | 37 % · 15 % · 43 % | 1,57 · 1,53 |
+| Bonus 2,0 / 1,4 / 0,6 (n 87 / 266) | 61 % · 26 % · 33 % | 32 % · 10 % · 48 % | 1,9 · 2,6 |
+| real F1DB 1950–2024 | 49 % · 22 % · 28 % | 29 % · 11 % · 43 % | 1,69 · 2,0 |
+
+**Befund:** schon ohne Bonus bevorzugt der Markt überzeugende Vertreter (sie sind meist die schnelleren), „weg“ trifft real genau;
+es fehlt vor allem beim eigenen Team. Bonus 2,0/1,4/0,6 schießt über → zurückgenommen auf 1,4 / 1,1 / 0,3 (Interpolation im
+Log-Maß).
+**Kontrolllauf 1,4 / 1,1 / 0,3** (n 88 / 262): überzeugt 51 % · 20 % · weg 43 % — nicht 34 % · 10 % · 44 % → Faktor Stamm 1,50 ·
+selbes Team 2,0 (real 1,69 · 2,0) — im Rahmen (± 0,3 bei n ≈ 90). „Weg“ der Überzeugten schwankt über die drei Läufe 28 / 33 / 43 %
+(Läufe ab demselben Startjahr hängen zusammen, Streuung größer als binomial); nicht nachgeeicht. **Beobachtung:** beide Gruppen werden ≈ 8 Pp. zu oft Stamm — die Ersatzsuche holt oft
+etablierte Stammfahrer als Vertreter (Spielstand 1999: Senna für Frentzen 1994, Mansell für de Cesaris 1990); eigenes Thema.

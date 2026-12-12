@@ -610,6 +610,11 @@ alle Toten und Karriereenden; prüft, dass kein Verletzter im Ausfallzeitraum st
 Mehrere Startjahre (Komma) + `--out=datei`: Zusammenfassung nach Jahrzehnt gegen real, Zwischenstand je Startjahr in der
 Datei; großer Lauf `1963,1973,1983,1993,2003,2013 8 5` ≈ 40 min im eigenen Terminal. Zeile „Folgeschaden“ seit v0.9.21.89 (Anteil der Rückkehrer, Grade, Ø Abzug). Quelle `qualifikation` seit v0.9.21.88 (fehlt ab diesem Rennen, DNS). `DEBUG=1` listet jeden Start im Ausfallzeitraum.
 
+### `vertreter-sim.js` — Vertreter behalten im Spiel (v0.9.21.90)
+`node tests/vertreter-sim.js 1963,1973,1983,1993,2003,2013 8 5` (eigenes Terminal, ≈ wie verletzungen-sim) · `--ohneBonus` Gegenprobe ·
+`--out=datei`. Überzeugte / nicht überzeugte Vertreter: Stamm, selbes Team, weg im Folgejahr — gegen `vertreter-real.js --folge`.
+Messfalle: cmd liest `>` in `set SIMCORE_PATCH=…~>…` als Umleitung — deshalb der Schalter statt `set`.
+
 ### `unfaelle.js` — Unfall-Ausfälle real gegen Sim (12.12.2026)
 `node tests/unfaelle.js --real [--jahre=1964,1965]` (Sekunden) · `node tests/unfaelle.js 1965,1985,1995 2` (≈ 1 min je Jahr).
 Grundlage der Kette Unfall → Verletzung → Tod. Messfalle: einzelne Jahre schwanken real stark (1965: 1 Unfall).
@@ -630,6 +635,8 @@ Späteinstiegen je Lauf. Vergleich alt/neu über den Schalter `ERSATZ_NACH_NIVEA
 Einzeiler aus BEFUNDE.md 10.12.2026 (1983–90: 4,13 je Saison, 0 Mehrfach).
 
 ### `vertreter-real.js` / `tools/build-vertretungen.js` — reale Vertretungen, Label V (v0.9.21.83)
+`--folge [--liste]` (12.12.2026): Vertreter überzeugt (Quote ≥ Teamkollege in denselben Rennen und Punkte oder ≥ ½ Duelle)?
+Stammfahrer im Folgejahr, beim selben Team, weg — getrennt nach überzeugt / nicht, je Jahrzehnt. und gleitend (`--fenster=15`); nur Fälle mit Stammfahrer ≥ 80 % der Teamrennen außerhalb der Lücke (`--stammMin=0.8`). Sekunden.
 `node tests/vertreter-real.js [--liste] [--von=1982 --bis=1982]`: je Dekade Vertretungen nach Grund (Tod / Rückkehr / keine
 Rückkehr), mit `--liste` jeder Fall mit Vertreter. `node tools/build-vertretungen.js` erzeugt `data/vertretungen.js` neu
 (nach F1DB-Update laufen lassen). Messfalle: „Rückkehr“ enthält geplante Rotationen, „keine Rückkehr“ Entlassungen und
