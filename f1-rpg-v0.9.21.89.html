@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.88</title>
+    <title>F1 RPG v0.9.21.89</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.88 (aktuell) - 12.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.89 (aktuell) - 12.12.2026</div>
+                            <div>&#8226; NEU: Bleibender Pace-Folgeschaden nach Verletzungen (leicht, deutlich, schwer), abhaengig von Art und Schwere</div>
+                            <div>&#8226; NEU: Pace-Verlauf im Steckbrief zeigt den Folgeschaden in der Saison der Rueckkehr</div>
+                            <div>&#8226; NEU: Off-Season-Fenster mit Abschnitt Verletzungen und Vertretungen (Emojis, Vertreter mit V, Zustand, Folgeschaden)</div>
+                            <div>&#8226; FIX: Verletzungshaeufigkeit je Jahrzehnt an die reale angeglichen (70er, 80er, 90er, 2000er)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.88 - 12.12.2026</div>
                             <div>&#8226; FIX: Vertreter-Kennzeichen endet mit dem Karriereende oder Abgang des Verletzten (vorher ewig)</div>
                             <div>&#8226; FIX: Verletzte im Pool kurieren aus und koennen nicht verpflichtet werden</div>
                             <div>&#8226; FIX: In der Qualifikation Verletzte starten nicht mehr im Rennen (DNS)</div>
@@ -23379,7 +23384,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.88';
+        const VERSION = '0.9.21.89';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -30892,8 +30897,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Verletzte: status 'injured' (raus aus Rennen, Markt und Ersatzsuche), Vertrag und Team bleiben in _verletzt.team;
         // der Ersatz traegt _vertretung (Label V). Protokoll GAME_STATE.verletzungen (Anzeige folgt).
         const SPAETTOD_ANTEIL = 0.10;
-        const ERA_VERLETZUNG_JE_UNFALL = { 1950: 0.078, 1960: 0.078, 1970: 0.014, 1980: 0.018, 1990: 0.012, 2000: 0.014, 2010: 0.010, 2020: 0.0125 };
-        const ERA_TRAININGS_VERLETZUNG = { 1950: 0.030, 1960: 0.030, 1970: 0.019, 1980: 0.026, 1990: 0.0225, 2000: 0.012, 2010: 0.0063, 2020: 0.007 };
+        const ERA_VERLETZUNG_JE_UNFALL = { 1950: 0.078, 1960: 0.078, 1970: 0.011, 1980: 0.0224, 1990: 0.009, 2000: 0.0084, 2010: 0.010, 2020: 0.0125 };
+        const ERA_TRAININGS_VERLETZUNG = { 1950: 0.030, 1960: 0.030, 1970: 0.0148, 1980: 0.0324, 1990: 0.0169, 2000: 0.0072, 2010: 0.0063, 2020: 0.007 };
+        // Nachgeeicht 12.12.2026 (v0.9.21.89, verletzungen-sim.js 6 Startjahre × 8 × 5): 70er ×0,78, 80er ×1,245, 90er ×0,75,
+        // 2000er ×0,60 (Rennen und Wochenende gemeinsam, Krankheit unveraendert); 60er/2010er lagen im Rahmen, 2020er zu wenig Saisons.
         // Krankheit je Saison (ganzes Feld): selten, 2020–22 Covid (Sheet 2020er ≈ 1,2 mit Krankheit)
         const krankheitJeSaison = y => (y >= 2020 && y <= 2022) ? 0.8 : y >= 2023 ? 0.3 : 0.15;
         // Schweregrad: [Name, Anteil, fehlt von–bis (Rennen), P(Karriereende)] — Dauer aus F1DB (VERLETZUNGEN_PLAN.md):
@@ -30911,6 +30918,30 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         const VERLETZUNG_ENDE_WINTER = { leicht: 0, mittel: 0.05, schwer: 0.15, koma: 0.35, je: 0.03, max: 0.85 };
         // Ab welchem Rennen der Fahrer fehlt: Training/Quali → schon dieses Rennen, Rennen/Krankheit → ab dem naechsten
         const _verletzungAb = e => (e.quelle === 'training' || e.quelle === 'qualifikation') ? e.rennenIdx : e.rennenIdx + 1;
+        // PACE-FOLGESCHADEN (Nutzer 12.12.2026, VERLETZUNGEN_PLAN.md): eigener Schweregrad, beim Unfall gewuerfelt, bei der
+        // Rueckkehr faellig. Pace UND Potenzial sinken gleich → bleibt (kein Abbau wie Rost; Rost laeuft daneben).
+        // GESETZT, NICHT GEMESSEN (keine Datenquelle fuer bleibende Folgen); Orientierung: Wendlinger nach 1994, dagegen
+        // Lauda 1976 und Haekkinen 1995 ohne bleibenden Verlust. Anteile [keiner, leicht, deutlich, schwer] je Verletzungsschwere,
+        // Art verschiebt die Chance auf einen Schaden (Faktor auf alles ausser „keiner“).
+        const FOLGESCHADEN = {
+            anteil: { leicht: [0.97, 0.03, 0, 0], mittel: [0.85, 0.12, 0.03, 0], schwer: [0.55, 0.25, 0.15, 0.05], koma: [0.20, 0.30, 0.30, 0.20] },
+            art: { 'Kopfverletzung': 1.3, 'Gehirnerschütterung': 1.3, 'Wirbelsäule': 1.3, 'Bein/Fuß': 1, 'Arm/Hand': 1, 'Brustkorb': 0.7, 'Verbrennungen': 0.7, 'Krankheit': 0.5 },
+            pace: { leicht: [1, 2], deutlich: [3, 4], schwer: [5, 7] }
+        };
+        function _folgeschadenWuerfeln(schwere, art) {
+            const a = FOLGESCHADEN.anteil[schwere] || FOLGESCHADEN.anteil.leicht, f = FOLGESCHADEN.art[art] ?? 1;
+            const w = [0, a[1] * f, a[2] * f, a[3] * f]; w[0] = Math.max(0, 1 - w[1] - w[2] - w[3]);
+            let r = Math.random() * (w[0] + w[1] + w[2] + w[3]);
+            const grade = ['keiner', 'leicht', 'deutlich', 'schwer'];
+            for (let i = 0; i < 4; i++) { r -= w[i]; if (r <= 0) {
+                if (!i) return null;
+                const [lo, hi] = FOLGESCHADEN.pace[grade[i]];
+                return { grad: grade[i], pace: lo + Math.floor(Math.random() * (hi - lo + 1)) };
+            } }
+            return null;
+        }
+        // Summe aller bleibenden Abzuege — wird ueberall abgezogen, wo die Pace realer Fahrer aus PACE_RATINGS neu gesetzt wird
+        function folgeschadenAbzug(d) { return ((d && d._folgeschaden) || []).reduce((s, f) => s + (f.pace || 0), 0); }
         const _verletzungOrt = e => String(e.rennen || '').includes(String(e.jahr)) ? e.rennen : `${e.rennen} ${e.jahr}`.trim();
 
         function _verletzungsSchwere() {
@@ -30937,6 +30968,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 todNach: opts.spaeterTod ? 1 + Math.floor(Math.random() * Math.min(8, fehlt)) : null,
                 vertreter: null, vertreterId: null, zurueck: null, tod: null
             };
+            if (!opts.spaeterTod && !e.karriereEnde) e.folgeschaden = _folgeschadenWuerfeln(e.schwere, e.art);   // faellig bei Rueckkehr
             if (!GAME_STATE.verletzungen) GAME_STATE.verletzungen = [];
             GAME_STATE.verletzungen.push(e);
             driver._verletzt = { log: GAME_STATE.verletzungen.length - 1, team: driver.team, rest: fehlt, ab: _verletzungAb(e) };
@@ -31054,7 +31086,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 } else was = `fehlte ${z.replace('seit', 'ab')}`;
                 out.titel = `${krank ? 'Krankheit' : eig.art + ' (' + eig.schwere + ')'} — ${VERLETZUNG_URSACHE[eig.quelle] || 'Unfall'}, ${_verletzungOrt(eig)}${beendet ? ', Karriereende ' + endJ : ''}`;
                 const namen = [...new Set((eig.vertreterListe || []).map(v => v.name).concat(eig.vertreter && !eig.vertreterListe ? [eig.vertreter] : []))];
-                out.text = `${ursache} · ${was}${namen.length ? ', vertreten durch ' + namen.join(', ') : ''}`;
+                const fsT = eig.zurueck && eig.folgeschaden ? `Folgeschaden ${eig.folgeschaden.grad} (−${eig.folgeschaden.pace} Pace)` : '';
+                if (fsT) out.titel += ` · ${fsT}`;
+                out.text = `${ursache} · ${was}${namen.length ? ', vertreten durch ' + namen.join(', ') : ''}${fsT ? ', ' + fsT : ''}`;
             }
             if (ver) {
                 let zv = _verletzungZeitraum(ver);
@@ -31112,6 +31146,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 d.status = 'active';
                 delete d._verletzt;
                 e.zurueck = { jahr: year, rennenIdx: fertigIdx + 1 };
+                if (e.folgeschaden && e.folgeschaden.pace) {
+                    const fs = e.folgeschaden;
+                    d.pace = Math.max(40, (d.currentPace || d.pace || 70) - fs.pace); d.currentPace = d.pace;
+                    if (d.potentialPace) d.potentialPace = Math.max(d.pace, d.potentialPace - fs.pace);
+                    (d._folgeschaden = d._folgeschaden || []).push({ jahr: year, grad: fs.grad, pace: fs.pace, log: v.log });
+                    logInfo('DRIVER', `🩹 ${d.name}: Folgeschaden ${fs.grad} (−${fs.pace} Pace) nach ${e.art}`);
+                }
                 if (!team) { d.team = null; continue; }
                 d.team = v.team;
                 const ver = (GAME_STATE.drivers || []).find(x => x._vertretung && x._vertretung.fuerId === d.id && x.team === v.team);
@@ -32677,9 +32718,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (driver.histId && typeof PACE_RATINGS !== 'undefined') {
                     const _prSan = PACE_RATINGS[driver.histId]?.[String(sanitized.currentYear)] ?? null;
                     if (_prSan) {
-                        driver.pace        = _prSan[0];
-                        driver.currentPace = _prSan[0];
-                        driver.potentialPace = _prSan[1];
+                        driver.pace        = _prSan[0] - folgeschadenAbzug(driver);
+                        driver.currentPace = driver.pace;
+                        driver.potentialPace = _prSan[1] - folgeschadenAbzug(driver);
                         if (_prSan[2] > 0) driver.consistency = konstanzFuer(driver.histId, sanitized.currentYear, _prSan[2]);
                     }
                 }
@@ -32691,9 +32732,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     if (!driver.histId) return;
                     const _prSan = PACE_RATINGS[driver.histId]?.[String(sanitized.currentYear)] ?? null;
                     if (_prSan) {
-                        driver.pace        = _prSan[0];
-                        driver.currentPace = _prSan[0];
-                        driver.potentialPace = _prSan[1];
+                        driver.pace        = _prSan[0] - folgeschadenAbzug(driver);
+                        driver.currentPace = driver.pace;
+                        driver.potentialPace = _prSan[1] - folgeschadenAbzug(driver);
                         if (_prSan[2] > 0) driver.consistency = konstanzFuer(driver.histId, sanitized.currentYear, _prSan[2]);
                     }
                 });
@@ -35125,6 +35166,21 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     `${(r.team || r.fromTeam) ? tL(r.team || r.fromTeam) + ' · ' : ''}${_retTyp(r)}`) + obitFor(r, 'retire')).join('');
             const entlHtml  = retirements.filter(r => r && r.type === 'dismissed' && !_bewegt.has(r.driver) && !_hatCockpit(r.driver))
                 .map(r => row('🚫', dL(r.driver || r.histId, r.name), `${tL(r.fromTeam)} · entlassen${r.midSeason ? ' (Saisonmitte)' : ''}`)).join('');
+            // VERLETZUNGEN & VERTRETUNGEN (Nutzer 12.12.2026): je Fall der Saison eine Zeile, Vertreter mit V
+            const _vSaison = year === GAME_STATE.currentYear ? year - 1 : year;   // wie die Titelzeile: Off-Season (year-1 → year)
+            const verlHtml = (GAME_STATE.verletzungen || []).filter(v => v.jahr === _vSaison
+                    || (v.jahr < _vSaison && _verletzungEndJahr(v) >= _vSaison && !(v.zurueck && v.zurueck.jahr < _vSaison))).map(v => {
+                const krank = v.quelle === 'krankheit';
+                const emo = v.tod ? '💀' : v.zurueck && v.zurueck.jahr <= _vSaison ? '❤️‍🩹' : (v.karriereEnde || v.endeJahr) ? '🏁' : '✚';
+                const zr = _verletzungZeitraum(v);
+                const fahrer = _verletzungFahrer(v);
+                let lage = !zr.startsWith('seit') ? zr : (v.karriereEnde || v.endeJahr) && !fahrer ? `${zr.replace('seit', 'ab')}, Karriereende` : zr;
+                if (fahrer && emo === '✚') { const p = _verletzungPrognose(v, fahrer); lage += `, ${_verletzungZustand(v, fahrer)}${p ? ', zurück ab ' + p : ''}`; }
+                const ver = [...new Map((v.vertreterListe || (v.vertreterId ? [{ id: v.vertreterId, name: v.vertreter }] : [])).map(x => [x.id, x])).values()]
+                    .map(x => `<span class="text-xs px-1 rounded" style="background:rgba(96,165,250,0.15);color:${lesbareTextfarbe('#60A5FA')}">V</span> ${dL(x.id, x.name)}`).join(', ');
+                const fs = v.zurueck && v.zurueck.jahr <= _vSaison && v.folgeschaden ? ` · Folgeschaden ${v.folgeschaden.grad} (−${v.folgeschaden.pace})` : '';
+                return row(emo, dL(v.id, v.name), `${tL(v.teamName)} · ${krank ? 'Krankheit' : v.art + ' (' + v.schwere + ')'} · ${VERLETZUNG_URSACHE[v.quelle] || 'Unfall'} R${v.rennenIdx + 1} · ${lage}${ver ? ' · ' + ver : ''}${fs}`);
+            }).join('');
             const teamHtml  = [
                 ...renames.map(r => row('🔄', tL(r.von), `→ ${tL(r.nach)} (umbenannt, laufende Verträge bleiben)`)),
                 ...exits.map(n => row('🚫', tL(n), 'ausgestiegen')),
@@ -35158,7 +35214,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (_pv) previewHtml = `<p class="text-sm leading-relaxed">${verlinkeText(_pv)}</p>`;
             }
 
-            const noData = !movHtml && !renewHtml && !deathHtml && !retHtml && !entlHtml && !teamHtml && !recapHtml && !previewHtml;
+            const noData = !movHtml && !renewHtml && !deathHtml && !verlHtml && !retHtml && !entlHtml && !teamHtml && !recapHtml && !previewHtml;
 
             const modal = document.createElement('div');
             modal.id = 'offSeasonModal';
@@ -35178,6 +35234,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                 section('Fahrerbewegungen', movHtml),
                                 section('Vertragsverlängerungen', renewHtml),
                                 section('Todesfälle', deathHtml),
+                                section('Verletzungen & Vertretungen', verlHtml),
                                 section('Karriereenden', retHtml),
                                 section('Entlassen, ohne neues Cockpit', entlHtml),
                                 section('Teamveränderungen', teamHtml)
@@ -35332,9 +35389,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (driver.histId && typeof PACE_RATINGS !== 'undefined') {
                 const _prAssign = PACE_RATINGS[driver.histId]?.[String(GAME_STATE.currentYear)] ?? null;
                 if (_prAssign) {
-                    driver.pace = _prAssign[0];
-                    driver.currentPace = _prAssign[0];
-                    driver.potentialPace = _prAssign[1];
+                    driver.pace = _prAssign[0] - folgeschadenAbzug(driver);
+                    driver.currentPace = driver.pace;
+                    driver.potentialPace = _prAssign[1] - folgeschadenAbzug(driver);
                     if (_prAssign[2] > 0) driver.consistency = konstanzFuer(driver.histId, GAME_STATE.currentYear, _prAssign[2]);
                 }
             }
@@ -36549,7 +36606,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const _prData = (typeof PACE_RATINGS !== 'undefined') && driver.histId
                     ? (PACE_RATINGS[driver.histId]?.[_prYear] ?? null)
                     : null;
-                const _effPace     = (_prData && _prData[0] > 0) ? _prData[0] : (driver.pace || 70);
+                const _effPace     = (_prData && _prData[0] > 0) ? _prData[0] - folgeschadenAbzug(driver) : (driver.pace || 70);
                 const _effCon      = driver.consistency ?? 75; // immer aus driver-Objekt – editierbar im Editor
                 // carSpeed = Eigenschaft des TEAMS/Autos, NICHT des Fahrers. PACE_RATINGS[3] (reale
                 // Karriere-carSpeed) nur als Fallback, wenn das Team keinen Wert hat – sonst würde ein
@@ -48665,9 +48722,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (driver.histId && typeof PACE_RATINGS !== 'undefined') {
                     const pr = PACE_RATINGS[driver.histId]?.[newYearStr];
                     if (pr) {
-                        driver.pace         = pr[0];
-                        driver.currentPace  = pr[0];
-                        driver.potentialPace = pr[1];
+                        driver.pace         = pr[0] - folgeschadenAbzug(driver);   // bleibender Verletzungsschaden
+                        driver.currentPace  = driver.pace;
+                        driver.potentialPace = pr[1] - folgeschadenAbzug(driver);
                         if (pr[2] > 0) driver.consistency = pr[2];
                         driver.consistency = konstanzFuer(driver.histId, newYear, driver.consistency);
                         // carSpeed bleibt am Team – simulateRace löst über _effCarSpeed auf
@@ -61114,6 +61171,15 @@ Empfohlene Wertebereiche:
                     paceHist.sort((a, b) => a.year - b.year);
                     if (paceHist.length < 2) return '';
                     const maxP = Math.max(...paceHist.map(e => Math.max(e.pace, e.pot || 0, 1)));
+                    // Pace-Folgeschaden nach Verletzung je Saison der Rueckkehr (aus dem Protokoll, gilt auch fuer Ehemalige)
+                    const _fsJahr = {};
+                    for (const v of (GAME_STATE.verletzungen || [])) {
+                        if (!v.zurueck || !v.folgeschaden || !(searchIds2.has(v.id) || (stATSId && v.histId === stATSId))) continue;
+                        (_fsJahr[v.zurueck.jahr] = _fsJahr[v.zurueck.jahr] || []).push(v);
+                    }
+                    const _fsMarke = y => (_fsJahr[y] || []).map(v => '<span title="Folgeschaden ' + v.folgeschaden.grad + ' nach '
+                        + (v.quelle === 'krankheit' ? 'Krankheit' : v.art) + ', ' + _verletzungOrt(v) + '" style="margin-left:6px;color:'
+                        + lesbareTextfarbe('#DC2626') + '">🩹 −' + v.folgeschaden.pace + '</span>').join('');
                     const rows2 = paceHist.map((e, i) => {
                         const rp    = Math.round(e.pace);
                         const rpot  = e.pot !== null ? Math.round(e.pot) : null;
@@ -61134,7 +61200,7 @@ Empfohlene Wertebereiche:
                             '<td style="padding:4px;min-width:130px"><div style="position:relative;border-radius:3px;overflow:hidden;height:1.4rem;background:rgba(128,128,128,0.12);border:1px solid rgba(128,128,128,0.25)">' +
                             (rpot ? '<div style="position:absolute;top:0;bottom:0;left:0;width:' + potw + '%;background:rgba(139,92,246,0.25)"></div>' : '') +
                             '<div style="position:absolute;top:0;bottom:0;left:0;width:' + pw + '%;background:rgba(128,128,128,0.35)"></div>' +
-                            '<div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 4px;font-weight:bold">' + rp + trendStr + totalStr + '</div>' +
+                            '<div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 4px;font-weight:bold">' + rp + trendStr + totalStr + _fsMarke(e.year) + '</div>' +
                             '</div></td>' +
                             '<td class="p-1 text-center text-tertiary">' + (rpot || '–') + '</td>' +
                             '<td class="p-1 text-center text-tertiary">' + (rcon !== null ? rcon : '–') + '</td>' +
