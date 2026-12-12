@@ -5887,3 +5887,27 @@ Messung `verletzungen-sim.js 1983 8 3` danach: 1,50 Verletzungen je Saison (Qual
 0,17; vorher 1,13 bzw. 1,25 im Lauf davor — Streuung bei 24 Saisons groß), Karriereende durch Verletzung 0,13, alle
 Karriereenden 3,42 (vorher 3,17). Ticker-Parität 40/40.
 
+### Pace-Folgeschaden und Off-Season „Verletzungen & Vertretungen“ (12.12.2026, v0.9.21.89)
+Folgeschaden beim Unfall gewürfelt, bei der Rückkehr fällig (`FOLGESCHADEN`, `_folgeschadenWuerfeln`): Pace und Potenzial
+sinken gleich (leicht 1–2, deutlich 3–4, schwer 5–7), kein Abbau. **Gesetzt, nicht gemessen** — keine Datenquelle für bleibende
+Folgen; Orientierung Wendlinger nach 1994 (ja), Lauda 1976 und Häkkinen 1995 (nein). **Messfalle:** in echten Jahren setzen
+Saisonstart (Phase 4b), Laden (sanitize, 2 Stellen), Fahrerzuweisung und `simulateRace` (`_effPace` aus `PACE_RATINGS`) die Pace
+realer Fahrer neu — ohne Abzug dort wäre der Schaden verpufft; `folgeschadenAbzug(d)` wird an allen fünf Stellen abgezogen.
+`verletzungen-sim.js 1983 8 3`: Folgeschaden bei 11 % von 37 Rückkehrern (leicht 2, deutlich 2), Ø −2,8 Pace; 0 Starts in 117
+Ausfallrennen; Ticker-Parität 40/40. **Streuung:** derselbe Lauf (8 × 3 Saisons ab 1983) ergab 1,08 · 1,25 · 1,50 · 1,83
+Verletzungen je Saison; Quali und Training gezählt 6 : 5 (gleich wahrscheinlich, wie gewollt). Zum Eichen auf 1,4 (80er) reicht
+8 × 3 nicht — längerer Lauf nötig.
+**Langer Lauf** (`verletzungen-sim.js 1963,1973,1983,1993,2003,2013 8 5`, 240 Saisons, Nutzer-Terminal): Verletzungen je Saison
+Spiel / real — 60er 1,09 / 1,0 · 70er 1,10 / 0,9 · 80er 1,15 / 1,4 · 90er 1,55 / 1,2 · 2000er 1,05 / 0,7 · 2010er 0,50 / 0,4 ·
+2020er 1,80 / 1,2 (nur 5 Saisons). Streuung je Jahrzehnt ≈ ±0,17 (≈ 45 Fälle in 40 Saisons) → 80er, 90er, 2000er klar daneben.
+Folgeschaden 5–14 % der Rückkehrer, Ø −1,4 bis −2,7 Pace; 0 Starts in 569 Ausfallrennen. Messfalle: das Jahrzehnt zählt nach
+Jahr der Verletzung, ein Lauf ab 1963 füllt 1963–70. Nachgeeicht (Rennen und Wochenende gemeinsam, Krankheit unverändert):
+70er × 0,78, 80er × 1,245, 90er × 0,75, 2000er × 0,60; 60er/2010er im Rahmen gelassen.
+**Kontrolllauf nach dem Eichen** (gleicher Befehl): 60er 1,37 · 70er 0,80 · 80er 1,45 · 90er 0,97 · 2000er 0,72 · 2010er 0,75 ·
+2020er 1,00. **Messfalle Streuung:** die unveränderten Jahrzehnte sprangen zwischen den Läufen um +0,28 (60er 1,09 → 1,37) und
++0,25 (2010er 0,50 → 0,75) — die echte Streuung je Lauf liegt bei ≈ ±0,25, nicht ±0,17 (Läufe ab demselben Startjahr hängen
+zusammen, Verletzungen kommen gehäuft). Beide Läufe zusammen (Lauf 1 auf die neuen Faktoren umgerechnet): 70er ≈ 0,85 / 0,9 ·
+80er ≈ 1,42 / 1,4 · 90er ≈ 1,09 / 1,2 · 2000er ≈ 0,71 / 0,7 — passt. 60er ≈ 1,23 / 1,0 (Sheet vor 1970 lückenhaft, real eher
+höher) und 2010er ≈ 0,62 / 0,4 (real nur ≈ 4 Fälle in 10 Saisons) bleiben unverändert. Browser (Spielstand 1999): Off-Season 1998 zeigt Noda ❤️‍🩹, Marques 🏁, Tuero ❤️‍🩹 mit V-Vertreter
+verlinkt; Pace-Verlauf Schumacher (Folgeschaden zum Test gesetzt) „🩹 −3“ in der Rückkehrsaison 1997.
+
