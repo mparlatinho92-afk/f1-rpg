@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.83</title>
+    <title>F1 RPG v0.9.21.84</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.83 (aktuell) - 11.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.84 (aktuell) - 12.12.2026</div>
+                            <div>&#8226; FIX: Teilzeitfahrer mit Punkten steigen in den 1960ern/70ern nicht mehr zu oft zum Stammfahrer auf (naeher an der Realitaet)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.83 - 11.12.2026</div>
                             <div>&#8226; FIX: Stammfahrer, die real durch Tod oder Verletzung nur Teile einer Saison fuhren (Villeneuve 1982), fahren im Spiel die volle Saison statt zufaelliger Einzelrennen als Privatier</div>
                             <div>&#8226; FIX: Ein-Wagen-Rennen, die real nur durch so einen Ausfall entstanden, werden zu Zwei-Wagen-Rennen</div>
                             <div>&#8226; NEU: Label V in der Meldeliste fuer voruebergehende Vertreter (Ersatz fuer einen verstorbenen Fahrer), wer einspringt entscheidet der Markt</div>
@@ -23360,7 +23362,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.83';
+        const VERSION = '0.9.21.84';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -45401,6 +45403,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             pool.forEach(c => { c.score *= f; });
         }
 
+        // Schub fuer ueberzeugende Teilzeitfahrer je Dekade (Faktor auf den Pace-Schub unten).
+        // 1960er/70er 0 (12.12.2026): real hilft Punkten als Teilzeitfahrer dort kaum (Stamm im Folgejahr 17 % mit
+        // gegen 11 % ohne Punkte); mit Schub stiegen im Spiel 31 % auf, nur 26 % verschwanden (real 40 %). Ohne Schub
+        // 21–23 % / weg 40–44 %. 1980er: Schub ist nicht der Hebel (mit/ohne gleich im Rauschen, real n 14) → bleibt.
+        // Messung tests/teilzeit-aufstieg.js, BEFUNDE.md „Ueberzeugende Teilzeitfahrer im Markt“.
+        const AUFSTIEG_SCHUB_ERA = { 1950: 1, 1960: 0, 1970: 0, 1980: 1, 1990: 1, 2000: 1, 2010: 1, 2020: 1 };
+
         function processTeamChanges() {
             if (!simRule('transferSeasonEnd')) return [];
 
@@ -45429,7 +45438,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     || ((st.bestFinish != null) && st.bestFinish <= 6 && starts <= 6);
                 if (!impressed) return;
                 // Schub skaliert mit dem Erfolg, gedeckelt — kein Privateer wird über Nacht Star.
-                const bump = Math.min(6, 2 + (st.podiums || 0) * 2 + (st.wins || 0) * 2);
+                const _sf = AUFSTIEG_SCHUB_ERA[Math.min(2020, Math.max(1950, Math.floor(currentYear / 10) * 10))] ?? 1;
+                const bump = Math.round(_sf * Math.min(6, 2 + (st.podiums || 0) * 2 + (st.wins || 0) * 2));
+                if (bump <= 0) return;
                 d.pace = Math.min(92, (d.pace || 60) + bump);
                 d.potentialPace = Math.max(d.potentialPace || 0, d.pace + 2);
                 if (typeof d.reputation === 'number') d.reputation = Math.min(100, d.reputation + bump * 2);
