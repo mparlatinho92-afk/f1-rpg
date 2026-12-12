@@ -1,7 +1,7 @@
 # Verletzungen, Krankheit, Vertreter — Konzept
 
 **Status:** Mechanik eingebaut v0.9.21.86 (Unfall → Verletzung → Tod, Krankheit, Vertreter V, Rückkehr, Spättod,
-Karriereende, Protokoll `GAME_STATE.verletzungen`). Offen: Anzeige (✚ / ❤️‍🩹, V, Klammer-Info, Historie), Pace-Folgeschaden,
+Karriereende, Protokoll `GAME_STATE.verletzungen`). Anzeige v0.9.21.87 (✚ / ❤️‍🩹, V, Klammer-Info, Historie). Offen: Pace-Folgeschaden,
 Vertreter behalten (Bewertung).
 Eintrag in `FIXES_OFFEN.md` unter Rennsimulation verweist hierher. Vorstufe ist schon im Spiel (v0.9.21.83):
 reale Teilsaisons durch Tod/Ausfall mit Rückkehr werden volle Saisons (`data/vertretungen.js`), Label **V** für

@@ -5855,3 +5855,12 @@ Verletzung (`ERA_VERLETZUNG_JE_UNFALL`); Trainingsverletzung je Wochenende (`ERA
   (Sheet überzeichnet: bekannte Fälle). Beobachtung.
 - **Messfalle:** 1960er etwas hoch (1,38 gegen 1,0) — Trainingswurf 0,50 je Saison; Sheet vor 1960 unvollständig, nicht nachgeeicht.
 
+### Anzeige Verletzungen (12.12.2026, v0.9.21.87, Browser-Prüfung)
+`verletzungsAnzeige`/`verletzungsAbzeichen` lesen nur `GAME_STATE.verletzungen` (Meldeliste, Steckbrief-Kopf, Karriere-Historie,
+zurückgeblätterte Saisons). Geprüft per Playwright (Start 1984, kein Konsolenfehler): laufende Saison ✚ „fehlt seit R1 1985“
+(Unfall im letzten Rennen → ab R1 des Folgejahres), ❤️‍🩹 „fehlte R9 1984, vertreten durch …“, Vertreter V „vertritt … (…)“;
+Saison 1984 zurückgeblättert zeigt Symbol, V und Klammer wie damals; im Folgejahr ohne Bezug kein Abzeichen, Karriere-Historie
+behält den Eintrag (Mansell 1984 „fehlte R2–R9 1984, vertreten durch Alan Jones“).
+**Beobachtung:** die Rennergebnis-Matrix im Steckbrief zeigt die Ausfallrennen als „nicht gemeldet“ (schraffiert), nicht als
+verletzt. **Beobachtung:** zurückgeblätterte Meldelisten führen Fahrer mit Teamwechsel mehrfach (bestehende Logik `_rennFahrer`).
+
