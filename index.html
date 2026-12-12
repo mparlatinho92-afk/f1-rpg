@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.89</title>
+    <title>F1 RPG v0.9.21.90</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.89 (aktuell) - 12.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.90 (aktuell) - 12.12.2026</div>
+                            <div>&#8226; NEU: Vertreter werden zum Saisonende gegen den Teamkollegen bewertet (Punkte je Meldung, Duelle)</div>
+                            <div>&#8226; NEU: Ueberzeugende Vertreter sind im Fahrermarkt begehrter, vor allem beim eigenen Team, und werden eher verlaengert</div>
+                            <div>&#8226; NEU: Off-Season-Fenster markiert ueberzeugende Vertreter mit Stern</div>
+                            <div>&#8226; FIX: Vertretungsvertrag gilt nur bis Saisonende, danach entscheidet der Markt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.89 - 12.12.2026</div>
                             <div>&#8226; NEU: Bleibender Pace-Folgeschaden nach Verletzungen (leicht, deutlich, schwer), abhaengig von Art und Schwere</div>
                             <div>&#8226; NEU: Pace-Verlauf im Steckbrief zeigt den Folgeschaden in der Saison der Rueckkehr</div>
                             <div>&#8226; NEU: Off-Season-Fenster mit Abschnitt Verletzungen und Vertretungen (Emojis, Vertreter mit V, Zustand, Folgeschaden)</div>
@@ -4635,7 +4640,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.89';
+        const VERSION = '0.9.21.90';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -12233,9 +12238,49 @@
             const rep = acquireSeatDriver(driver._verletzt.team, year, { replacedVictim: { id: driver.id, name: driver.name } });
             if (!rep) return;
             rep.driver._vertretung = { jahr: year, fuer: driver.name, fuerId: driver.id, grund: e.art === 'Krankheit' ? 'Krankheit' : 'Verletzung' };
+            rep.driver.contractEnd = year;   // Vertretung = Vertrag bis Saisonende, danach entscheidet der Markt (vertreterBewerten)
             e.vertreter = rep.driver.name; e.vertreterId = rep.driver.id;
             (e.vertreterListe = e.vertreterListe || []).push({ id: rep.driver.id, name: rep.driver.name, jahr: year });
         }
+
+        // === VERTRETER BEHALTEN (Nutzer 12.12.2026, VERLETZUNGEN_PLAN.md) ===
+        // Saisonende, vor dem Markt: jeder Vertreter der Saison (Verletzung/Krankheit aus dem Protokoll, Tod aus seasonDeaths)
+        // gegen den Teamkollegen in denselben Rennen. Ueberzeugt = Quote (Punkte je Meldung, DNQ zaehlt) ≥ Teamkollege UND
+        // (Punkte > 0 ODER ≥ Haelfte der Duelle; Ausfall zaehlt hinten) — wie tests/vertreter-real.js --folge.
+        // Wirkung nur im Markt (VERTRETER_BONUS), kein Pace-Schub. Real (F1DB 1950–2024): Stamm im Folgejahr 49 % gegen 29 %,
+        // beim selben Team 22 % gegen 11 % (BEFUNDE „Vertreter behalten: real“).
+        function vertreterBewerten() {
+            const y = GAME_STATE.currentYear, res = GAME_STATE.results || [];
+            const alle = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])];
+            const faelle = [];
+            for (const e of GAME_STATE.verletzungen || []) for (const vl of (e.vertreterListe || []))
+                if (vl.jahr === y) faelle.push({ id: vl.id, team: e.team, fuerId: e.id, fuer: e.name, ziel: vl });
+            for (const t of GAME_STATE.seasonDeaths || [])
+                if (t.replacementId && t.replacementTeam) faelle.push({ id: t.replacementId, team: t.replacementTeam, fuerId: t.driver, fuer: t.name, ziel: t });
+            const _id = x => typeof x === 'string' ? x : x && (x.driver || x.id);
+            for (const f of faelle) {
+                let vm = 0, vp = 0, tm = 0, tp = 0, dw = 0, dn = 0;
+                for (const r of res) {
+                    if (istIndy500(r, y)) continue;
+                    const es = (r.results || []).filter(x => x.team === f.team);
+                    const ev = es.find(x => x.driver === f.id);
+                    const ohne = !ev && [...(r.dnq || []), ...(r.dnpq || []), ...(r.dns || [])].some(x => _id(x) === f.id);
+                    if (!ev && !ohne) continue;
+                    vm++; vp += ev ? (ev.points || 0) : 0;
+                    for (const k of es.filter(x => x.driver !== f.id && x.driver !== f.fuerId)) {
+                        tm++; tp += k.points || 0; dn++;
+                        if (ev && !ev.dnf && (k.dnf || (ev.position || 99) < (k.position || 99))) dw++;
+                    }
+                }
+                const ueb = vm > 0 && vp / vm >= (tm ? tp / tm : 0) && (vp > 0 || (dn > 0 && dw / dn >= 0.5));
+                f.ziel.ueberzeugt = ueb;
+                const d = alle.find(x => x.id === f.id);
+                if (d && ueb) d._ueberzeugt = { jahr: y, team: f.team, fuer: f.fuer, fuerId: f.fuerId };
+                if (ueb) logInfo('TRANSFER', `⭐ Vertreter ${d ? d.name : f.id} hat überzeugt (für ${f.fuer}: ${vm} R., ${vp} Pkt., Duelle ${dw}/${dn})`);
+            }
+        }
+        // Ueberzeugt in DIESER Saison (Markt laeuft am Saisonende, currentYear = abgelaufene Saison)
+        const vertreterUeberzeugt = (d, y) => !!(d && d._ueberzeugt && d._ueberzeugt.jahr === y);
 
         // === ANZEIGE VERLETZUNGEN (v0.9.21.87, Nutzer 12.12.2026) ===
         // Symbol (✚ verletzt / ❤️‍🩹 genesen), V und Klammer-Info gelten gemeinsam vom Unfalljahr bis zum Ende der Saison der
@@ -16350,6 +16395,10 @@
                     || entries[entries.length - 1];
             });
 
+            // Ueberzeugender Vertreter der Saison (vertreterBewerten) → Hinweis in Bewegungen und Verlaengerungen
+            const _uJahr = year === GAME_STATE.currentYear ? year - 1 : year;
+            const _vtHinweis = id => { const d = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].find(x => x.id === id);
+                return d && d._ueberzeugt && d._ueberzeugt.jahr === _uJahr ? ` · ⭐ überzeugender Vertreter (für ${d._ueberzeugt.fuer})` : ''; };
             const movHtml = resolved.map(t => {
                 const from = t.fromTeam && t.fromTeam !== '-' ? t.fromTeam : null;
                 // „–“/„-“ als toTeam heisst: kein Zielteam (Abgang, z. B. andere Serie) – vorher „Kick Sauber → –“
@@ -16378,11 +16427,11 @@
                     emoji  = knownArrow ? t.typeEmoji : dirArrow(from, to);
                     detail = `${tL(from)} → ${_zielL(to)}`;
                 }
-                return row(emoji, dL(t.driverId, t.driverName), detail);
+                return row(emoji, dL(t.driverId, t.driverName), detail + (to ? _vtHinweis(t.driverId) : ''));
             }).join('');
 
             const renewHtml = transfers.filter(t => t.type === 'renewal' && t.driverName)
-                .map(t => row('📝', dL(t.driverId, t.driverName), `${tL(t.fromTeam)}${t.fromTeam && teamNameAb(t.fromTeam, year + 1) !== t.fromTeam ? ' → ' + tL(teamNameAb(t.fromTeam, year + 1)) : ''} bis ${t.newContractEnd ?? '?'}`)).join('');
+                .map(t => row('📝', dL(t.driverId, t.driverName), `${tL(t.fromTeam)}${t.fromTeam && teamNameAb(t.fromTeam, year + 1) !== t.fromTeam ? ' → ' + tL(teamNameAb(t.fromTeam, year + 1)) : ''} bis ${t.newContractEnd ?? '?'}${_vtHinweis(t.driverId)}`)).join('');
             // Paket C: Nachruf/Abschied regenerieren — bevorzugt aus eingefrorenen
             // Feldern (histId/birthYear/obitStats, ab v0.9.14.42), sonst Live-Lookup-
             // Fallback für Alt-Saisons. Deterministisch → wortgleich mit dem
@@ -16428,7 +16477,7 @@
                 let lage = !zr.startsWith('seit') ? zr : (v.karriereEnde || v.endeJahr) && !fahrer ? `${zr.replace('seit', 'ab')}, Karriereende` : zr;
                 if (fahrer && emo === '✚') { const p = _verletzungPrognose(v, fahrer); lage += `, ${_verletzungZustand(v, fahrer)}${p ? ', zurück ab ' + p : ''}`; }
                 const ver = [...new Map((v.vertreterListe || (v.vertreterId ? [{ id: v.vertreterId, name: v.vertreter }] : [])).map(x => [x.id, x])).values()]
-                    .map(x => `<span class="text-xs px-1 rounded" style="background:rgba(96,165,250,0.15);color:${lesbareTextfarbe('#60A5FA')}">V</span> ${dL(x.id, x.name)}`).join(', ');
+                    .map(x => `<span class="text-xs px-1 rounded" style="background:rgba(96,165,250,0.15);color:${lesbareTextfarbe('#60A5FA')}">V</span> ${dL(x.id, x.name)}${x.ueberzeugt ? ' <span title="hat als Vertreter überzeugt">⭐</span>' : ''}`).join(', ');
                 const fs = v.zurueck && v.zurueck.jahr <= _vSaison && v.folgeschaden ? ` · Folgeschaden ${v.folgeschaden.grad} (−${v.folgeschaden.pace})` : '';
                 return row(emo, dL(v.id, v.name), `${tL(v.teamName)} · ${krank ? 'Krankheit' : v.art + ' (' + v.schwere + ')'} · ${VERLETZUNG_URSACHE[v.quelle] || 'Unfall'} R${v.rennenIdx + 1} · ${lage}${ver ? ' · ' + ver : ''}${fs}`);
             }).join('');
@@ -23206,6 +23255,7 @@
             // Ruhestandsliste, nicht im Pool — autoAddNewDrivers hielte ihn sonst für neu und legte ihn doppelt an.
             pruefeComebacks(GAME_STATE.currentYear + 1);   // vor dem Markt, damit Teams sie sehen (06.12.2026)
             autoAddNewDrivers(GAME_STATE.currentYear + 1);
+            vertreterBewerten();   // ueberzeugende Vertreter → Bonus im Markt (VERTRETER_BONUS)
             processTeamChanges();
 
             GAME_STATE._seasonEndEventsProcessed = true;
@@ -27162,6 +27212,10 @@
         // 21–23 % / weg 40–44 %. 1980er: Schub ist nicht der Hebel (mit/ohne gleich im Rauschen, real n 14) → bleibt.
         // Messung tests/teilzeit-aufstieg.js, BEFUNDE.md „Ueberzeugende Teilzeitfahrer im Markt“.
         const AUFSTIEG_SCHUB_ERA = { 1950: 1, 1960: 0, 1970: 0, 1980: 1, 1990: 1, 2000: 1, 2010: 1, 2020: 1 };
+        // Ueberzeugende Vertreter (vertreterBewerten): Los-Faktor beim eigenen Team / bei anderen Teams, Chance auf Verlaengerung,
+        // wenn er zum Saisonende noch im Cockpit sitzt. Geeicht auf F1DB: Stamm 49 % / 29 %, selbes Team 22 % / 11 %
+        // (tests/vertreter-sim.js gegen tests/vertreter-real.js --folge).
+        const VERTRETER_BONUS = { eigen: 1.4, fremd: 1.1, bleibt: 0.3 };   // 12.12.2026: ohne 1,57/1,53 · 2,0/1,4/0,6 → 1,9/2,6 · so 1,50/2,0 (real 1,69/2,0)
 
         function processTeamChanges() {
             if (!simRule('transferSeasonEnd')) return [];
@@ -27498,6 +27552,16 @@
                 // Wer real doch wechselte, steht bewusst NICHT in der Tabelle
                 // (Gurney, Rebaque, Amon, Emery, de Klerk) — Beleg in data/hist.js.
                 if (driverTeam && isLoyalOwnerDriver(driver, driverTeam.histId || driverTeam.id)) {
+                    return;
+                }
+                // Ueberzeugender Vertreter, der zum Saisonende noch im Cockpit sitzt (Stammfahrer fehlt weiter oder hoert auf)
+                if (driverTeam && vertreterUeberzeugt(driver, currentYear) && driver._ueberzeugt.team === driverTeam.id
+                    && Math.random() < VERTRETER_BONUS.bleibt) {
+                    driver.contractEnd = currentYear + 1;
+                    driver._movedThisSeason = true;
+                    changes.push({ driverId: driver.id, driverName: driver.name, type: 'renewal', contractSource: 'expired',
+                        fromTeam: driverTeam.name || '–', newContractEnd: driver.contractEnd, score: eval_.score, vertreter: true });
+                    logInfo('TRANSFER', `📝 ${driver.name} bleibt bei ${driverTeam.name} (überzeugender Vertreter)`);
                     return;
                 }
 
@@ -27953,6 +28017,9 @@
                         }
                     });
 
+                    // Ueberzeugender Vertreter: beim eigenen Team und bei anderen begehrter (VERTRETER_BONUS)
+                    _cands.forEach(c => { if (vertreterUeberzeugt(c.driver, currentYear))
+                        c.score *= c.driver._ueberzeugt.team === team.id ? VERTRETER_BONUS.eigen : VERTRETER_BONUS.fremd; });
                     poolLoseSkalieren(_cands);
                     // Top-Teams losen nur unter ihren POOL_LOSE besten Kandidaten. Sonst bekam jeder
                     // schwache Fahrer das Mindestlos 5 (pace 76 nur 14), und die Masse schlug den einen
