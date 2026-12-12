@@ -9,6 +9,8 @@
  * ⚠ Die aelteren Realwerte in BEFUNDE.md (1984–91 „2,00 (0,63)“) haben eine andere Definition — nicht vergleichen.
  * Messfalle: Rueckkehr nur innerhalb des Laufs messbar — spaete Abgaenge haben kaum Zeit zurueckzukommen.
  * Zusaetzlich: Karriereenden (Ruecktritt/Tod) unter den Abgaengen, damit „weg“ und „ohne Cockpit“ trennbar sind.
+ * Seit 12.12.2026 zaehlt auch die Rueckkehr nach Ruecktritt (Comeback) als „zurueck“ — real sind das 3 der 6 Faelle
+ * (Jones, Prost, Mansell); vorher fielen sie aus der Zaehlung (Messfalle).
  */
 'use strict';
 process.env.SIMCORE_FROM_INDEX = '1';
@@ -19,7 +21,7 @@ const LAEUFE = parseInt(process.argv[4]) || 2;
 const c = getContext();
 const G = () => c.GAME_STATE;
 
-let abg = 0, rueck = 0, beendet = 0, jahre = 0;
+let abg = 0, rueck = 0, rueckRuecktritt = 0, beendet = 0, jahre = 0;
 const namen = [];
 for (let l = 0; l < LAEUFE; l++) {
     c.initFromYear(START);
@@ -41,8 +43,8 @@ for (let l = 0; l < LAEUFE; l++) {
         for (const id of oben[y]) {
             if (gestartet[y + 1].has(id)) continue;
             abg++;
-            if (karriereEnde[y].has(id)) { beendet++; continue; }
             const zurueck = gestartet.slice(y + 2).some(s => s.has(id));
+            if (karriereEnde[y].has(id)) { beendet++; if (zurueck) { rueck++; rueckRuecktritt++; } continue; }
             if (zurueck) rueck++;
             else if (l === 0) {
                 const d = [...G().drivers, ...(G().reservePool || [])].find(x => x.id === id);
@@ -52,5 +54,5 @@ for (let l = 0; l < LAEUFE; l++) {
     }
 }
 console.log(`Start ${START}, ${SAISONS} Saisons × ${LAEUFE}: Abgaenge obere Haelfte ${(abg / jahre).toFixed(2)} je Saison, `
-    + `davon Karriereende ${(beendet / jahre).toFixed(2)}, zurueck ${(rueck / jahre).toFixed(2)}`);
+    + `davon Karriereende ${(beendet / jahre).toFixed(2)}, zurueck ${(rueck / jahre).toFixed(2)} (davon nach Ruecktritt ${(rueckRuecktritt / jahre).toFixed(2)})`);
 if (namen.length) console.log('Lauf 1, ohne Cockpit und nicht zurueck: ' + namen.join(' · '));

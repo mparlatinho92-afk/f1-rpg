@@ -600,6 +600,13 @@ ist ein anderer als 1960 in einem Spiel ab 1950.
 `node tests/rueckkehr.js 1983 8 4` (≈ 3 min). Abgang = obere Tabellenhälfte (≥ halbe Saison) ohne Start im Folgejahr,
 getrennt nach Karriereende; Rückkehr = startet später wieder. Real-Werte stehen im Skriptkopf (BEFUNDE.md).
 ⚠ Messfalle: ~0,3 Fälle je Saison — mit 4 Läufen kippt die Richtung zwischen Startjahren; ≥ 10 Läufe im eigenen Terminal.
+Seit 12.12.2026 zählt auch Rückkehr nach Rücktritt (Spalte „nach Rücktritt“), vorher fielen Comebacks heraus (real 3 der 6).
+Alle Comebacks unabhängig von der oberen Hälfte: `GAME_STATE.comebacks` je Saison zählen (BEFUNDE 12.12.2026).
+
+### `ex-top-real.js` — Top aus eigener Sicht an F1DB (12.12.2026)
+`node tests/ex-top-real.js [--vorsprung=2] [--liste=1985] [--fahrer=a,b]` (Sekunden). Top-Saisons je Fahrer (Quote Punkte/Meldungen
+inkl. DNQ, hochgerechnet, gegen Konstrukteursrang und Teamkollegen), Anteil je Dekade gegen „Sieger“, gleitender Anteil realer
+Rückkehrer, reale Ex-Top-Comebacks je Dekade (Eichung `COMEBACK_STAR_CHANCE`). Spielseite: `_topSaisonBewerten` in index.html.
 
 ### `spaeteinstieg.js` / `rueckkehr-real.js` — Ersatzfahrer-Spur und reale Rückkehrer (10.12.2026)
 `node tests/spaeteinstieg.js tests/output/<Export>.json`: nachträgliche Saisoneinstiege je Dekade real (F1DB) gegen einen
@@ -620,3 +627,7 @@ verletzungsbedingte Karriereenden gemischt.
 ### `verletzungen-real.js` — Dauer realer Ausfälle (11.12.2026)
 `node tests/verletzungen-real.js`: je Fall aus `tests/verletzungen-faelle.json` (Nutzer-Sheet) Team, längste Lücke in Teamrennen,
 Rückkehr (auch Folgejahr) oder „nie (Team)“. Grundlage `VERLETZUNGEN_PLAN.md`.
+
+### `teilzeit-aufstieg.js` — Teilzeitfahrer im Folgejahr (11.12.2026)
+`node tests/teilzeit-aufstieg.js --real` (F1DB je Dekade) und `node tests/teilzeit-aufstieg.js 1960 8 3` (Sim, ≈ 3 min):
+Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: real ab 1980 nur 13–14 Fälle mit Punkten je Dekade.

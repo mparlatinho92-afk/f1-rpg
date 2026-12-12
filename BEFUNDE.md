@@ -5733,3 +5733,88 @@ vorübergehendem Einsatz (`_vertretung`: Ersatz für einen Verstorbenen; Verletz
 Test Start 1982, je 3 Läufe: normal Villeneuve 15–16/16 Starts (vorher 1/16), Tambay wartet (einmal 1 Start als Ersatz bei
 Arrows); Villeneuve-Tod nach R5 erzwungen → Tambay springt bei Ferrari ein (10–12 Starts). Ferrari behält einzelne
 Ein-Wagen-Rennen über Pironis realen Teilplan (12, „keine Rückkehr“). Ticker-Parität 40/40, Indy-Wächter grün.
+
+## Überzeugende Teilzeitfahrer im Markt (11.12.2026, Messung; 12.12.2026 Fix 1960er/70er)
+
+Frage (Spielstand Start 1982, Villeneuve): steigt, wer als Privatier/Ersatz überzeugt, im Spiel zu selten auf?
+`tests/teilzeit-aufstieg.js` — Teilzeit = Starts < halber Kalender, „mit Punkten“ = Punkte > 0; Folgejahr Stamm / Teilzeit
+(„Zeitarbeiter“) / weg. Real (F1DB, `--real`) gegen frische Sims (3 Läufe × 8 Saisons):
+
+| | real mit Punkten | Spiel mit Punkten | real ohne | Spiel ohne |
+|---|---|---|---|---|
+| 1960er | 17 / 43 / 40 % (n 42) | 30 / 47 / 24 % (n 148) | 11 / 32 / 57 % | 14 / 32 / 55 % |
+| 1980er | 36 / 29 / 36 % (n 14) | 61 / 16 / 23 % (n 31) | 32 / 16 / 52 % | 41 / 26 / 33 % |
+
+**Negativergebnis:** das Spiel belohnt Punkte schon stärker als real (weniger „weg“, mehr Aufstieg); der Zeitarbeiter
+(Teilzeit → wieder Teilzeit) entsteht emergent und trifft 1960er real (47 gegen 43 %). Kein zusätzlicher Bonus.
+Villeneuve 1982 war die künstliche Teilsaison (1 Start), seit v0.9.21.83 behoben. `_provenPrivateer` (Aufstieg
+Privatier → Werk, v0.9.15.6) wird gesetzt, aber nirgends gelesen — Beobachtung. De Cesaris 1983 (real Stammfahrer,
+im fortgesetzten Spiel ohne Cockpit) ist laut Nutzer emergent in Ordnung; skriptet wird nur das Startjahr.
+
+**Nachtrag 12.12.2026 — Gewichtung näher an real (Nutzer).** Hebel ist der Pace-Schub „Aufstieg Privatier → Werk“
+(+2…6 bei Punkten/Podium) in `processTeamChanges`, jetzt je Dekade `AUFSTIEG_SCHUB_ERA`. Real hilft Punkten als
+Teilzeitfahrer in den 1960ern/70ern kaum (Stamm 17 vs. 11 % bzw. 27 vs. 18 %), ab 1990 deutlich (46 vs. 20 %).
+Sims 4 Läufe × 8 Saisons, mit Punkten (Stamm / Teilzeit / weg):
+
+| Lauf | Schub 1 | Schub 0,5 | Schub 0 | real |
+|---|---|---|---|---|
+| Start 1960 | 31 / 44 / 26 (n 147) | 30 / 42 / 27 (n 201) | 23 / 33 / 44 (n 135) | 60er 17 / 43 / 40 |
+| Start 1966 | – | – | 21 / 39 / 40 (n 175) | 70er 27 / 27 / 46 |
+| Start 1979 / 1983 | 42 / 14 / 44 (n 36) | – | 58 / 11 / 31 · 54 / 15 / 30 | 80er 36 / 29 / 36 (n 14) |
+| Start 1993 | 71 / 0 / 29 (n 17) | – | – | 90er 46 / 15 / 38 (n 13) |
+
+→ 1960/1970 = 0, Rest 1. **Messfalle:** Schub 0,5 rundet auf +1 und wirkt wie 1. **Negativergebnis 1980er:** ohne Schub
+nicht näher an real, Läufe streuen 42–61 % Stamm (n 31–55) — der Schub ist dort nicht der Hebel. Ab 1990 liegt das
+Spiel eher zu hoch (71 gegen 46 %), aber n 17 gegen n 13 — Beobachtung, kein Eingriff.
+
+## Rückkehr starker Fahrer: Messfalle und Comebacks in Realjahren (12.12.2026, Fix)
+
+Ausgangswert: Rückkehr nach Abgang aus der oberen Hälfte im Spiel 0,12 je Saison gegen real 0,38 (1980–95, 6 Fälle).
+- **Messfalle `tests/rueckkehr.js`:** Abgänge mit Karriereende wurden nie auf Rückkehr geprüft. Real sind 3 der 6 Fälle
+  Comebacks nach Rücktritt oder Auszeit (Jones 83, Prost 93, Mansell 94). Jetzt gezählt, eigene Spalte „nach Rücktritt“.
+- **Befund:** Im Spiel gab es mit Start 1983 trotzdem **0,00 Comebacks nach Rücktritt.** Zwei Ursachen in `pruefeComebacks`:
+  (1) Realjahre ließen nur das reale Comeback-Jahr zu. Wer im Spiel zu einem anderen Zeitpunkt zurücktrat als real, blieb für immer weg.
+  (2) `_exTopFahrer` las nur `careerScores`, die es erst ab dem Simstart gibt. Jones, Rosberg und Laffite galten im Ruhestand
+  nicht als Ex-Top, Marc Surer schon.
+- **Fix:** Der reale Comeback-Pfad greift nur, wenn das reale Muster passt, sonst gilt auch in Realjahren `COMEBACK_STAR_CHANCE`
+  (0,12, unverändert). `_exTopFahrer` zählt jetzt zusätzlich, wer „Top aus eigener Sicht“ war (siehe unten). Erster Entwurf
+  „GP-Sieger“ verworfen (Nutzer: fünfmal Platz 2 zählt auch, ein Mittelfeld-Team ist mit dem regelmäßigen Punkter zufrieden).
+  Das wirkt auch auf die Top-Team-Regel für Ex-Top-Fahrer im Pool (`processTeamChanges`).
+
+| Messung (4 Läufe × 8, Start 1983) | zurück je Saison | davon nach Rücktritt |
+|---|---|---|
+| vorher (Zählung korrigiert) | 0,21 | 0,00 |
+| nur Kriterium Sieger | 0,29 / 0,39 | 0,04 / 0,00 |
+| Kriterium + Star-Chance in Realjahren (jetzt) | 0,29 / 0,21 | 0,00 / 0,04 |
+| Star-Chance 0,3 (verworfen) | 0,21 | 0,07 |
+| real 1980–95 | 0,38 (n 6, Poisson etwa 0,2–0,5) | 0,19 |
+
+**Messfalle 2:** `rueckkehr.js` sieht nur Comebacks von Fahrern, die im letzten Jahr in der oberen Hälfte lagen. Direkt
+gezählt (alle Comebacks, 3 Läufe × 8) ergibt sich: Start 1983 **0,29 je Saison, 0,25 davon gefahren** (Rosberg, Arnoux,
+Jarier, de Cesaris, Warwick …), vorher 0. Start 1995: 0,33 (Hill, Irvine, Coulthard …). Start 1960: 0,21, davon nur 0,08
+gefahren (Moss 1964 — emergent). Real gab es 1980–95 etwa 0,25 Star-Comebacks je Saison (Lauda 82, Jones 85, Prost 93,
+Mansell 94). Die Lücke von 0,12 auf 0,38 lag also zur Hälfte an der Messung. Was bleibt, liegt im Rauschen (±0,1 je Messung).
+
+### Top aus eigener Sicht: Top-Saisons gegen Konkurrenz und Team (12.12.2026, Fix)
+Regel (Nutzer): Quote = Punkte je Meldung **inklusive DNQ/DNPQ/DNS**, hochgerechnet auf den Kalender; wertbar ab max(3, ¼ Kalender)
+Meldungen. Top-Saison: Punkte > 0 und hochgerechneter Rang ≤ 5, oder Rang ≤ 2 × Konstrukteursrang − Vorsprung und Quote ≥ jedes
+wertbaren Teamkollegen. Ex-Top = gleitender Anteil (Gewichte wie `weightedCareerAverage`: letzte wertbare Saison ×4, ×3, ×2,
+ältere ×1) ≥ 0,4. Werkzeug `tests/ex-top-real.js` (F1DB).
+
+| Anteil aktiver Fahrer-Saisons, die bis dahin Top waren | Sieger (alt) | Vorsprung 0 | **2 (gewählt)** | 4 |
+|---|---|---|---|---|
+| 1960er | 24 % | 26 % | 25 % | 25 % |
+| 1980er | 32 % | 59 % | 57 % | 51 % |
+| 1990er | 24 % | 61 % | 58 % | 46 % |
+| 2010er | 39 % | 70 % | 61 % | 45 % |
+
+Vorsprung 4 verliert Brundle ganz (real Rückkehrer). Gleitender Anteil im Jahr vor der Pause: Jones 81 0,92 · Prost 91 0,94 ·
+Mansell 92 0,78 · Watson 83 0,75 · Lauda 79 0,57 · Warwick 90 0,50 · Brundle 89 0,45 → Schwelle 0,4; damit gelten 24–28 %
+aller wertbaren Abgänge ab 1960 als Ex-Top (≥ 0,34: 28 %, ≥ 0,5: 19 %).
+**Eichung Comeback-Chance:** real Rückkehr von Ex-Top-Fahrern (Anteil ≥ 0,4) nach ≥ 1 Jahr ohne Meldung binnen 2–4 Jahren je Saison:
+1980er 0,40 · 90er 0,60 · 2000er 0,50 · 2010er 0,30. Spiel (Comeback-Pfad, 3 Läufe × 8): Start 1983 0,38 (davon gefahren 0,17;
+Watson, Cheever, Palmer, de Angelis), Start 1995 0,54 (alle gefahren; Alesi, Frentzen, Herbert, Panis, aber auch Tuero, Fontana —
+Top aus eigener Sicht beim Hinterbänkler). `COMEBACK_STAR_CHANCE` 0,12 bleibt. `rueckkehr.js 1983 8 4`: zurück 0,21 (0,04 nach
+Rücktritt) — die obere Hälfte bleibt die engere Definition. Messfalle: Brundle/Warwick haben bei Start 1983 Anteil 0
+(keine wertbare Punkte-Saison vor 1983) — korrekt nach Regel.
+
