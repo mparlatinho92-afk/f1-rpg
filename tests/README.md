@@ -668,6 +668,12 @@ Teilzeitfahrer (überzeugt wie im Spiel / Platz ≤ 6 / ohne), roh und alters-be
 Messfalle: Elo-Werte von Teilzeitfahrern beruhen auf wenigen Rennen — der Folgejahreswert misst auch das Nachziehen der
 Bewertung, nicht nur echtes Lernen.
 
+### `wochenend-ersatz-real.js` — Ersatz am selben Wochenende (13.12.2026)
+`node tests/wochenend-ersatz-real.js [--liste] [--von=…] [--bis=…]` (Sekunden). Gesundheitliche DNS, DNS nach Trainingsunfall,
+Starter ohne Quali-Eintrag, Wechsel nach dem Training (Stammfahrer im FT1–FT3, nicht im Qualifying) je Dekade. Grundlage
+`WOCHEND_ERSATZ`. Messfallen: Trainingsdaten erst ab 1986; nur FT1 übersieht Wechsel nach FT2 (Mexiko 2026); ohne
+Stammfahrer-Filter zählen Freitags- und Rookie-Fahrer.
+
 ### `teilzeit-aufstieg.js` — Teilzeitfahrer im Folgejahr (11.12.2026)
 `node tests/teilzeit-aufstieg.js --real` (F1DB je Dekade; `--von=1979` Fenster passend zum Sim-Lauf, 8 Saisons = 7 Übergänge, mit 95-%-Spanne — gegen die Dekade zu vergleichen ist eine Messfalle) und `node tests/teilzeit-aufstieg.js 1960 8 3` (Sim, ≈ 3 min):
 Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: real ab 1980 nur 13–14 Fälle mit Punkten je Dekade.

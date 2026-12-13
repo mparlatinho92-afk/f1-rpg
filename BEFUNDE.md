@@ -6018,3 +6018,23 @@ Alle Ausfälle zusammen (auch geplante) lagen schon ohne Mechanik nahe real: 69/
 Mechanik 68/69/61/33/8 — 60er/70er darüber. **Negativergebnis:** 70er-Wert 0,35 statt 0,46 brachte die Ereignisse unter real
 (Verletzung 24 %, Entlassung 30 %), das Gesamtmaß nur auf 55 % — zurück auf 0,46 (Ereignisse sind das Ziel der Mechanik).
 
+## Ersatz am selben Wochenende statt DNS (13.12.2026, v0.9.21.93)
+
+Sheet: „Vertretungen am selben Wochenende statt DNS des Ausgefallenen, Häufigkeit real prüfen“. `tests/wochenend-ersatz-real.js`
+(F1DB 1950–2026): **nach dem Qualifying nie** — gesundheitliche DNS je Saison 50er 0,5 · 60er/70er 0,7 · 80er 1,1 · 90er 0,7 ·
+2000er/2010er 0,3 · 2020er 0,14, Ersatz im Rennen dabei 1 Fall (50er). Scheinbare „Ersatz nach Quali“-Treffer sind Starter
+ohne Quali-Zeit (Webber 2009, Alonso 2010) und Fahrerwechsel der 50er. **Nach dem Training** (Stammfahrer fährt FT1–FT3,
+fehlt im Qualifying, ein anderer steht drin): 1986–1999 kein Fall (13 Jahre mit Trainingsdaten), 2000–2026 17 Fälle —
+13 Krankheit/Verletzung (Irvine 2000 … Sainz 2024, Ricciardo 2023 Hand im FT2), 1 sportlich (Ocon → Hirakawa, Mexiko
+2026 nach FT2, Nutzer), 3 Freitagsfahrer-Rotationen 2004/05 (keine echten Wechsel). Gründe nicht in F1DB, nach Wissen
+zugeordnet. Verhältnis ab 2000: 13 Wechsel gegen 7 gesundheitliche DNS ohne Ersatz → 65 %.
+Messfalle: nur FT1 betrachtet übersieht Wechsel nach FT2 (Mexiko 2026, Hirakawa fuhr FT1 als Rookie in Ocons Wagen);
+ohne Stammfahrer-Filter zählen Freitags- und Rookie-FT1-Fahrer ab 2000 als Ersatz (257 statt 2 in den 2010ern).
+
+Fix `WOCHEND_ERSATZ` {bis 1999: 0, ab 2000: 0,65}: Trainingsverletzung → Vertreter fährt Qualifying und Rennen nur mit
+dieser Chance, sonst fehlt der Fahrer an diesem Wochenende (Team kurz) und der Vertreter kommt zum nächsten Rennen
+(`vertreterOffen`, danach `COCKPIT_LEER`). Quali-Verletzung unverändert DNS. Sportlicher Wechsel am Wochenende (1 Fall in
+27 Saisons) nicht nachgebaut. Prüfung mit erzwungenen Trainingsverletzungen (je 3 × 4 Saisons): Start 1985 22 Fälle, Team
+im Rennen immer mit einem Wagen weniger; Start 2003 34 Fälle, 21 mit Vertreter im selben Rennen (62 %). Kein Verletzter
+gestartet, Ticker-Parität 40/40.
+
