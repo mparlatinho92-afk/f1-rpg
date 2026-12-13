@@ -615,6 +615,22 @@ Datei; großer Lauf `1963,1973,1983,1993,2003,2013 8 5` ≈ 40 min im eigenen Te
 `--out=datei`. Überzeugte / nicht überzeugte Vertreter: Stamm, selbes Team, weg im Folgejahr — gegen `vertreter-real.js --folge`.
 Messfalle: cmd liest `>` in `set SIMCORE_PATCH=…~>…` als Umleitung — deshalb der Schalter statt `set`.
 
+### `privatier-real.js` — Privatier oder nur Ersatz? (13.12.2026)
+`node tests/privatier-real.js [--liste[=ersatz|abgang|zusatz|gemischt]] [--von=1950] [--bis=2025]` (Sekunden). Dritte Fahrer je
+Konstrukteur (Hauptteam der Saison) nach F1DB: Zusatzwagen (Privatier richtig), nur Ersatz, Abgang, gemischt; Spalte „geloest“ =
+über `data/vertretungen.js` behoben. Messfalle: ohne Hauptteam-Filter zählen Teamwechsler doppelt (Daly 1982).
+
+### `cockpit-luecke.js` — Cockpit kurz leer, real (13.12.2026)
+`node tests/cockpit-luecke.js [--liste] [--alle] [--von=…] [--bis=…]` (Sekunden). Stammfahrer (≥ 3 Teamrennen bis zum Ausfall,
+davon ≥ 80 %) fehlt im nächsten Teamrennen: fährt das Team mit weniger Wagen, wie lange, je Dekade, Grund und Wagenzahl vorher.
+Grundlage `COCKPIT_LEER`. Messfallen: Rennen, an denen das Team gar nicht meldete (Imola 1982, FOCA-Boykott), zählen nicht;
+ohne Stammfahrer-Filter (`--alle`) zählen geplante Einmal-Wagen der 50er–70er als Ausfall.
+
+### `cockpit-luecke-sim.js` — Cockpit kurz leer im Spiel (v0.9.21.91)
+`node tests/cockpit-luecke-sim.js 1955,1962,1968,1972,1978,1982,1988,1992 6 3 --out=datei` (≈ 3 min) · `--ohne` Gegenprobe.
+Dasselbe Maß aus `GAME_STATE.results` plus je Ereignis (Tod, Verletzung, Entlassung) gegen real. Messfalle: DNQ/DNS stehen
+nur als Kurz-ID ohne Team in den Ergebnissen — Team aus dem nächstgelegenen Rennergebnis des Fahrers.
+
 ### `unfaelle.js` — Unfall-Ausfälle real gegen Sim (12.12.2026)
 `node tests/unfaelle.js --real [--jahre=1964,1965]` (Sekunden) · `node tests/unfaelle.js 1965,1985,1995 2` (≈ 1 min je Jahr).
 Grundlage der Kette Unfall → Verletzung → Tod. Messfalle: einzelne Jahre schwanken real stark (1965: 1 Unfall).

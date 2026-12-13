@@ -5950,3 +5950,48 @@ Log-Maß).
 selbes Team 2,0 (real 1,69 · 2,0) — im Rahmen (± 0,3 bei n ≈ 90). „Weg“ der Überzeugten schwankt über die drei Läufe 28 / 33 / 43 %
 (Läufe ab demselben Startjahr hängen zusammen, Streuung größer als binomial); nicht nachgeeicht. **Beobachtung:** beide Gruppen werden ≈ 8 Pp. zu oft Stamm — die Ersatzsuche holt oft
 etablierte Stammfahrer als Vertreter (Spielstand 1999: Senna für Frentzen 1994, Mansell für de Cesaris 1990); eigenes Thema.
+
+## Privatier oder nur Ersatz? (13.12.2026, v0.9.21.91)
+
+Anlass: Andretti 1982 war im Spiel ein sporadischer Privatier, real hat er nur vertreten (Williams für Reutemann, Ferrari für
+Pironi). `tests/privatier-real.js` (F1DB 1950–2025): Das Spiel macht je Team die zwei Fahrer mit den meisten Meldungen zu
+Werksfahrern, alle weiteren zu Privatiers. Von **1116 dritten Fahrern** (Hauptteam-Filter) sind 541 echte Zusatzwagen, 316
+reine Ersatzfahrer, 161 Abgänge (Stammfahrer, der die Saison nicht beendete) und 98 gemischt. **Vorher falsch als Privatier:
+360 (32 %)**, ab 1980 rund zwei Drittel; ab 1990 gibt es real keinen Zusatzwagen mehr.
+
+Fix: `tools/build-vertretungen.js` deckt jetzt auch „Ende“ ab (Rücktritt, Entlassung, Wechsel). Der Abgänger fährt im Spiel
+die volle Saison (Nutzer: Reutemann fährt durch, außer das Spiel entscheidet Entlassung, Verletzung oder Tod), reine Vertreter
+starten im Pool, ein Abgänger, der real zu einem anderen Team wechselte, um dort einen Abgang zu ersetzen, bleibt im Startjahr
+bei seinem ersten Team (`um`, Daly 1982 bei Theodore). Grenzen: nur Teams mit höchstens zwei Wagen beim ersten Rennen (Rotation
+der Mehrwagenteams ist Plan), nur wenn jemand das Cockpit übernahm, nur wenn die Kette aufgeht (sonst Realplan). Rückkehr-Fälle
+zählen jetzt alle Lücken, nicht nur die erste (Mansell 1982: Moreno R9, Lees R11 — vorher brach daran die Kette 1982).
+Ergebnis: 75 Saisons, 428 Stammfahrer voll (vorher 274), 484 reine Vertreter (197), 283 Wagen-Rennen (180).
+**Noch falsch als Privatier: 195 (17 %)**, ab 1980 6–16 % je Dekade. Test Start 1982 (8 Läufe): Reutemann 12–15 Starts für
+Williams, Andretti 0–2 und Tambay 0–1 als Vertreter, Daly 13–15 bei Theodore.
+Messfalle (bleibt): Vorsaison-Verletzungen sehen in F1DB wie ein Abgang aus. Surer 1982 (vor der Saison verletzt, Henton fuhr
+R1–3 für ihn) wird zum reinen Vertreter im Pool, Henton zum Stammfahrer bei Arrows (Surer kam im Test auf 0–12 Starts).
+
+## Cockpit kurz leer (13.12.2026, v0.9.21.91)
+
+Nutzer: Nach dem Wegfall eines Fahrers meldete ein Team real oft kurzfristig einen Wagen weniger (Ferrari 1982). Seit .83 waren
+diese Rennen weggerechnet (Ein-Wagen-Rennen → Zwei-Wagen), und das Spiel ersetzte jeden Ausfall sofort.
+`tests/cockpit-luecke.js`, Stammfahrer (≥ 3 Teamrennen bis zum Ausfall, ≥ 80 % davon), Anteil „Team fährt danach kurz“ ·
+Ø Länge · Länge 1 / 2–3 / 4+ Rennen:
+50er 70 % · 1,4 · 78/19/3 — 60er 60 % · 1,6 · 61/36/4 — 70er 46 % · 1,8 · 62/27/11 — 80er 24 % · 3,2 · 38/44/19 —
+90er 8 % · 1,0 — ab 2000 0–4 %. Mehrwagenteams (vorher 3+) fuhren öfter kurz (67–100 %) als Zwei-Wagen-Teams (29–50 %).
+Je Grund (Tod / Rückkehr / Ende): 50er 100/81/47 · 60er 50/50/70 · 70er 29/48/48 · 80er 83/19/18 · 90er 100/0/6
+(Tod: n 2–7 je Dekade). 1982: Ferrari nach Villeneuve 3 Rennen, nach Pironi 2, Osella nach Paletti bis Saisonende, Williams
+nach Reutemann gar nicht. Messfalle: in den 50ern ließen Teams auch ohne Ausfall einzelne Rennen mit weniger Wagen aus —
+Werte dort eher Obergrenze.
+
+Fix `COCKPIT_LEER` (index.html): bei Verletzung, Tod und Entlassung mitten in der Saison würfelt `acquireSeatDriver`
+(nur mit `opts.leerAb`) je Jahrzehnt, ob der Ersatz erst nach 1 / 2–3 / 4–10 Rennen kommt; Pool-Nachrücker und Soll-Gäste
+füllen die Lücke nicht. `tests/cockpit-luecke-sim.js`, 8 Startjahre × 6 Saisons × 3, je Ereignis kurz mit / ohne Mechanik
+(real):
+- Verletzung: 50er 44 / 14 % (81) · 60er 43 / 50 (50) · 70er 64 / 33 (48) · 80er 25 / 6 (19) · 90er 7 / 8 (0)
+- Entlassung: 50er 21 / 14 (47) · 60er 50 / 32 (70) · 70er 38 / 16 (48) · 80er 20 / 7 (18) · 90er 3 / 0 (6)
+- Tod: n 4–31 je Dekade, zu klein; 80er/90er real 83/100 % bei n 6 und 2.
+Alle Ausfälle zusammen (auch geplante) lagen schon ohne Mechanik nahe real: 69/59/49/30/11 % gegen real 70/60/46/24/8; mit
+Mechanik 68/69/61/33/8 — 60er/70er darüber. **Negativergebnis:** 70er-Wert 0,35 statt 0,46 brachte die Ereignisse unter real
+(Verletzung 24 %, Entlassung 30 %), das Gesamtmaß nur auf 55 % — zurück auf 0,46 (Ereignisse sind das Ziel der Mechanik).
+
