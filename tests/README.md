@@ -668,6 +668,13 @@ Teilzeitfahrer (überzeugt wie im Spiel / Platz ≤ 6 / ohne), roh und alters-be
 Messfalle: Elo-Werte von Teilzeitfahrern beruhen auf wenigen Rennen — der Folgejahreswert misst auch das Nachziehen der
 Bewertung, nicht nur echtes Lernen.
 
+### `strecken-unfaelle-real.js` / `strecken-unfaelle-sim.js` — Unfall-Faktor je Strecke (13.12.2026)
+`node tests/strecken-unfaelle-real.js [--min=8] [--alle] [--js]` (Sekunden): Unfälle je Starter in trockenen Rennen gegen das
+Saisonmittel, Stabilität gerade/ungerade Jahre, Typ-Mittel; `--js` erzeugt `STRECKEN_UNFALL` für index.html.
+`node tests/strecken-unfaelle-sim.js [starts] [saisons] [laeufe] [--ohne] [--out=datei]` (≈ 5 min, 60 Saisons): Faktor je
+Strecke im Spiel gegen die Tabelle, Korrelation, Unfälle je Saison. Messfalle: `const` aus index.html liegt nicht am
+sim-core-Kontext — Tabelle per Regex aus der Datei lesen.
+
 ### `wochenend-ersatz-real.js` — Ersatz am selben Wochenende (13.12.2026)
 `node tests/wochenend-ersatz-real.js [--liste] [--von=…] [--bis=…]` (Sekunden). Gesundheitliche DNS, DNS nach Trainingsunfall,
 Starter ohne Quali-Eintrag, Wechsel nach dem Training (Stammfahrer im FT1–FT3, nicht im Qualifying) je Dekade. Grundlage

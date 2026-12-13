@@ -6038,3 +6038,26 @@ dieser Chance, sonst fehlt der Fahrer an diesem Wochenende (Team kurz) und der V
 im Rennen immer mit einem Wagen weniger; Start 2003 34 Fälle, 21 mit Vertreter im selben Rennen (62 %). Kein Verletzter
 gestartet, Ticker-Parität 40/40.
 
+## Unfall-Faktor je Strecke (13.12.2026, v0.9.21.94)
+
+Sheet: „Regen (+ Intensität) und Strecke beeinflussen Unfallhäufigkeit, mit anderen Rennen desselben Kalenders abgleichen“.
+Regen samt Stärke wirkt seit v0.9.18.18 (`RAIN_ACC_FACTOR` teilweise ×1,69, durchgehend ×1,98). Neu gemessen: die Strecke.
+`tests/strecken-unfaelle-real.js` (F1DB 1950–2025, 986 trockene Rennen, Unfall = Accident/Collision/Spun off/Spin je Starter
+gegen das Saisonmittel): **stabil** — Faktor aus geraden gegen ungerade Jahre r = 0,62 (36 Strecken ≥ 8 Rennen). Typ
+(F1DB circuits.type): Stadtkurs ×1,45 (ohne Monaco 1,37), Rennstrecke ×0,88, Landstraße ×0,95. Spitze Monaco (roh 1,70),
+Melbourne 1,67, Long Beach 1,86, Zolder 1,57, Baku 1,40; unten Paul Ricard/Bahrain ~0,5, Shanghai 0,50, Yas Marina 0,58,
+Silverstone 0,75. Messfalle geprüft: Saisonauftakte ohne Melbourne ×0,83 — Melbourne ist die Strecke, nicht der Auftakt.
+Fix `STRECKEN_UNFALL` (alle F1DB-Strecken, geschrumpft zum Typ-Mittel mit Gewicht 400 Starter; erfundene Strecken 1) in
+`dnfWahrscheinlichkeit` neben dem Regenfaktor, je Saison auf das Kalendermittel normiert (`_streckenUnfall`).
+`tests/strecken-unfaelle-sim.js` (5 Startjahre × 6 Saisons × 2): Korrelation Spiel/real je Strecke **r = 0,74** (vorher
+−0,02, 43 Strecken ≥ 100 Starter); Monaco 1,50 (vorher 0,87, real 1,64), Bahrain 0,59 (0,94; 0,69). Unfälle je Saison
+46,9 gegen 48,8 ohne Faktor (−4 %, Läufe verschieden zusammengesetzt, im Rauschen). Ticker-Parität 40/40.
+**Renndauer (Nutzer 14.12.2026: „je länger ein Rennen, desto gefährlicher“), F1DB trocken, gegen das Saisonmittel:** nach
+Dauer des Siegers (rel. Saisonmedian) < 0,85 ×0,91 · 0,85–0,95 ×0,85 · ±5 % ×0,90 · 1,05–1,15 ×1,19 · > 1,15 ×1,56 —
+**Messfalle:** umgekehrte Ursache (Unfall → Safety-Car/Unterbrechung → längeres Rennen) und langsame Stadtkurse (Monaco).
+Nach **geplanter Distanz** (ohne Monaco) kein Effekt: 1970–2025 kürzere Rennen sogar ×1,26–1,40 (Stadtkurse), 1950–69 ohne
+Muster. Über die Epochen: 1950er 169 min Median, 0,023 Unfälle je Starter-Stunde — die wenigsten. In der F1 nicht
+nachweisbar; Ermüdung in Langstreckenrennen (Le Mans, Indy 500) bräuchte Daten anderer Serien.
+Offen (Teil 2, Sheet-Link, Nutzer erweitert): Tödlichkeit je Strecke (Motorsport Memorial / Wikipedia-Liste, auch außerhalb
+der F1), Unfall- und Ausfallstatistiken anderer Serien (Racing-Reference, racingsportscars.com) für Renndauer/Langstrecke.
+
