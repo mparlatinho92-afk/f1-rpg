@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.93</title>
+    <title>F1 RPG v0.9.21.94</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.93 (aktuell) - 13.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.94 (aktuell) - 14.12.2026</div>
+                            <div>&#8226; NEU: Unfallhaeufigkeit je Strecke aus F1DB (Monaco, Melbourne, Stadtkurse mehr, moderne Rennstrecken weniger), je Saison auf den Kalender normiert</div>
+                            <div class="font-bold text-slate-400">v0.9.21.93 - 13.12.2026</div>
                             <div>&#8226; FIX: Nach einer Verletzung im Training faehrt der Vertreter Qualifying und Rennen erst ab 2000 (65 %, F1DB) - vorher fehlt der Fahrer an diesem Wochenende und das Team faehrt mit einem Wagen weniger</div>
                             <div class="font-bold text-slate-400">v0.9.21.92 - 13.12.2026</div>
                             <div>&#8226; FIX: Ueberzeugende Teilzeitfahrer bekommen keinen Pace-Schub mehr (real kaum schneller, F1DB), sondern Ansehen und einen Bonus im Fahrermarkt</div>
@@ -4647,7 +4649,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.93';
+        const VERSION = '0.9.21.94';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6263,10 +6265,10 @@
         // dadurch die schwachen Teams, real trifft es dann die starken relativ mehr.
         // Liefert Prozent je Art; simulateRace, DNF-Vorschau und tests/dnf-spreizung.js
         // rufen alle diese Funktion.
-        function dnfWahrscheinlichkeit(eraBase, multiplier, avgRel, rel, year, regenArt, startFaktor = 1) {
+        function dnfWahrscheinlichkeit(eraBase, multiplier, avgRel, rel, year, regenArt, startFaktor = 1, streckenFaktor = 1) {
             const unfallAnteil = getEraAccidentShare(year) / 100;
             let mech = eraBase * multiplier * (1 - unfallAnteil) * dnfTeamFaktor(avgRel, rel) * (regenArt ? RAIN_MECH_FACTOR[regenArt] : 1) * startFaktor;
-            let unfall = eraBase * multiplier * unfallAnteil * (regenArt ? RAIN_ACC_FACTOR[regenArt] : 1) * startFaktor;
+            let unfall = eraBase * multiplier * unfallAnteil * (regenArt ? RAIN_ACC_FACTOR[regenArt] : 1) * startFaktor * streckenFaktor;
             const ges = mech + unfall, grenze = Math.max(2, Math.min(99, ges));
             if (ges > 0) { mech *= grenze / ges; unfall *= grenze / ges; }
             return { mech, unfall, gesamt: mech + unfall };
@@ -6305,6 +6307,23 @@
         //   durchgehend: Ausfälle ×1,01, Unfälle ×1,98 → Technik ×0,65
         const RAIN_MECH_FACTOR = { teilweise: 0.90, durchgehend: 0.65 };
         const RAIN_ACC_FACTOR  = { teilweise: 1.69, durchgehend: 1.98 };
+        // === UNFALL-FAKTOR JE STRECKE (13.12.2026, Sheet „Regen und Strecke“) ===
+        // tests/strecken-unfaelle-real.js --js: F1DB 1950–2025, nur trockene Rennen, Unfaelle je Starter gegen das Mittel der
+        // Saison (selber Kalender), geschrumpft zum Typ-Mittel (Stadtkurs 1,45 · Rennstrecke 0,88 · Landstrasse 0,95).
+        // Stabil: gerade gegen ungerade Jahre r = 0,62 (36 Strecken). Monaco 1,53 … Paul Ricard/Bahrain ~0,7. Im Spiel je
+        // Saison auf das Kalendermittel normiert (_streckenUnfall) — Unfaelle verteilen sich anders, ihre Zahl bleibt.
+        const STRECKEN_UNFALL = {"adelaide":1.37,"aida":0.89,"ain-diab":1.03,"aintree":0.82,"anderstorp":0.82,"austin":0.95,"avus":0.94,"bahrain":0.69,"baku":1.43,"brands-hatch":0.99,"bremgarten":1.03,"buddh":0.87,"buenos-aires":0.89,"bugatti":0.85,"caesars-palace":1.33,"catalunya":0.87,"clermont-ferrand":0.93,"dallas":1.62,"detroit":1.55,"dijon":0.85,"donington":0.88,"east-london":0.81,"estoril":0.88,"fuji":0.9,"hockenheimring":0.81,"hungaroring":0.82,"imola":0.89,"indianapolis":1.02,"interlagos":0.96,"istanbul":0.81,"jacarepagua":0.94,"jarama":0.88,"jeddah":1.49,"jerez":0.95,"kyalami":0.78,"las-vegas":1.4,"long-beach":1.58,"lusail":0.98,"madring":1.45,"magny-cours":0.81,"marina-bay":1.31,"melbourne":1.58,"mexico-city":0.86,"miami":1.37,"monaco":1.64,"monsanto":1.48,"mont-tremblant":0.84,"montjuic":1.43,"montreal":1.26,"monza":0.95,"mosport":0.89,"mugello":1.06,"nivelles":0.89,"nurburgring":1,"paul-ricard":0.68,"pedralbes":1.45,"pescara":0.98,"phoenix":1.36,"portimao":0.88,"porto":1.47,"reims":0.79,"riverside":0.9,"rouen":0.97,"sebring":0.94,"sepang":0.84,"shanghai":0.73,"silverstone":0.78,"sirius":1.08,"spa-francorchamps":1.02,"spielberg":0.86,"suzuka":0.95,"valencia":1.28,"watkins-glen":0.79,"yas-marina":0.74,"yeongam":0.96,"zandvoort":0.94,"zeltweg":1.06,"zolder":1.11};
+        let _streckenUnfallCache = null;
+        function _streckenUnfall(race, year) {
+            const f = c => (c && STRECKEN_UNFALL[String(c).toLowerCase()]) || 1;   // erfundene Strecken: 1
+            if (!race || !race.circuitId) return 1;
+            if (!_streckenUnfallCache || _streckenUnfallCache.jahr !== year || _streckenUnfallCache.n !== (GAME_STATE.races || []).length) {
+                const cal = (GAME_STATE.races || []).filter(r => r && r.circuitId && !istIndy500(r));
+                const m = cal.length ? cal.reduce((s, r) => s + f(r.circuitId), 0) / cal.length : 1;
+                _streckenUnfallCache = { jahr: year, n: (GAME_STATE.races || []).length, m };
+            }
+            return f(race.circuitId) / _streckenUnfallCache.m;
+        }
         // Wie stark das Regengeschick im Rennen die Konstanz ersetzt (0 = gar nicht, 1 = ganz).
         // Das ist die Hauptquelle des Regen-Chaos: vollständiger Ersatz senkte den Spearman
         // Start→Ziel von 0,765 auf 0,679 (Abschalt-Versuch 26.09.2026, BEFUNDE.md).
@@ -18080,7 +18099,7 @@
                 const _eraBase = getEraDNFRate(GAME_STATE.currentYear);
                 const _multiplier = (GAME_STATE.dnfRate ?? 100) / 100;
                 const _avgRel = GAME_STATE.teams.reduce((s, t) => s + (t.reliability || 75), 0) / GAME_STATE.teams.length;
-                const _dnfW = dnfWahrscheinlichkeit(_eraBase, _multiplier, _avgRel, team.reliability || 75, GAME_STATE.currentYear, _regenArt, dnfStartFaktor(_gp, _nGrid));
+                const _dnfW = dnfWahrscheinlichkeit(_eraBase, _multiplier, _avgRel, team.reliability || 75, GAME_STATE.currentYear, _regenArt, dnfStartFaktor(_gp, _nGrid), _streckenUnfall(race, GAME_STATE.currentYear));
                 const dnfPercent = _dnfW.gesamt;
                 let isDNF = false;
                 let dnfType = null;
