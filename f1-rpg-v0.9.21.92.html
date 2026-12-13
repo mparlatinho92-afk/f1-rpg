@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.91</title>
+    <title>F1 RPG v0.9.21.92</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.91 (aktuell) - 13.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.92 (aktuell) - 13.12.2026</div>
+                            <div>&#8226; FIX: Ueberzeugende Teilzeitfahrer bekommen keinen Pace-Schub mehr (real kaum schneller, F1DB), sondern Ansehen und einen Bonus im Fahrermarkt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.91 - 13.12.2026</div>
                             <div>&#8226; FIX: Reine Ersatzfahrer (Andretti 1982) starten im Pool statt als Privatier, Abgaenge ohne Rueckkehr (Reutemann 1982) fahren die volle Saison, Wechsler bleiben im Startjahr bei ihrem Team (Daly 1982 Theodore)</div>
                             <div>&#8226; NEU: Nach Verletzung, Tod oder Entlassung mitten in der Saison faehrt ein Team je nach Jahrzehnt einige Rennen mit einem Wagen weniger, bevor der Ersatz kommt</div>
                             <div class="font-bold text-slate-400">v0.9.21.90 - 12.12.2026</div>
@@ -23392,7 +23394,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.91';
+        const VERSION = '0.9.21.92';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -46031,7 +46033,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // gegen 11 % ohne Punkte); mit Schub stiegen im Spiel 31 % auf, nur 26 % verschwanden (real 40 %). Ohne Schub
         // 21–23 % / weg 40–44 %. 1980er: Schub ist nicht der Hebel (mit/ohne gleich im Rauschen, real n 14) → bleibt.
         // Messung tests/teilzeit-aufstieg.js, BEFUNDE.md „Ueberzeugende Teilzeitfahrer im Markt“.
+        // 13.12.2026 (Nutzer): Ansehens- statt Pace-Schub. Real wurden ueberzeugende Teilzeitfahrer kaum schneller (PACE_RATINGS
+        // Folgejahr alters-bereinigt +0,5 gegen −0,9 ohne Erfolg, n 95 / 409; Spiel-Schub im Mittel +2,9 Pace), und bei realen
+        // Fahrern ueberschrieb Phase 4b die Pace ohnehin — der Schub wirkte nur im Markt, bei generierten Fahrern und nach dem
+        // Datenende aber dauerhaft. Jetzt: Ansehen +2 je Schubpunkt (wie bisher) und ein Los-Faktor im Markt (AUFSTIEG_LOS).
+        // Messung tests/aufstieg-schub-real.js, BEFUNDE „Pace-Schub → Ansehens-Schub“.
         const AUFSTIEG_SCHUB_ERA = { 1950: 1, 1960: 0, 1970: 0, 1980: 1, 1990: 1, 2000: 1, 2010: 1, 2020: 1 };
+        const AUFSTIEG_LOS = 1.3;   // Los-Faktor fuer bewaehrte Teilzeitfahrer (_provenPrivateer = Jahr) bei freien Cockpits
         // Ueberzeugende Vertreter (vertreterBewerten): Los-Faktor beim eigenen Team / bei anderen Teams, Chance auf Verlaengerung,
         // wenn er zum Saisonende noch im Cockpit sitzt. Geeicht auf F1DB: Stamm 49 % / 29 %, selbes Team 22 % / 11 %
         // (tests/vertreter-sim.js gegen tests/vertreter-real.js --folge).
@@ -46068,12 +46076,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const _sf = AUFSTIEG_SCHUB_ERA[Math.min(2020, Math.max(1950, Math.floor(currentYear / 10) * 10))] ?? 1;
                 const bump = Math.round(_sf * Math.min(6, 2 + (st.podiums || 0) * 2 + (st.wins || 0) * 2));
                 if (bump <= 0) return;
-                d.pace = Math.min(92, (d.pace || 60) + bump);
-                d.potentialPace = Math.max(d.potentialPace || 0, d.pace + 2);
-                if (typeof d.reputation === 'number') d.reputation = Math.min(100, d.reputation + bump * 2);
-                // Bewiesener Privateer: Marker für alle, plus Füller verlieren ihren
+                // Ansehens-Schub statt Pace (13.12.2026): die Pace bleibt, wie sie ist
+                d.reputation = Math.min(100, (typeof d.reputation === 'number' ? d.reputation : seedReputationFromPace(d)) + bump * 2);
+                // Bewiesener Privateer (Jahr): Los-Faktor im Markt (AUFSTIEG_LOS), Füller verlieren ihren
                 // Wegwerf-Status (releaseGridFillers lässt sie dann im Feld).
-                d._provenPrivateer = true;
+                d._provenPrivateer = currentYear;
                 if (d._gridFiller) d._gridFiller = false;
             });
 
@@ -46840,6 +46847,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     // Ueberzeugender Vertreter: beim eigenen Team und bei anderen begehrter (VERTRETER_BONUS)
                     _cands.forEach(c => { if (vertreterUeberzeugt(c.driver, currentYear))
                         c.score *= c.driver._ueberzeugt.team === team.id ? VERTRETER_BONUS.eigen : VERTRETER_BONUS.fremd; });
+                    // Bewaehrter Teilzeitfahrer (Ansehens-Schub dieser Saison): begehrter, ohne Pace-Aenderung
+                    _cands.forEach(c => { if (c.driver._provenPrivateer === currentYear) c.score *= AUFSTIEG_LOS; });
                     poolLoseSkalieren(_cands);
                     // Top-Teams losen nur unter ihren POOL_LOSE besten Kandidaten. Sonst bekam jeder
                     // schwache Fahrer das Mindestlos 5 (pace 76 nur 14), und die Masse schlug den einen
