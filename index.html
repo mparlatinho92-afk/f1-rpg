@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.92</title>
+    <title>F1 RPG v0.9.21.93</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.92 (aktuell) - 13.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.93 (aktuell) - 13.12.2026</div>
+                            <div>&#8226; FIX: Nach einer Verletzung im Training faehrt der Vertreter Qualifying und Rennen erst ab 2000 (65 %, F1DB) - vorher fehlt der Fahrer an diesem Wochenende und das Team faehrt mit einem Wagen weniger</div>
+                            <div class="font-bold text-slate-400">v0.9.21.92 - 13.12.2026</div>
                             <div>&#8226; FIX: Ueberzeugende Teilzeitfahrer bekommen keinen Pace-Schub mehr (real kaum schneller, F1DB), sondern Ansehen und einen Bonus im Fahrermarkt</div>
                             <div class="font-bold text-slate-400">v0.9.21.91 - 13.12.2026</div>
                             <div>&#8226; FIX: Reine Ersatzfahrer (Andretti 1982) starten im Pool statt als Privatier, Abgaenge ohne Rueckkehr (Reutemann 1982) fahren die volle Saison, Wechsler bleiben im Startjahr bei ihrem Team (Daly 1982 Theodore)</div>
@@ -4645,7 +4647,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.92';
+        const VERSION = '0.9.21.93';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -12189,6 +12191,10 @@
         // wuerfelt selbst (Nutzer 12.12.2026: „wirklich diese eine Session“). Quali-Verletzte stehen mit Zeit (oder ohne)
         // im Ergebnis, starten nicht (DNS), der Vertreter kommt erst zum naechsten Rennen.
         const QUALI_VERLETZUNG_ANTEIL = 0.5;
+        // Ersatz am selben Wochenende nach Trainingsverletzung (13.12.2026, tests/wochenend-ersatz-real.js): F1DB 1986–1999
+        // kein Fall (13 Jahre mit Trainingsdaten, 0,7–1,1 gesundheitliche DNS je Saison); 2000–2026 13 gesundheitliche
+        // Wechsel nach dem Training gegen 7 DNS ohne Ersatz → 65 % (Reservefahrer an der Strecke). Nach der Quali nie (DNS).
+        const WOCHEND_ERSATZ = { 1950: 0, 2000: 0.65 };
         // Karriereende waechst mit der Ausfalldauer (Nutzer 12.12.2026): bei jedem Saisonwechsel, an dem der Fahrer noch
         // fehlt, erneuter Wurf — Grundwert je Schwere + je bereits verpasstem Rennen, gedeckelt.
         const VERLETZUNG_ENDE_WINTER = { leicht: 0, mittel: 0.05, schwer: 0.15, koma: 0.35, je: 0.03, max: 0.85 };
@@ -12250,7 +12256,9 @@
             driver._verletzt = { log: GAME_STATE.verletzungen.length - 1, team: driver.team, rest: fehlt, ab: _verletzungAb(e) };
             driver.status = 'injured';
             logInfo('DRIVER', `✚ ${driver.name} (${e.teamName}): ${e.art}, ${e.schwere}, fehlt ${fehlt} Rennen${e.karriereEnde ? ' — Karriereende' : ''}${e.todNach ? ' — Koma' : ''}`);
-            if (quelle === 'qualifikation') e.vertreterOffen = true;   // Startfeld steht, Vertreter erst zum naechsten Rennen
+            // Quali: Startfeld steht, Vertreter erst zum naechsten Rennen. Training: Ersatz am selben Wochenende erst ab 2000
+            // (WOCHEND_ERSATZ), sonst fehlt der Fahrer an diesem Wochenende und das Team faehrt kurz.
+            if (quelle === 'qualifikation' || (quelle === 'training' && Math.random() >= getEraValue(WOCHEND_ERSATZ, year))) e.vertreterOffen = true;
             else _vertreterHolen(driver, e, year);
             return e;
         }
@@ -19103,7 +19111,8 @@
                 }
             }
 
-            // Trainingsunfall mit Verletzung (12.12.2026): faellt schon fuer dieses Rennen aus, Vertreter faehrt Quali und Rennen
+            // Trainingsunfall mit Verletzung (12.12.2026): faellt schon fuer dieses Rennen aus; Vertreter faehrt Quali und Rennen
+            // nur ab 2000 und nicht immer (WOCHEND_ERSATZ), sonst kommt er zum naechsten Rennen
             if (!isIndyRace && simRule('deaths') && GAME_STATE.deathRealism > 0
                 && Math.random() < getEraValue(ERA_TRAININGS_VERLETZUNG, year) * (1 - QUALI_VERLETZUNG_ANTEIL)) {
                 const _kand = results.filter(x => !x.fatal).map(x => GAME_STATE.drivers.find(d => d.id === x.driver)).filter(Boolean);
