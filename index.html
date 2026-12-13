@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.90</title>
+    <title>F1 RPG v0.9.21.91</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.90 (aktuell) - 12.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.91 (aktuell) - 13.12.2026</div>
+                            <div>&#8226; FIX: Reine Ersatzfahrer (Andretti 1982) starten im Pool statt als Privatier, Abgaenge ohne Rueckkehr (Reutemann 1982) fahren die volle Saison, Wechsler bleiben im Startjahr bei ihrem Team (Daly 1982 Theodore)</div>
+                            <div>&#8226; NEU: Nach Verletzung, Tod oder Entlassung mitten in der Saison faehrt ein Team je nach Jahrzehnt einige Rennen mit einem Wagen weniger, bevor der Ersatz kommt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.90 - 12.12.2026</div>
                             <div>&#8226; NEU: Vertreter werden zum Saisonende gegen den Teamkollegen bewertet (Punkte je Meldung, Duelle)</div>
                             <div>&#8226; NEU: Ueberzeugende Vertreter sind im Fahrermarkt begehrter, vor allem beim eigenen Team, und werden eher verlaengert</div>
                             <div>&#8226; NEU: Off-Season-Fenster markiert ueberzeugende Vertreter mit Stern</div>
@@ -4640,7 +4643,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.90';
+        const VERSION = '0.9.21.91';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -9796,7 +9799,7 @@
                 const n = getTeamCarsAt(t, jahr, cid);
                 soll[t.id] = n == null ? null : (n >= 3 ? capEra : n);
             }
-            const frei = t => soll[t.id] != null && !isSingleSeatConstructor(t) && melder[t.id].length < soll[t.id];
+            const frei = t => soll[t.id] != null && !isSingleSeatConstructor(t) && melder[t.id].length < soll[t.id] && !_cockpitLeerJetzt(t.id);
             let bewegt = 0;
             for (const t of teams) {
                 const s = soll[t.id];
@@ -11119,7 +11122,7 @@
                 !(d.isIndyOnly || (typeof isIndyOnlyDriver === 'function' && isIndyOnlyDriver(d.histId || d.id))) &&
                 d.status !== 'retired' && d.status !== 'injured' && !_istTot(d) &&
                 GAME_STATE.teams.some(t => t.id === d.team) &&
-                _teamDarfHier(d.team)
+                _teamDarfHier(d.team) && !_cockpitLeerJetzt(d.team)
             );
             if (!pool.length) return activeDrivers;
             const _deckel = _maxCarsPerConstructor(GAME_STATE.currentYear);
@@ -12106,7 +12109,8 @@
         // Privatier, Ferrari meldete nach der realen Wagenzahl oft nur einen Wagen, Pironi fuhr allein, Tambay (real sein
         // Ersatz) als Teilzeit daneben. Jetzt: der Stammfahrer faehrt die volle Saison (DRIVER_STARTS = 0), die nur durch
         // die Luecke entstandenen Ein-Wagen-Rennen werden Zwei-Wagen-Rennen (TEAM_CARS), und der reine Vertreter startet
-        // frei im Pool. Einmal beim Laden auf die Daten angewandt, damit
+        // frei im Pool. Seit 13.12.2026 auch Abgaenge ohne Rueckkehr (Reutemann 1982 faehrt durch, Andretti in den Pool), das
+        // kurzzeitig leere Cockpit entsteht im Spiel (COCKPIT_LEER). Einmal beim Laden auf die Daten angewandt, damit
         // alle Leser (markPrivateers, Startplaene, Schwanz-Fueller, Praesenz) dasselbe sehen.
         function _teamSlug(t) { return String((t && (t.histId || t.id)) || '').toLowerCase().replace(/[^a-z0-9]/g, '-'); }
         (function _vertretungenAnwenden() {
@@ -12128,10 +12132,24 @@
         })();
         // Zu Saisonbeginn: wer real NUR Vertreter war, startet frei im Pool - wer im Spiel einspringt, entscheidet der
         // Markt (Nutzer 11.12.2026: „nicht vorher festgelegt, wer es wird“). Das V bekommt erst, wer wirklich einspringt.
-        function _vertreterParken(year) {
-            const v = (typeof VERTRETUNGEN !== 'undefined' && VERTRETUNGEN[String(year)]) ? VERTRETUNGEN[String(year)].v : null;
-            if (!v) return 0;
+        function _vertreterParken(year, start) {
+            const _vj = (typeof VERTRETUNGEN !== 'undefined' && VERTRETUNGEN[String(year)]) ? VERTRETUNGEN[String(year)] : null;
             let n = 0;
+            // Abgaenger, der real mitten in der Saison zu einem anderen Team wechselte, um dort einen Abgang zu ersetzen
+            // (Daly 1982 Theodore → Williams fuer Reutemann): der Abgang faehrt im Spiel durch, also bleibt er bei seinem
+            // ersten Team (13.12.2026). Nur im Startjahr: spaeter steht der Fahrer, wo das Spiel ihn hingesetzt hat.
+            for (const [h, slug] of Object.entries((start && _vj && _vj.um) || {})) {
+                const d = (GAME_STATE.drivers || []).find(x => String(x.histId || '').toLowerCase() === h && (!x.status || x.status === 'active'));
+                const t = (GAME_STATE.teams || []).find(x => _teamSlug(x) === slug);
+                if (!d || !t || d.team === t.id) continue;
+                const von = (GAME_STATE.teams || []).find(x => x.id === d.team);
+                d.team = t.id; d.isPrivateer = false;
+                if (GAME_STATE.driverStandings && GAME_STATE.driverStandings[d.id]) GAME_STATE.driverStandings[d.id].team = t.id;
+                n++;
+                logInfo('DRIVER', `${d.name}: real Wechsel ${von ? von.name : '?'} → Ersatz fuer einen Abgang ${year} - bleibt bei ${t.name}`);
+            }
+            const v = _vj ? _vj.v : null;
+            if (!v) return n;
             const pool = GAME_STATE.reservePool || (GAME_STATE.reservePool = []);
             for (const d of [...(GAME_STATE.drivers || []), ...pool]) {
                 const e = v[String(d.histId || '').toLowerCase()];
@@ -12235,12 +12253,15 @@
             return e;
         }
         function _vertreterHolen(driver, e, year) {
-            const rep = acquireSeatDriver(driver._verletzt.team, year, { replacedVictim: { id: driver.id, name: driver.name } });
-            if (!rep) return;
-            rep.driver._vertretung = { jahr: year, fuer: driver.name, fuerId: driver.id, grund: e.art === 'Krankheit' ? 'Krankheit' : 'Verletzung' };
-            rep.driver.contractEnd = year;   // Vertretung = Vertrag bis Saisonende, danach entscheidet der Markt (vertreterBewerten)
-            e.vertreter = rep.driver.name; e.vertreterId = rep.driver.id;
-            (e.vertreterListe = e.vertreterListe || []).push({ id: rep.driver.id, name: rep.driver.name, jahr: year });
+            const rep = acquireSeatDriver(driver._verletzt.team, year, { replacedVictim: { id: driver.id, name: driver.name },
+                leerAb: Math.max(driver._verletzt.ab, (GAME_STATE.results || []).length) });
+            if (rep) _vertreterEintragen(rep.driver, driver, e, year);
+        }
+        function _vertreterEintragen(v, driver, e, year) {
+            v._vertretung = { jahr: year, fuer: driver.name, fuerId: driver.id, grund: e.art === 'Krankheit' ? 'Krankheit' : 'Verletzung' };
+            v.contractEnd = year;   // Vertretung = Vertrag bis Saisonende, danach entscheidet der Markt (vertreterBewerten)
+            e.vertreter = v.name; e.vertreterId = v.id;
+            (e.vertreterListe = e.vertreterListe || []).push({ id: v.id, name: v.name, jahr: year });
         }
 
         // === VERTRETER BEHALTEN (Nutzer 12.12.2026, VERLETZUNGEN_PLAN.md) ===
@@ -12515,6 +12536,53 @@
         // Zonta). Jetzt gewichtetes Los um das Tier-Ziel (wie Phase 3 im Wintermarkt: Mittelfeld 78, hinten 68).
         const ERSATZ_NACH_NIVEAU = true;
 
+        // === COCKPIT KURZ LEER (Nutzer 13.12.2026, tests/cockpit-luecke.js, BEFUNDE „Cockpit kurz leer“) ===
+        // Real fuhr ein Team nach dem Ausfall eines Stammfahrers oft einige Rennen mit einem Wagen weniger (Ferrari 1982 nach
+        // Villeneuve 3, nach Pironi 2 Rennen; Osella nach Paletti bis Saisonende). F1DB 1950–2025, Stammfahrer: je Jahrzehnt
+        // [Anteil kurz, Laenge 1 Rennen, Laenge 2–3] (Rest 4–10). Ab 2000 praktisch nie (Reservefahrer stehen bereit).
+        // Gewuerfelt bei Verletzung, Tod und Entlassung mitten in der Saison; der Ersatz kommt danach (cockpitLeerAufloesen).
+        // Waehrend der Luecke fuellen weder Pool-Nachruecker noch Soll-Gaeste den Platz (_cockpitLeerJetzt).
+        const COCKPIT_LEER = { 1950: [0.70, 0.78, 0.19], 1960: [0.60, 0.61, 0.36], 1970: [0.46, 0.62, 0.27],
+                               1980: [0.24, 0.38, 0.44], 1990: [0.08, 1, 0], 2000: [0.01, 1, 0] };
+        function _cockpitLeerWurf(team, year, opfer, ab) {
+            if (ab >= (GAME_STATE.races || []).length) return false;   // Saison vorbei: der Markt fuellt
+            const w = getEraValue(COCKPIT_LEER, year);
+            if (Math.random() >= w[0]) return false;
+            const r = Math.random();
+            const len = r < w[1] ? 1 : r < w[1] + w[2] ? 2 + Math.floor(Math.random() * 2) : 4 + Math.floor(Math.random() * 7);
+            const soll = (GAME_STATE.drivers || []).filter(d => d.team === team.id && d.id !== opfer.id && (!d.status || d.status === 'active')).length + 1;
+            (GAME_STATE.cockpitLeer = GAME_STATE.cockpitLeer || []).push({ team: team.id, fuerId: opfer.id, fuer: opfer.name, jahr: year, ab, bis: ab + len - 1, rennen: len, soll });
+            logInfo('DRIVER', `${team.name}: ${opfer.name} vorerst nicht ersetzt — ${len} Rennen mit einem Wagen weniger`);
+            return true;
+        }
+        function _cockpitLeerJetzt(teamId) {
+            const y = GAME_STATE.currentYear;
+            return !!teamId && (GAME_STATE.cockpitLeer || []).some(e => e.team === teamId && e.jahr === y);
+        }
+        // Nach jedem Rennen (applyRaceResults, nach verletzungenFortschreiben): Luecke vorbei → Ersatz holen, sofern das Team
+        // noch unter seiner Besetzung liegt (ein Verletzter kann vorher zurueck sein). Protokolle bekommen den Ersatz nachgetragen.
+        function cockpitLeerAufloesen(fertigIdx) {
+            const L = GAME_STATE.cockpitLeer;
+            if (!L || !L.length) return;
+            const year = GAME_STATE.currentYear;
+            GAME_STATE.cockpitLeer = L.filter(e => e.jahr === year && fertigIdx < e.bis);
+            for (const e of L.filter(e => e.jahr === year && fertigIdx >= e.bis)) {
+                const n = (GAME_STATE.drivers || []).filter(d => d.team === e.team && (!d.status || d.status === 'active')).length;
+                if (n >= e.soll) continue;
+                const tod = (GAME_STATE.seasonDeaths || []).find(x => x.driver === e.fuerId && !x.replacementId);
+                const ent = (GAME_STATE.seasonRetirements || []).find(x => x.driver === e.fuerId && x.midSeason && !x.replacementId);
+                const rep = acquireSeatDriver(e.team, year, { replacedVictim: { id: e.fuerId, name: e.fuer }, dismissedFromTeamId: ent ? e.team : null });
+                if (!rep) continue;
+                const d = rep.driver;
+                const opfer = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].find(x => x.id === e.fuerId);
+                const v = (GAME_STATE.verletzungen || []).find(x => x.id === e.fuerId && x.jahr === year && !x.zurueck && !x.vertreterId);
+                if (tod) Object.assign(tod, { replacement: d.name, replacementId: d.id, replacementTeam: d.team, replacementOrigin: _seatOriginInfo(rep) });
+                else if (v && opfer && opfer.status === 'injured') _vertreterEintragen(d, opfer, v, year);
+                else if (ent) { d.contractEnd = year; Object.assign(ent, { replacementName: d.name, replacementId: d.id, replacementOrigin: _seatOriginInfo(rep) }); }
+                logInfo('DRIVER', `${d.name} ersetzt ${e.fuer} nach ${e.rennen} Rennen mit einem Wagen weniger`);
+            }
+        }
+
         function acquireSeatDriver(teamId, year, opts = {}) {
             const { excludeIds = null, dismissedFromTeamId = null, replacedVictim = null, allowPoach = true } = opts;
             const rules = GAME_STATE.simRules || {};
@@ -12533,6 +12601,8 @@
                     return null;
                 }
             }
+            // Cockpit kurz leer (13.12.2026): nur wer opts.leerAb mitgibt (Verletzung, Tod, Entlassung mitten in der Saison)
+            if (opts.leerAb != null && replacedVictim && team && !teamIsIndy && _cockpitLeerWurf(team, year, replacedVictim, opts.leerAb)) return null;
             // opts.rookie: Debüt mitten in der Saison (_debuetAusfuehren) verlangt einen Neuling.
             const wantRookie = opts.rookie === true || Math.random() < _seatRookieChance(teamId);
             const useReal    = Math.random() < realPref;
@@ -17330,7 +17400,7 @@
             assignSeasonNumbers(year, true);
             initStandings();
             initReservePool(year);  // v0.9.1: Reserve-Pool mit unbesetzten hist. Fahrern befüllen
-            _vertreterParken(year);  // reine Vertreter (Label V) warten im Pool
+            _vertreterParken(year, true);  // reine Vertreter (Label V) warten im Pool; Startjahr: Wechsler zurueck (um)
             fillCarNumbers(year);
             prePopulateDriverCareerScores(year);
             rollSeasonNonWMDeaths();  // HOCH#4: Tode außerhalb WM für die 1. Saison terminieren
@@ -18271,7 +18341,7 @@
                             // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
                             const _rep = _besitzerTodAusstieg(driver, raceIndex + 1) ? null : acquireSeatDriver(driver.team, GAME_STATE.currentYear, {
                                 excludeIds: usedReplacementsThisRace,
-                                replacedVictim: { id: driver.id, name: driver.name }
+                                replacedVictim: { id: driver.id, name: driver.name }, leerAb: raceIndex + 1
                             });
                             if (_rep) {
                                 usedReplacementsThisRace.add(_rep.driver.id);
@@ -18822,6 +18892,7 @@
 
             applyPendingNonWMDeaths(GAME_STATE.currentRace);  // HOCH#4: terminierte Non-WM-Tode nach diesem Rennen feuern
             verletzungenFortschreiben(raceResult.raceIndex ?? (GAME_STATE.currentRace - 1));   // Verletzte: Restdauer, Spaettod, Rueckkehr
+            cockpitLeerAufloesen(raceResult.raceIndex ?? (GAME_STATE.currentRace - 1));        // Cockpit kurz leer: Ersatz nach der Luecke
 
             trackTeammateDuels(raceResult);
             processMidSeasonDismissals();
@@ -19011,7 +19082,7 @@
                     logError('DEATH', `💀 ${victim.name} ist im Training bei ${race.name} tödlich verunglückt`);
 
                     // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
-                    const _rep = _besitzerTodAusstieg(victim, raceIndex) ? null : acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name } });
+                    const _rep = _besitzerTodAusstieg(victim, raceIndex) ? null : acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name }, leerAb: raceIndex });
 
                     if (!GAME_STATE.seasonDeaths) GAME_STATE.seasonDeaths = [];
                     GAME_STATE.seasonDeaths.push({
@@ -19286,7 +19357,7 @@
                     logError('DEATH', `💀 ${victim.name} ist im Qualifying bei ${race.name} tödlich verunglückt`);
 
                     // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
-                    const _rep = _besitzerTodAusstieg(victim, raceIndex) ? null : acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name } });
+                    const _rep = _besitzerTodAusstieg(victim, raceIndex) ? null : acquireSeatDriver(victim.team, year, { replacedVictim: { id: victim.id, name: victim.name }, leerAb: raceIndex + 1 });
 
                     if (!GAME_STATE.seasonDeaths) GAME_STATE.seasonDeaths = [];
                     GAME_STATE.seasonDeaths.push({
@@ -23141,7 +23212,7 @@
                 let replacement = null, _repOrigin = null;
                 if (completedCount < nRaces && d.team && !p.fromPool) {
                     // Identitaets-Team (Besitzer = Team) steigt sofort aus, kein Ersatz
-                    const _rep = _besitzerTodAusstieg(d, completedCount) ? null : acquireSeatDriver(d.team, year, { replacedVictim: { id: d.id, name: d.name } });
+                    const _rep = _besitzerTodAusstieg(d, completedCount) ? null : acquireSeatDriver(d.team, year, { replacedVictim: { id: d.id, name: d.name }, leerAb: completedCount });
                     replacement = _rep ? _rep.driver : null;
                     _repOrigin = _rep ? _seatOriginInfo(_rep) : null;
                 }
@@ -26495,7 +26566,7 @@
                 if (oldTeam) {
                     const _rep = acquireSeatDriver(oldTeam.id, currentYear, {
                         dismissedFromTeamId: oldTeam.id,
-                        replacedVictim: { id: driver.id, name: driver.name }
+                        replacedVictim: { id: driver.id, name: driver.name }, leerAb: (GAME_STATE.results || []).length
                     });
                     if (_rep) {   // null beim Indy-Cockpit eines GP-Teams (kein Ersatz)
                     _rep.driver.contractEnd = currentYear;
