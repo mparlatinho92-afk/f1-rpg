@@ -662,6 +662,12 @@ verletzungsbedingte Karriereenden gemischt.
 `node tests/verletzungen-real.js`: je Fall aus `tests/verletzungen-faelle.json` (Nutzer-Sheet) Team, längste Lücke in Teamrennen,
 Rückkehr (auch Folgejahr) oder „nie (Team)“. Grundlage `VERLETZUNGEN_PLAN.md`.
 
+### `aufstieg-schub-real.js` — wurden überzeugende Teilzeitfahrer real schneller? (13.12.2026)
+`node tests/aufstieg-schub-real.js [--liste] [--von=…] [--bis=…]` (Sekunden). PACE_RATINGS Folgejahr minus Erfolgsjahr für
+Teilzeitfahrer (überzeugt wie im Spiel / Platz ≤ 6 / ohne), roh und alters-bereinigt gegen Stammfahrer gleichen Alters.
+Messfalle: Elo-Werte von Teilzeitfahrern beruhen auf wenigen Rennen — der Folgejahreswert misst auch das Nachziehen der
+Bewertung, nicht nur echtes Lernen.
+
 ### `teilzeit-aufstieg.js` — Teilzeitfahrer im Folgejahr (11.12.2026)
-`node tests/teilzeit-aufstieg.js --real` (F1DB je Dekade) und `node tests/teilzeit-aufstieg.js 1960 8 3` (Sim, ≈ 3 min):
+`node tests/teilzeit-aufstieg.js --real` (F1DB je Dekade; `--von=1979` Fenster passend zum Sim-Lauf, 8 Saisons = 7 Übergänge, mit 95-%-Spanne — gegen die Dekade zu vergleichen ist eine Messfalle) und `node tests/teilzeit-aufstieg.js 1960 8 3` (Sim, ≈ 3 min):
 Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: real ab 1980 nur 13–14 Fälle mit Punkten je Dekade.

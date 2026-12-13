@@ -5767,6 +5767,29 @@ Sims 4 Läufe × 8 Saisons, mit Punkten (Stamm / Teilzeit / weg):
 nicht näher an real, Läufe streuen 42–61 % Stamm (n 31–55) — der Schub ist dort nicht der Hebel. Ab 1990 liegt das
 Spiel eher zu hoch (71 gegen 46 %), aber n 17 gegen n 13 — Beobachtung, kein Eingriff.
 
+**Nachtrag 13.12.2026 — Pace-Schub → Ansehens-Schub (Nutzer).** Annahme geprüft: Phase 4b überschreibt die Pace jedes
+Fahrers mit PACE_RATINGS-Eintrag im Folgejahr (`startNewSeason`) — der Schub wirkte bei realen Fahrern nur im Wintermarkt,
+bei generierten Fahrern, Fahrern ohne realen Folgeeintrag und nach dem Datenende aber als **dauerhafte Pace**.
+`tests/aufstieg-schub-real.js` (PACE_RATINGS Folgejahr minus Erfolgsjahr, Teilzeit = Starts < halber Kalender, alters-
+bereinigt gegen Stammfahrer ±1 Jahr): überzeugt (Kriterium wie im Spiel) **+0,5** (n 95, roh +0,1), ohne Erfolg −0,9
+(n 409) — Abstand ≈ 1,4, der Spiel-Schub lag im Mittel bei **+2,9**. Je Dekade −2,6 (60er) bis +5,2 (2000er) bei n 5–35:
+kein Muster. Fix: Pace bleibt; Ansehen +2 je Schubpunkt (wie bisher), `_provenPrivateer` = Jahr, Los-Faktor
+`AUFSTIEG_LOS` 1,3 bei freien Cockpits (`AUFSTIEG_SCHUB_ERA` regelt weiter die Dekaden, 60er/70er 0).
+`tests/teilzeit-aufstieg.js` 8 Saisons × 3, mit Punkten Stamm / Teilzeit / weg (vorher mit Pace-Schub, real):
+Start 1960 26 / 32 / 42 (31 / 44 / 26; 60er 17 / 43 / 40) · 1979 54 / 8 / 38 (42 / 14 / 44) · 1983 42 / 29 / 29
+(54 / 15 / 30 ohne Schub; 80er 36 / 29 / 36) · 1993 64 / 0 / 36 (71 / 0 / 29; 90er 46 / 15 / 38).
+**Messfalle (korrigiert 13.12.2026):** Sim-Läufe gegen die ganze Dekade verglichen. Ein Lauf ab 1979 mit 8 Saisons misst
+die Übergänge 1979–85; real im selben Fenster (`teilzeit-aufstieg.js --real --von=1979`) Stamm mit Punkten 50 % (±31),
+ohne 28 % (±12) — Spiel 54 / 40 %. Ab 1983: real 44 / 38 %, Spiel 42 / 36 %. Die vermeintliche Überbeförderung der 80er
+(„ohne Punkte 36–40 % gegen 32 %“) war der Fenster-Fehler, keine Abweichung. Offen: 1993–99 ohne Punkte Spiel 29 % (n 69)
+gegen real 13 % (±10, n 39). Nachmessung 90er (Starts 1990/93/96/99 × 8 × 3, je Fenster real): ohne Punkte Spiel
+27 / 26 / 32 / 38 % gegen real 21 / 13 / 23 / 29 % (±10–24), mit Punkten 65–67 % gegen 25–50 % (n 3–10). Ursache an Namen
+(Start 1993, 2 Läufe, 9 Fälle ohne Punkte → Stamm): 5 sind reale Stammfahrer, die im Spiel ein Jahr nur Teilzeit fuhren
+(Frentzen 1994 als Vertreter, Irvine 1995, Panis 1996, Diniz 1998 zweimal) und zurückkehren — emergent und plausibel; real
+sind Teilzeitfahrer der 90er fast nur Test- und Bezahlfahrer. Die Gruppen sind im fortgesetzten Spiel nicht gleich
+zusammengesetzt, der Vergleich trägt nur im Startjahr. Rest: Fahrer, die real in andere Serien gingen (C. Fittipaldi nach
+1995 CART), fahren im Spiel weiter — Beobachtung. Kein Eingriff.
+
 ## Rückkehr starker Fahrer: Messfalle und Comebacks in Realjahren (12.12.2026, Fix)
 
 Ausgangswert: Rückkehr nach Abgang aus der oberen Hälfte im Spiel 0,12 je Saison gegen real 0,38 (1980–95, 6 Fälle).

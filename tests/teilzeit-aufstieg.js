@@ -34,6 +34,20 @@ if (process.argv.includes('--real')) {
             add((pt[y][d] || 0) > 0 ? dek[k].mit : dek[k].ohne, st[y + 1][d] || 0, kal[y + 1] / 2);
         }
     }
+    // --von/--bis (13.12.2026): Fenster passend zum Sim-Lauf (Start 1979, 8 Saisons = 7 Uebergaenge → --von=1979 --bis=1985). Messfalle:
+    // Sim-Laeufe gegen die Dekade verglichen — Start 1979 deckt 1979–85 ab, real dort mit Punkten ~55 %, nicht 36 % (80er).
+    const _a = k => (process.argv.find(x => x.startsWith('--' + k + '=')) || '').split('=')[1];
+    if (_a('von')) {
+        const von = +_a('von'), bis = +(_a('bis') || von + 6), mit = zaehl(), ohne = zaehl();
+        for (let y = von; y <= bis; y++) if (st[y] && st[y + 1]) for (const [d, n] of Object.entries(st[y])) {
+            if (n >= kal[y] / 2) continue;
+            add((pt[y][d] || 0) > 0 ? mit : ohne, st[y + 1][d] || 0, kal[y + 1] / 2);
+        }
+        const ki = z => z.n ? ` (±${(196 * Math.sqrt((z.stamm / z.n) * (1 - z.stamm / z.n) / z.n)).toFixed(0)} Stamm, 95 %)` : '';
+        console.log(`${von}–${bis}  mit Punkten  ${fmt(mit)}${ki(mit)}`);
+        console.log(`           ohne Punkte  ${fmt(ohne)}${ki(ohne)}`);
+        return;
+    }
     for (const [k, v] of Object.entries(dek)) console.log(`${k}er  mit Punkten  ${fmt(v.mit)}\n       ohne Punkte  ${fmt(v.ohne)}`);
 } else {
     process.env.SIMCORE_FROM_INDEX = '1';
