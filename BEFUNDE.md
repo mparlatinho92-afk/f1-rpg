@@ -6061,3 +6061,30 @@ nachweisbar; Ermüdung in Langstreckenrennen (Le Mans, Indy 500) bräuchte Daten
 Offen (Teil 2, Sheet-Link, Nutzer erweitert): Tödlichkeit je Strecke (Motorsport Memorial / Wikipedia-Liste, auch außerhalb
 der F1), Unfall- und Ausfallstatistiken anderer Serien (Racing-Reference, racingsportscars.com) für Renndauer/Langstrecke.
 
+## Todesfälle je Strecke: Wikipedia-Liste gegen Motorsport Memorial (14.12.2026, Messung)
+
+Nutzer: „erst Wikipedia-Liste, dann Motorsport Memorial — wie groß ist der Unterschied?“ Abruf 14.12.2026, Rohdaten nicht
+im Repo. `tests/strecken-tote-wiki.js` („List of driver deaths in motorsport“, Rohtext): **689 Todesfälle** aller Serien,
+165 auf 37 Strecken, auf denen auch die F1 fuhr. `tests/strecken-tote-mm.js` (motorsportmemorial.org, Abfrage je Strecke,
+49 F1-Strecken mit Eintrag im MM-Verzeichnis; ohne Eintrag = 0, z. B. Bahrain, Baku, Hungaroring, Shanghai):
+**443 getötete Fahrer** (dazu Streckenposten, Zuschauer, Offizielle). **Die Wikipedia-Liste enthält 37 %** davon — sehr
+ungleich: Silverstone 4 von 35 (11 %), Brands Hatch 3/28, Interlagos 2/15, Nürburgring 16/57 (28 %), Monza 10/34; dagegen
+Suzuka 9/10, Fuji 9/12, Indianapolis 28/42. Wikipedia zitiert fast durchgehend MM als Quelle — MM ist die vollständige
+Grundlage. Spitze MM (Fahrer): Nürburgring 57, Indianapolis 42, Silverstone 35, Monza 34, Brands Hatch 28, Spa 27,
+Riverside 21; Monaco nur 3.
+Messfallen: (1) Mehrdeutige Ortsnamen — Phoenix/Miami/Las Vegas/Dallas/Detroit sind in den Listen meist Ovale, keine
+F1-Stadtkurse (nur über exaktes Linkziel zuordnen); Valencia F1 (Stadtkurs) ≠ Ricardo Tormo; Zeltweg und Spielberg teilt
+MM in einen Eintrag. (2) Die Zahlen messen Gefahr × Betrieb: Silverstone und Brands Hatch tragen jahrzehntelang
+Club-Rennen — ohne Zahl der Veranstaltungen je Strecke ist das kein Tödlichkeitsfaktor.
+
+**F1-Wochenenden allein (Nutzer 14.12.2026), `tests/strecken-tote-f1.js`:** `data/fatal-accidents.js` (MM), Serie F1-WM, Rennen/
+Training/Quali/Warm-up ohne Testfahrten, dem F1DB-Rennen 0–8 Tage danach zugeordnet: **24 Tote an GP-Wochenenden**
+(50er 4/74 Rennen · 60er 7/99 · 70er 8/144 · 80er 2/156 · 90er 2/162 · 2000er 0 · 2010er 1/198 · 2020er 0). Indy 500
+1950–60: 7 Tote in 11 Rennen = 0,636 — entspricht `INDY_DEATH_RATE` (eigene Gewichtung, bleibt). Erwartung je Rennen = Tote
+je Wochenende des Jahrzehnts; Faktor geschrumpft zum Typ-Mittel mit Gewicht 3 erwarteten Toten. Typ: Rennstrecke 19/18,3 =
+1,04 · **Stadtkurs 2/3,6 = 0,56** · Landstraße 3/2,1 = 1,41. Strecken: Nürburgring 1,60 (4 / 1,45), Imola 1,57, Rouen 1,58,
+Reims 1,43, Monza 1,20, Spa 1,17 … Silverstone 0,73 (0 / 1,26), Monaco 0,55 (1 / 1,89). Einmalige Strecken bleiben nahe
+am Typ: Ain Diab 1,71, Pescara 1,39 (nicht 100 % / 0 %). Moderne Strecken ohne Tote (Bahrain 1,02) bleiben beim Typ —
+dort ist die Ära-Tödlichkeit ohnehin ~0. Messfalle: Indy-Trainingstote liegen Wochen vor dem Rennen (Zuordnung übers Jahr).
+Stadtkurse: viele Unfälle (×1,45), aber wenige Tote (×0,56) — die Tödlichkeit je Unfall liegt dort bei ~0,4.
+

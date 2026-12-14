@@ -675,6 +675,17 @@ Saisonmittel, Stabilität gerade/ungerade Jahre, Typ-Mittel; `--js` erzeugt `STR
 Strecke im Spiel gegen die Tabelle, Korrelation, Unfälle je Saison. Messfalle: `const` aus index.html liegt nicht am
 sim-core-Kontext — Tabelle per Regex aus der Datei lesen.
 
+### `strecken-tote-wiki.js` / `strecken-tote-mm.js` — Todesfälle je Strecke (14.12.2026)
+`node tests/strecken-tote-wiki.js <liste.wiki> [--json=datei] [--liste]`: Rohtext der Wikipedia-Liste „List of driver deaths
+in motorsport“ (`index.php?title=…&action=raw`) → Todesfälle je F1DB-Strecke. `node tests/strecken-tote-mm.js <ordner>
+[--wiki=wiki.json] [--json=datei]`: gespeicherte Motorsport-Memorial-Abfrageseiten (`query.php?db=ct&q=circuit_a&n=<ids>`,
+eine Datei je F1DB-Strecke) → Fahrer/alle Rollen je Strecke, Vergleich mit Wikipedia. Rohdaten nicht im Repo (Scratchpad),
+höflich abrufen (Pause zwischen Seiten). Messfallen in BEFUNDE „Todesfälle je Strecke“.
+
+### `strecken-tote-f1.js` — Tödlichkeit je Strecke, F1-WM-Wochenenden (14.12.2026)
+`node tests/strecken-tote-f1.js [--a=3] [--alle] [--js]` (Sekunden). Tote aus `data/fatal-accidents.js` je Strecke gegen die
+Erwartung aus Jahrzehnt und Zahl der Rennen, geschrumpft zum Streckentyp; Indy 500 getrennt; `--js` erzeugt `STRECKEN_TOD`.
+
 ### `wochenend-ersatz-real.js` — Ersatz am selben Wochenende (13.12.2026)
 `node tests/wochenend-ersatz-real.js [--liste] [--von=…] [--bis=…]` (Sekunden). Gesundheitliche DNS, DNS nach Trainingsunfall,
 Starter ohne Quali-Eintrag, Wechsel nach dem Training (Stammfahrer im FT1–FT3, nicht im Qualifying) je Dekade. Grundlage
