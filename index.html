@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.94</title>
+    <title>F1 RPG v0.9.21.95</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.94 (aktuell) - 14.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.95 (aktuell) - 14.12.2026</div>
+                            <div>&#8226; NEU: Tödlichkeit je Streckentyp – alte Landstraßenkurse wie Nordschleife, altes Spa und Rouen gefährlicher, Stadtkurse trotz vieler Unfälle seltener tödlich</div>
+                            <div>&#8226; NEU: Nordschleife und GP-Kurs sowie altes und neues Spa zählen als verschiedene Strecken</div>
+                            <div>&#8226; FIX: Unfallreiche Strecken hatten automatisch auch die meisten Todesfälle</div>
+                            <div class="font-bold text-slate-400">v0.9.21.94 - 14.12.2026</div>
                             <div>&#8226; NEU: Unfallhaeufigkeit je Strecke aus F1DB (Monaco, Melbourne, Stadtkurse mehr, moderne Rennstrecken weniger), je Saison auf den Kalender normiert</div>
                             <div class="font-bold text-slate-400">v0.9.21.93 - 13.12.2026</div>
                             <div>&#8226; FIX: Nach einer Verletzung im Training faehrt der Vertreter Qualifying und Rennen erst ab 2000 (65 %, F1DB) - vorher fehlt der Fahrer an diesem Wochenende und das Team faehrt mit einem Wagen weniger</div>
@@ -4649,7 +4653,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.94';
+        const VERSION = '0.9.21.95';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6309,13 +6313,20 @@
         const RAIN_ACC_FACTOR  = { teilweise: 1.69, durchgehend: 1.98 };
         // === UNFALL-FAKTOR JE STRECKE (13.12.2026, Sheet „Regen und Strecke“) ===
         // tests/strecken-unfaelle-real.js --js: F1DB 1950–2025, nur trockene Rennen, Unfaelle je Starter gegen das Mittel der
-        // Saison (selber Kalender), geschrumpft zum Typ-Mittel (Stadtkurs 1,45 · Rennstrecke 0,88 · Landstrasse 0,95).
+        // Saison (selber Kalender), geschrumpft zum Typ-Mittel des Layouts (Stadtkurs 1,45 · Rennstrecke 0,87 · Landstrasse 1,04).
         // Stabil: gerade gegen ungerade Jahre r = 0,62 (36 Strecken). Monaco 1,53 … Paul Ricard/Bahrain ~0,7. Im Spiel je
         // Saison auf das Kalendermittel normiert (_streckenUnfall) — Unfaelle verteilen sich anders, ihre Zahl bleibt.
-        const STRECKEN_UNFALL = {"adelaide":1.37,"aida":0.89,"ain-diab":1.03,"aintree":0.82,"anderstorp":0.82,"austin":0.95,"avus":0.94,"bahrain":0.69,"baku":1.43,"brands-hatch":0.99,"bremgarten":1.03,"buddh":0.87,"buenos-aires":0.89,"bugatti":0.85,"caesars-palace":1.33,"catalunya":0.87,"clermont-ferrand":0.93,"dallas":1.62,"detroit":1.55,"dijon":0.85,"donington":0.88,"east-london":0.81,"estoril":0.88,"fuji":0.9,"hockenheimring":0.81,"hungaroring":0.82,"imola":0.89,"indianapolis":1.02,"interlagos":0.96,"istanbul":0.81,"jacarepagua":0.94,"jarama":0.88,"jeddah":1.49,"jerez":0.95,"kyalami":0.78,"las-vegas":1.4,"long-beach":1.58,"lusail":0.98,"madring":1.45,"magny-cours":0.81,"marina-bay":1.31,"melbourne":1.58,"mexico-city":0.86,"miami":1.37,"monaco":1.64,"monsanto":1.48,"mont-tremblant":0.84,"montjuic":1.43,"montreal":1.26,"monza":0.95,"mosport":0.89,"mugello":1.06,"nivelles":0.89,"nurburgring":1,"paul-ricard":0.68,"pedralbes":1.45,"pescara":0.98,"phoenix":1.36,"portimao":0.88,"porto":1.47,"reims":0.79,"riverside":0.9,"rouen":0.97,"sebring":0.94,"sepang":0.84,"shanghai":0.73,"silverstone":0.78,"sirius":1.08,"spa-francorchamps":1.02,"spielberg":0.86,"suzuka":0.95,"valencia":1.28,"watkins-glen":0.79,"yas-marina":0.74,"yeongam":0.96,"zandvoort":0.94,"zeltweg":1.06,"zolder":1.11};
+        const STRECKEN_UNFALL = {"adelaide":1.37,"aida":0.88,"ain-diab":1.11,"aintree":0.89,"anderstorp":0.82,"austin":0.94,"avus":1.03,"bahrain":0.68,"baku":1.43,"brands-hatch":0.99,"bremgarten":1.11,"buddh":0.86,"buenos-aires":0.89,"bugatti":0.84,"caesars-palace":1.33,"catalunya":0.86,"clermont-ferrand":1,"dallas":1.62,"detroit":1.55,"dijon":0.85,"donington":0.87,"east-london":0.8,"estoril":0.88,"fuji":0.89,"hockenheimring":0.8,"hungaroring":0.82,"imola":0.89,"indianapolis":1.02,"interlagos":0.96,"istanbul":0.81,"jacarepagua":0.93,"jarama":0.87,"jeddah":1.49,"jerez":0.95,"kyalami":0.78,"las-vegas":1.4,"long-beach":1.58,"lusail":0.97,"madring":1.45,"magny-cours":0.8,"marina-bay":1.31,"melbourne":1.58,"mexico-city":0.86,"miami":1.37,"monaco":1.64,"monsanto":1.48,"mont-tremblant":0.83,"montjuic":1.43,"montreal":1.26,"monza":0.95,"mosport":0.88,"mugello":1.06,"nivelles":0.89,"nurburgring":0.85,"paul-ricard":0.68,"pedralbes":1.45,"pescara":1.07,"phoenix":1.36,"portimao":0.87,"porto":1.47,"reims":0.85,"riverside":0.89,"rouen":1.05,"sebring":1.02,"sepang":0.83,"shanghai":0.72,"silverstone":0.78,"sirius":1.15,"spa-francorchamps":1.01,"spielberg":0.85,"suzuka":0.95,"valencia":1.28,"watkins-glen":0.79,"yas-marina":0.74,"yeongam":0.95,"zandvoort":0.94,"zeltweg":1.14,"zolder":1.1,"nurburgring-alt":1.22};
+        // Zwei Orte, deren altes und neues Layout praktisch verschiedene Strecken sind: Nordschleife (22,8 km, bis 1976) / GP-Kurs,
+        // Spa 14,1 km (bis 1970) / 7 km. Schluessel <id>-alt vor diesem Jahr; fehlt er in der Tabelle, gilt die Strecke selbst.
+        const STRECKE_ALT_VOR = { 'nurburgring': 1980, 'spa-francorchamps': 1980 };
+        function _streckenWert(tabelle, circuitId, year) {
+            const id = String(circuitId || '').toLowerCase();
+            return (year < STRECKE_ALT_VOR[id] && tabelle[id + '-alt']) || tabelle[id] || 1;   // erfundene Strecken: 1
+        }
         let _streckenUnfallCache = null;
         function _streckenUnfall(race, year) {
-            const f = c => (c && STRECKEN_UNFALL[String(c).toLowerCase()]) || 1;   // erfundene Strecken: 1
+            const f = c => _streckenWert(STRECKEN_UNFALL, c, year);
             if (!race || !race.circuitId) return 1;
             if (!_streckenUnfallCache || _streckenUnfallCache.jahr !== year || _streckenUnfallCache.n !== (GAME_STATE.races || []).length) {
                 const cal = (GAME_STATE.races || []).filter(r => r && r.circuitId && !istIndy500(r));
@@ -6323,6 +6334,22 @@
                 _streckenUnfallCache = { jahr: year, n: (GAME_STATE.races || []).length, m };
             }
             return f(race.circuitId) / _streckenUnfallCache.m;
+        }
+        // === TOD-FAKTOR JE STRECKE (14.12.2026, Sheet „Regen und Strecke“, Teil 2) ===
+        // tests/strecken-tote-f1.js --js: 24 Tote an GP-Wochenenden 1950–2025 (ohne Indy 500, ohne Tests) gegen die Erwartung
+        // des Jahrzehnts, stark geschrumpft (Gewicht 20) zum Typ-Mittel des LAYOUTS (Stadtkurs 0,56 · Rennstrecke 0,82 ·
+        // Landstrasse 1,96) — einzelne Strecken belegen die Daten nicht (Imola = ein Wochenende). Gilt fuer Tote je WOCHENENDE: Training/Quali direkt, im Rennen je Unfall geteilt durch _streckenUnfall (sonst zaehlt der doppelt).
+        const STRECKEN_TOD = {"adelaide":0.56,"aida":0.82,"ain-diab":2.02,"aintree":1.94,"anderstorp":0.81,"austin":0.82,"avus":1.97,"bahrain":0.82,"baku":0.56,"brands-hatch":0.8,"bremgarten":1.94,"buddh":0.82,"buenos-aires":0.79,"bugatti":0.82,"caesars-palace":0.56,"catalunya":0.81,"clermont-ferrand":1.95,"dallas":0.56,"detroit":0.56,"dijon":0.81,"donington":0.82,"east-london":0.81,"estoril":0.81,"fuji":0.82,"hockenheimring":0.8,"hungaroring":0.81,"imola":0.91,"indianapolis":0.82,"interlagos":0.8,"istanbul":0.82,"jacarepagua":0.81,"jarama":0.8,"jeddah":0.56,"jerez":0.82,"kyalami":0.83,"las-vegas":0.56,"long-beach":0.55,"lusail":0.82,"madring":0.56,"magny-cours":0.82,"marina-bay":0.56,"melbourne":0.56,"mexico-city":0.79,"miami":0.56,"monaco":0.56,"monsanto":0.56,"mont-tremblant":0.81,"montjuic":0.55,"montreal":0.6,"monza":0.88,"mosport":0.8,"mugello":0.82,"nivelles":0.82,"nurburgring":0.82,"paul-ricard":0.8,"pedralbes":0.56,"pescara":1.97,"phoenix":0.56,"portimao":0.82,"porto":0.56,"reims":1.96,"riverside":0.82,"rouen":1.99,"sebring":1.97,"sepang":0.82,"shanghai":0.82,"silverstone":0.77,"sirius":0.82,"spa-francorchamps":0.81,"spielberg":0.84,"suzuka":0.86,"valencia":0.56,"watkins-glen":0.87,"yas-marina":0.82,"yeongam":0.82,"zandvoort":0.85,"zeltweg":1.96,"zolder":0.85,"nurburgring-alt":2.03,"spa-francorchamps-alt":1.96};
+        let _streckenTodCache = null;
+        function _streckenTod(race, year) {
+            const f = c => _streckenWert(STRECKEN_TOD, c, year);
+            if (!race || !race.circuitId) return 1;
+            if (!_streckenTodCache || _streckenTodCache.jahr !== year || _streckenTodCache.n !== (GAME_STATE.races || []).length) {
+                const cal = (GAME_STATE.races || []).filter(r => r && r.circuitId && !istIndy500(r));
+                const m = cal.length ? cal.reduce((s, r) => s + f(r.circuitId), 0) / cal.length : 1;
+                _streckenTodCache = { jahr: year, n: (GAME_STATE.races || []).length, m };
+            }
+            return f(race.circuitId) / _streckenTodCache.m;
         }
         // Wie stark das Regengeschick im Rennen die Konstanz ersetzt (0 = gar nicht, 1 = ganz).
         // Das ist die Hauptquelle des Regen-Chaos: vollständiger Ersatz senkte den Spearman
@@ -18327,7 +18354,8 @@
                         opfer = [accidentDrivers[Math.floor(Math.random() * accidentDrivers.length)]];
                 } else if (simRule('deaths')) {
                     const _letal = getEraValue(ERA_ACCIDENT_LETHALITY, GAME_STATE.currentYear)
-                        * (GAME_STATE.deathRealism / 100);
+                        * (GAME_STATE.deathRealism / 100)
+                        * _streckenTod(race, GAME_STATE.currentYear) / _streckenUnfall(race, GAME_STATE.currentYear);
                     // Ein Topf (12.12.2026): ein Teil der Toten stirbt nicht sofort, sondern nach einem Koma (fahrerVerletzen)
                     opfer = accidentDrivers.filter(() => Math.random() < _letal * (1 - SPAETTOD_ANTEIL));
                     const _pVerl = getEraValue(ERA_VERLETZUNG_JE_UNFALL, GAME_STATE.currentYear);
@@ -18992,7 +19020,7 @@
                 _weekendDeath[raceIndex] = null; return;
             }
             // Würfel 1: passiert überhaupt was?
-            const totalRate = baseDeathRate * (GAME_STATE.deathRealism / 100);
+            const totalRate = baseDeathRate * (GAME_STATE.deathRealism / 100) * (isIndy500 ? 1 : _streckenTod(race, year));
             if (Math.random() >= totalRate) { _weekendDeath[raceIndex] = null; return; }
             // Würfel 2: welche Session? (75% Rennen / 12.5% Training / 12.5% Qualifying – einheitlich)
             const raceFrac  = ERA_RACE_DEATH_FRACTION;
