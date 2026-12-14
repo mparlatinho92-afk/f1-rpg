@@ -31,10 +31,14 @@ const proRennen = races.map(r => {
     return { r, n: st.length, u };
 }).filter(x => x.n > 0);
 const saison = {}; proRennen.forEach(x => { const s = saison[x.r.year] = saison[x.r.year] || [0, 0]; s[0] += x.u; s[1] += x.n; });
-const strecke = {};
+// Nordschleife (bis 1976) und GP-Kurs getrennt (wie _streckenWert in index.html); in Spa ist der Unterschied zu klein (z −1,3)
+const ALT_BIS = { 'nurburgring': 1980 };
+const key = r => r.year < (ALT_BIS[r.circuitId] || 0) ? r.circuitId + '-alt' : r.circuitId;
+const strecke = {}, tm = {};   // tm: Typ-Mittel je LAYOUT (f1db-races circuitType), nicht je heutigem Streckentyp
 proRennen.forEach(x => {
     const s = saison[x.r.year], erw = x.n * s[0] / s[1];   // erwartete Unfaelle bei Saisonmittel
-    const g = strecke[x.r.circuitId] = strecke[x.r.circuitId] || { u: 0, e: 0, n: 0, rennen: 0, g: [0, 0], ug: [0, 0], jahre: new Set() };
+    const t = tm[x.r.circuitType] = tm[x.r.circuitType] || [0, 0]; t[0] += x.u; t[1] += erw;
+    const g = strecke[key(x.r)] = strecke[key(x.r)] || { u: 0, e: 0, n: 0, rennen: 0, g: [0, 0], ug: [0, 0], jahre: new Set() };
     g.u += x.u; g.e += erw; g.n += x.n; g.rennen++; g.jahre.add(x.r.year);
     const h = x.r.year % 2; g.ug[h] += x.u; g.g[h] += erw;
 });
@@ -57,16 +61,15 @@ for (const x of zeig) {
     console.log(`  ${x.c.padEnd(22)} ${x.schrumpf.toFixed(2)} (roh ${x.roh.toFixed(2)}, ${x.u}/${x.e.toFixed(0)} erwartet, ${x.rennen} Rennen ${x.von}–${x.bis}; gerade ${x.gerade != null ? x.gerade.toFixed(2) : '–'} / ungerade ${x.ungerade != null ? x.ungerade.toFixed(2) : '–'})`);
 }
 // Typ-Mittel (F1DB circuits.type: STREET / RACE / ROAD) als Prior; --js schreibt die Konstante fuer index.html
-const CI = require(P + 'f1db-circuits.json'), typ = {}; CI.forEach(c => typ[c.id] = c.type);
-const tm = {}; for (const [c, g] of Object.entries(strecke)) { const t = tm[typ[c]] = tm[typ[c]] || [0, 0]; t[0] += g.u; t[1] += g.e; }
+const CI = require(P + 'f1db-circuits.json'), typ = {}; CI.forEach(c => typ[c.id] = c.type); typ['nurburgring-alt'] = 'ROAD';
 const typMittel = {}; for (const [t, v] of Object.entries(tm)) typMittel[t] = v[0] / v[1];
 console.log('Typ-Mittel: ' + Object.entries(typMittel).map(([t, v]) => `${t} ${v.toFixed(2)}`).join(' · '));
 if (process.argv.includes('--js')) {
     const out = {};
-    for (const c of CI) {
-        const g = strecke[c.id], prior = typMittel[c.type] || 1;
+    for (const id of Object.keys(typ)) {
+        const g = strecke[id], prior = typMittel[typ[id]] || 1;
         const f = g ? (g.u + K * (g.e / g.n) * prior) / (g.e + K * (g.e / g.n)) : prior;
-        out[c.id] = Math.round(f * 100) / 100;
+        out[id] = Math.round(f * 100) / 100;
     }
     console.log('const STRECKEN_UNFALL = ' + JSON.stringify(out) + ';');
 }

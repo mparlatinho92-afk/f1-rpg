@@ -20,6 +20,7 @@ const SAISONS = parseInt(args[1]) || 6, LAEUFE = parseInt(args[2]) || 2;
 const c = getContext(), G = () => c.GAME_STATE;
 // const-Deklarationen liegen nicht am Kontext — Tabelle aus index.html lesen
 const SU = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/const STRECKEN_UNFALL = (\{[^}]*\});/)[1]);
+const schluessel = (c, y) => { const id = String(c || '').toLowerCase(); return !id ? null : y < 1980 && SU[id + '-alt'] ? id + '-alt' : id; };
 const zeilen = [], aus = t => { console.log(t); zeilen.push(t); };
 const strecke = {};   // circuitId -> {u, e, n}
 let unfSumme = 0, saisonen = 0;
@@ -30,7 +31,7 @@ for (const START of STARTS) for (let l = 0; l < LAEUFE; l++) {
         const rs = (G().results || []).map(r => {
             const race = (G().races || [])[r.raceIndex] || {};
             const st = (r.results || []).length, u = (r.results || []).filter(e => e.dnf && e.dnfType === 'accident').length;
-            return { cid: race.circuitId ? String(race.circuitId).toLowerCase() : null, nass: !!r.isRain, st, u, indy: c.istIndy500(race) };
+            return { cid: schluessel(race.circuitId, G().currentYear), nass: !!r.isRain, st, u, indy: c.istIndy500(race) };
         }).filter(x => x.cid && !x.indy && x.st);
         rs.forEach(x => unfSumme += x.u); saisonen++;
         const tr = rs.filter(x => !x.nass), U = tr.reduce((a, x) => a + x.u, 0), N = tr.reduce((a, x) => a + x.st, 0);

@@ -6047,6 +6047,7 @@ gegen das Saisonmittel): **stabil** — Faktor aus geraden gegen ungerade Jahre 
 (F1DB circuits.type): Stadtkurs ×1,45 (ohne Monaco 1,37), Rennstrecke ×0,88, Landstraße ×0,95. Spitze Monaco (roh 1,70),
 Melbourne 1,67, Long Beach 1,86, Zolder 1,57, Baku 1,40; unten Paul Ricard/Bahrain ~0,5, Shanghai 0,50, Yas Marina 0,58,
 Silverstone 0,75. Messfalle geprüft: Saisonauftakte ohne Melbourne ×0,83 — Melbourne ist die Strecke, nicht der Auftakt.
+(14.12.2026: Nürburgring nach Layout getrennt, Typ-Mittel je Layout — siehe „Todesfälle je Strecke“.)
 Fix `STRECKEN_UNFALL` (alle F1DB-Strecken, geschrumpft zum Typ-Mittel mit Gewicht 400 Starter; erfundene Strecken 1) in
 `dnfWahrscheinlichkeit` neben dem Regenfaktor, je Saison auf das Kalendermittel normiert (`_streckenUnfall`).
 `tests/strecken-unfaelle-sim.js` (5 Startjahre × 6 Saisons × 2): Korrelation Spiel/real je Strecke **r = 0,74** (vorher
@@ -6058,8 +6059,7 @@ Dauer des Siegers (rel. Saisonmedian) < 0,85 ×0,91 · 0,85–0,95 ×0,85 · ±5
 Nach **geplanter Distanz** (ohne Monaco) kein Effekt: 1970–2025 kürzere Rennen sogar ×1,26–1,40 (Stadtkurse), 1950–69 ohne
 Muster. Über die Epochen: 1950er 169 min Median, 0,023 Unfälle je Starter-Stunde — die wenigsten. In der F1 nicht
 nachweisbar; Ermüdung in Langstreckenrennen (Le Mans, Indy 500) bräuchte Daten anderer Serien.
-Offen (Teil 2, Sheet-Link, Nutzer erweitert): Tödlichkeit je Strecke (Motorsport Memorial / Wikipedia-Liste, auch außerhalb
-der F1), Unfall- und Ausfallstatistiken anderer Serien (Racing-Reference, racingsportscars.com) für Renndauer/Langstrecke.
+Tödlichkeit je Strecke (Teil 2): erledigt 14.12.2026, siehe nächster Abschnitt. Offen (Sheet-Link, Nutzer erweitert): Unfall- und Ausfallstatistiken anderer Serien (Racing-Reference, racingsportscars.com) für Renndauer/Langstrecke.
 
 ## Todesfälle je Strecke: Wikipedia-Liste gegen Motorsport Memorial (14.12.2026, Messung)
 
@@ -6087,4 +6087,29 @@ Reims 1,43, Monza 1,20, Spa 1,17 … Silverstone 0,73 (0 / 1,26), Monaco 0,55 (1
 am Typ: Ain Diab 1,71, Pescara 1,39 (nicht 100 % / 0 %). Moderne Strecken ohne Tote (Bahrain 1,02) bleiben beim Typ —
 dort ist die Ära-Tödlichkeit ohnehin ~0. Messfalle: Indy-Trainingstote liegen Wochen vor dem Rennen (Zuordnung übers Jahr).
 Stadtkurse: viele Unfälle (×1,45), aber wenige Tote (×0,56) — die Tödlichkeit je Unfall liegt dort bei ~0,4.
+
+**Korrigiert (Nutzer 14.12.2026: „ist Imola wirklich gefährlicher? … es gibt nicht das eine Spa-Layout“):** die Faktoren oben sind
+überholt. (1) **Einzelne Strecken belegen die Daten nicht:** Log-Likelihood (Gamma-Poisson, `--guete`) steigt mit dem
+Schrumpf-Gewicht bis unendlich (1: −30,27 · 3: −28,38 · 8: −27,68 · 20: −27,41 · 1000: −27,23) — 24 Tote zeigen nur Unterschiede
+zwischen Typen. Imola 1,57 war ein Wochenende (1994: 2 Tote gegen 0,25 erwartet; Wikipedia alle Serien 3, Spa 12). Gewicht 3 → 20.
+(2) **Altes und neues Layout sind verschiedene Strecken:** Nordschleife 4 Tote in 22 Rennen (1,35 erwartet), GP-Kurs 0 in 19;
+Spa 14,1 km 2 in 18 (1,12), Spa 7 km 0 in 40. F1DB führt den Typ je Layout (`f1db-races` circuitType: ROAD), `f1db-circuits` nur
+den heutigen. Typ je Layout: **Landstraße 9/4,6 = 1,97 · Rennstrecke 13/15,9 = 0,82 · Stadtkurs 2/3,6 = 0,56** (vorher 1,41/1,04/0,56).
+Sotschi (F1DB ROAD) zählt als Rennstrecke. Andere große Umbauten (Hockenheim, Österreichring, Interlagos, Monza, Silverstone, Buenos
+Aires, Mexiko, Paul Ricard, Watkins Glen): höchstens 2 Tote je Layout — Trennung wäre geraten. Faktoren: Nordschleife 2,03 / GP-Kurs
+0,82 · Spa 1,96 / 0,81 · Rouen 1,99 · Imola 0,91 · Monza 0,88 · Silverstone 0,77 · Monaco 0,56.
+(3) **Unfälle, trocken, alt/neu** (roh): Nürburgring 1,40/0,82 (z 2,0) → `STRECKEN_UNFALL` getrennt 1,22/0,85 (vorher beide 1,00);
+Spa 0,74/1,16 (z −1,3) bleibt zusammen; auffällig, nicht getrennt: Buenos Aires 0,66/1,53 (z −2,8), Mexiko 0,15/0,98 (z −2,1).
+Typ-Mittel Unfälle je Layout: Stadtkurs 1,45 · Rennstrecke 0,87 · Landstraße 1,04 (Tabelle neu erzeugt, meist ±0,01, Landstraßen +0,06–0,09).
+
+**Eingebaut (14.12.2026, nach v0.9.21.94):** `STRECKEN_TOD` + `_streckenTod`, Layout-Wahl `_streckenWert` (`<id>-alt` vor 1980), je
+Saison auf das Kalendermittel normiert. Rennen: `ERA_ACCIDENT_LETHALITY` × Tod-Faktor ÷ Unfall-Faktor (sonst zählt der
+Unfall-Faktor doppelt), Spättod läuft mit, Verletzungen unverändert; Training/Quali: Wochenend-Würfel × Tod-Faktor; Indy 500
+unverändert. `tests/strecken-tote-sim.js` (5 Startjahre × 6 Saisons × 40, zwei Läufe = 2400 Saisons): erwartete Tote je Strecke
+gegen die Tabelle r = 0,87, ohne Faktor −0,05; Nordschleife 1,32 → 1,92, Spa alt 0,90 → 1,40, Monaco 1,19 → 0,46. Tote je Saison
+unverändert: 50er 0,376 → 0,377 · 60er 0,650 → 0,680 · 70er 0,589 → 0,594 · 80er 0,190 → 0,194 · 90er 0,192 → 0,195. Gewürfelte Tote
+(Realismus 300) gegen Erwartung mit Faktor: niedrig 698/717, mittel 892/897, hoch 1121/1130. Ticker-Parität 40/40.
+Messfallen: (a) r misst gegen die eigene Tabelle — belegt den Einbau, nicht die Tabelle. (b) Normierung staucht: in den 50ern sind
+viele Kurse Landstraßen, Spa alt landet bei ~1,4 statt 1,96. Nachgerechnet auf den echten Kalendern: Landstraße 7,6 Tote gegen real 9,
+Rennstrecke 14,2/13, Stadtkurs 2,2/2 — im Rauschen, darum nicht auf 3,0 nachgeeicht. (c) Ein Lauf allein streut (erste Messung 186/218).
 

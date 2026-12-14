@@ -683,8 +683,14 @@ eine Datei je F1DB-Strecke) → Fahrer/alle Rollen je Strecke, Vergleich mit Wik
 höflich abrufen (Pause zwischen Seiten). Messfallen in BEFUNDE „Todesfälle je Strecke“.
 
 ### `strecken-tote-f1.js` — Tödlichkeit je Strecke, F1-WM-Wochenenden (14.12.2026)
-`node tests/strecken-tote-f1.js [--a=3] [--alle] [--js]` (Sekunden). Tote aus `data/fatal-accidents.js` je Strecke gegen die
+`node tests/strecken-tote-f1.js [--a=20] [--alle] [--guete] [--js]` (Sekunden; `--guete` = Log-Likelihood je Schrumpf-Gewicht; Nürburgring und Spa vor 1980 als `-alt` getrennt). Tote aus `data/fatal-accidents.js` je Strecke gegen die
 Erwartung aus Jahrzehnt und Zahl der Rennen, geschrumpft zum Streckentyp; Indy 500 getrennt; `--js` erzeugt `STRECKEN_TOD`.
+
+### `strecken-tote-sim.js` — Tod-Faktor je Strecke im Spiel (14.12.2026)
+`node tests/strecken-tote-sim.js [starts] [saisons] [laeufe] [--realismus=300] [--out=datei]` (Standard 60 Saisons ≈ 10 s;
+`1950,1960,1970,1980,1990 6 40` = 1200 Saisons ≈ 4 min). Erwartete Tote je Strecke mit und ohne Faktor, gepaart auf denselben
+Unfällen, Korrelation mit `STRECKEN_TOD`, Tote je Saison und Jahrzehnt; dazu gewürfelte Tote nach Streckengruppe, Rennen und
+Training/Quali getrennt. Messfalle: unter ~1000 Saisons ist die Würfel-Gegenprobe nur Rauschen.
 
 ### `wochenend-ersatz-real.js` — Ersatz am selben Wochenende (13.12.2026)
 `node tests/wochenend-ersatz-real.js [--liste] [--von=…] [--bis=…]` (Sekunden). Gesundheitliche DNS, DNS nach Trainingsunfall,
