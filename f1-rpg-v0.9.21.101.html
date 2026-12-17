@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.100</title>
+    <title>F1 RPG v0.9.21.101</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.100 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.101 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; NEU: Ersatzfahrer und Debuetanten steigen oefter bei ihrem Heimrennen ein, auch erfundene</div>
+                            <div>&#8226; FIX: Privatiers fahren auch in den 1970ern oefter ihr Heimrennen, die Vorliebe laeuft schleichend aus statt 1970 abrupt zu enden</div>
+                            <div class="font-bold text-slate-400">v0.9.21.100 - 17.12.2026</div>
                             <div>&#8226; FIX: Privatfahrer der 1950er und 60er starten nicht mehr faelschlich als Vertreter ohne Cockpit (Moss 1954, Ascari 1952)</div>
                             <div>&#8226; FIX: Teams mit Teilsaison fahren ihr Heimrennen deutlich oefter, britische GPs der 1950er sind voller</div>
                             <div>&#8226; FIX: Keine negativen Zielabstaende mehr, alte Rennen werden in der Anzeige korrigiert</div>
@@ -23476,7 +23479,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.100';
+        const VERSION = '0.9.21.101';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -27885,7 +27888,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Privatiers → Monza/Aintree/Silverstone steigen; NL/B/CH wenige → Zandvoort,
         // Spa und Bremgarten bleiben unten. Genau das ist das reale Muster.
         //
-        // ÄRA-GRENZE 1970 — hart, weil ab dort gemessen NICHTS mehr zu holen ist:
+        // ALTE ÄRA-GRENZE 1970 (überholt, siehe Nachtrag an HOME_PULL_KURVE). Begründung damals:
         //   1950er real 36 % Landsleute · 1960er 34 % · 1970er 19 % · 1980er 11 %
         // In den 70ern trifft das Spiel den Ausschlag bereits (SD 1,7 gegen real 1,7),
         // in den 80ern liegt es darüber (0,8 gegen 0,5). Dort würde der Sog nur schaden.
@@ -27905,8 +27908,24 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             'LUX','NOR','GRE','ROU','BUL','YUG','SCG','SRB','CRO','SLO','SVK','EST','LAT','LTU',
             'ISL','MLT','CYP','SMR','AND','TUR','UKR','BLR']);
 
-        function _homePullWeight(year) {
-            return year < 1970 ? 4 : 1;
+        // NACHTRAG 17.12.2026: die harte Grenze 1970 ist weg, der Sog laeuft schleichend aus. Gemessen an der
+        // Antrittsquote der Teilzeitfahrer (tests/privatier-heimat.js, Odds daheim gegen sonst): 1965–69 18 ·
+        // 1970–74 14 · 1975–79 11 · 1980–84 3,3 · 1985–89 2,0 · 1990er rund 2. Dazwischen linear.
+        const HOME_PULL_KURVE = [[1969, 4], [1977, 3.5], [1983, 1.8], [1990, 1.4], [2000, 1]];
+        // EINSTIEG DAHEIM (17.12.2026): wer waehrend der Saison einspringt oder debuetiert, tat das real auffaellig oft
+        // beim Heimrennen (Alesi 1989 Frankreich, Berger 1984 Oesterreich, Schlesser 1983 Frankreich). Faktor im Los von
+        // acquireSeatDriver fuer Kandidaten aus dem Land des naechsten Rennens und in _pickPrivateerRaces fuer Rennbloecke, die
+        // mit dem Heimrennen beginnen. Real (tests/privatier-heimat.js, Stufe 7): 1980er 32 %, 1990er 21 %, 2000er 18 %.
+        const EINSTIEG_HEIM_KURVE = [[1984, 14], [1989, 10], [1994, 3.5], [2005, 2.5], [2015, 1]];
+        function _homePullWeight(year) { return _kurvenWert(HOME_PULL_KURVE, year); }
+        // Stuetzstellen [[Jahr, Wert], …] linear verbinden, davor und danach der Randwert.
+        function _kurvenWert(K, year) {
+            if (year <= K[0][0]) return K[0][1];
+            for (let i = 1; i < K.length; i++) {
+                const [a, va] = K[i - 1], [b, vb] = K[i];
+                if (year <= b) return va + (vb - va) * (year - a) / (b - a);
+            }
+            return K[K.length - 1][1];
         }
         // Nationalität als IOC-Code, inklusive Heimrennen-Proxy (Rhodesier meldeten
         // in Südafrika) — dieselbe Regel wie in assignGenericHomeOnly.
@@ -27929,8 +27948,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const idx = races.map((_, i) => i);
             if (n >= idx.length) return idx;
             const W = homeNat ? _homePullWeight(year) : 1;
+            const f = _privClusterWindow(year);
+            // Enger Block (ab 1972): Einstieg daheim zieht staerker als ein Heimrennen irgendwo im Block
+            const E = homeNat && f && f < 2 ? Math.max(W, 0.35 * _kurvenWert(EINSTIEG_HEIM_KURVE, year)) : W;
             const isHome = races.map(r => {
-                if (W <= 1 || !r.country) return false;
+                if (E <= 1 || !r.country) return false;
                 const c = r.country.length === 3 ? r.country : convertEmojiToIOC(r.country);
                 return !!c && c === homeNat;
             });
@@ -27968,8 +27990,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const c = races[i] && races[i].circuitId;
                 return (c && VENUE_REGION[String(c).toLowerCase()]) ? _reise : 1;
             };
-            const hw = i => (isHome[i] ? W : vp(i)) * rw(i);
-            const f = _privClusterWindow(year);
+            const hw = i => (isHome[i] ? E : vp(i)) * rw(i);
             // Gewichtet ziehen, sobald IRGENDEIN Gewicht von 1 abweicht — frueher hing
             // das allein an W > 1, der Streckensog waere im Nachkriegs- und Modernefall
             // (kein Heimsog) einfach uebergangen worden.
@@ -27985,17 +28006,17 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // geballt: Fenster knapp über der Startzahl, daraus alle bis auf Lücken
             const win = Math.min(idx.length, Math.max(n, Math.round(n * f)));
             let start;
-            if (W > 1) {
+            if (E > 1) {
                 // Der Sog verschiebt die LAGE des Fensters, statt das Fenster
                 // aufzulösen: die Ballung ist über die Spannweite der Startrunden
                 // eigenständig kalibriert (_privClusterWindow) und darf nicht
-                // nebenbei verlorengehen. Betrifft nur 1962–69 — davor ist f = 0.
+                // nebenbei verlorengehen. Ab 1962 — davor ist f = 0.
                 const starts = [], sw = [];
                 for (let s = 0; s + win <= idx.length; s++) {
                     starts.push(s);
                     let has = false;
                     for (let i = s; i < s + win; i++) if (isHome[i]) { has = true; break; }
-                    sw.push(has ? W : 1);
+                    sw.push(isHome[s] ? E : has ? W : 1);
                 }
                 start = _weightedDraw(starts, sw, 1)[0] || 0;
             } else {
@@ -29468,8 +29489,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         if (_realSet) {
                             const ziel = Math.min(allowed.length, vorher.filter(c => _realSet.has(c)).length);
                             const frei = allowed.filter(c => !d.scheduledRaces.includes(c));
-                            while (d.scheduledRaces.length < ziel && frei.length)
-                                d.scheduledRaces.push(frei.splice(Math.floor(Math.random() * frei.length), 1)[0]);
+                            // Heimrennen des Fahrers auch beim Auffuellen bevorzugt (17.12.2026), vorher blind gezogen
+                            const nat = _homePullNation(d), heim = Math.max(_homePullWeight(year), 0.35 * _kurvenWert(EINSTIEG_HEIM_KURVE, year));
+                            const daheim = c => { const x = cal[ids.indexOf(c)], l = x && x.country; return !!l && !!nat && (l.length === 3 ? l : convertEmojiToIOC(l)) === nat; };
+                            if (d.scheduledRaces.length < ziel)
+                                d.scheduledRaces.push(..._weightedDraw(frei, frei.map(c => daheim(c) ? heim : 1), ziel - d.scheduledRaces.length));
                         }
                     }
                 } else d.scheduledRaces = allowed.slice();
@@ -30928,12 +30952,12 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
         // Einziger Erzeuger erfundener Fahrer. Haengt _genInfo an (Weg/Grund), damit der Warnhinweis
         // „erfundene Fahrer in echten Jahren" spaeter sagen kann, warum er noetig war (Nutzer 10.12.2026).
-        function generateDriver(teamId, year, isRookie = true, nationSource = 'decade') {
-            const d = _generateDriverRoh(teamId, year, isRookie, nationSource);
+        function generateDriver(teamId, year, isRookie = true, nationSource = 'decade', nationVorgabe = null) {
+            const d = _generateDriverRoh(teamId, year, isRookie, nationSource, nationVorgabe);
             _erfundenMarkieren(d, teamId, year);
             return d;
         }
-        function _generateDriverRoh(teamId, year, isRookie = true, nationSource = 'decade') {
+        function _generateDriverRoh(teamId, year, isRookie = true, nationSource = 'decade', nationVorgabe = null) {
             // Prüfe ob dies ein Indy-500-only Team ist
             const team = GAME_STATE.teams?.find(t => t.id === teamId);
             const isIndyTeam = team && (isIndyOnlyConstructor(team.id) || isIndyOnlyConstructor(team.histId));
@@ -30948,6 +30972,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 ? getNationalityOnlyNations(team && (team.histId || team.id)) : null;
             const nation = isIndyTeam ? 'USA'
                 : (_nurNation && _nurNation.length) ? _nurNation[Math.floor(Math.random() * _nurNation.length)]
+                : nationVorgabe ? nationVorgabe
                 : (nationSource === 'motorsport' ? pickNationMotorsport(year) : pickNationByDecade(year));
 
             // Nachnamen ohne Duplikate mit aktiven Fahrern
@@ -31890,13 +31915,25 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const _topPoolOk = p => !opts.ohnePool && (!_topZiel || ((getF1DebutYear(p) || 9999) <= year));
             const _isBeginner = d => d.debutYear && (year - d.debutYear) < 1;
             const _effPace = d => { const cur = d.currentPace || d.pace || 0; return cur * 0.7 + (d.potentialPace || cur) * 0.3; };
+            // Landsmann des naechsten Rennens bevorzugt (EINSTIEG_HEIM_KURVE), nur mitten in der Saison. Bei Verletzung und Tod
+            // kommt der Aufruf, bevor das laufende Rennen in results steht — dort nennt leerAb das erste Rennen des Ersatzes.
+            const _rn = (GAME_STATE.currentRace || 0) > 0 ? (GAME_STATE.races || [])[Math.max(opts.leerAb ?? 0, (GAME_STATE.results || []).length)] : null;
+            const _land = _rn && _rn.country ? (_rn.country.length === 3 ? _rn.country : convertEmojiToIOC(_rn.country)) : null;
+            const _heim = _land ? _kurvenWert(EINSTIEG_HEIM_KURVE, year) : 1;
+            const _daheim = d => _heim > 1 && _homePullNation(d) === _land;
+            // Erfundener Ersatz: so viele Nationen aus dem Jahrzehnt-Topf ziehen wie 0,4 × Faktor, ist das Gastgeberland dabei, gilt es
+            const _erfinden = () => {
+                let nation = null;
+                for (let k = _heim > 1 ? Math.round(_heim * 0.4) : 0; k > 0 && !nation; k--) if (pickNationByDecade(year) === _land) nation = _land;
+                return generateDriver(teamId, year, wantRookie, 'decade', nation);
+            };
             // Ersatz mitten in der Saison: Los um das Tier-Ziel des Teams (Rang nach Punkten wie im Wintermarkt)
             const _ersatzNachNiveau = kand => {
                 const rang = Object.entries(GAME_STATE.teamStandings || {}).map(([id, st]) => ({ id, p: st.points || 0 }))
                     .sort((a, b) => b.p - a.p).findIndex(x => x.id === teamId);
                 const total = Object.keys(GAME_STATE.teamStandings || {}).length || (GAME_STATE.teams || []).length;
                 const ziel = (rang >= 0 && rang < Math.max(4, Math.ceil(total * 0.7))) ? 78 : 68;
-                const w = kand.map(d => Math.max(5, 100 - Math.abs(_effPace(d) - ziel) * 3));
+                const w = kand.map(d => Math.max(5, 100 - Math.abs(_effPace(d) - ziel) * 3) * (_daheim(d) ? _heim : 1));
                 let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
                 for (; i < w.length - 1; i++) { r -= w[i]; if (r <= 0) break; }
                 return kand[i];
@@ -32022,7 +32059,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         // schlug ein schwacher echter Feeder jeden erfundenen Rookie — ueber 20 Jahre
                         // kam fast jeder der 136 Feeder dran (BEFUNDE.md 08.10.2026 (3)).
                         if (rules.realFirst === false) {
-                            const bew = generateDriver(teamId, year, wantRookie);
+                            const bew = _erfinden();
                             if (_effPace(bew) > _effPace(freeReal[0])) { _bewerber = bew; break; }
                         }
                         picked = (ERSATZ_NACH_NIVEAU && _midSeason && !_topZiel) ? _ersatzNachNiveau(freeReal) : freeReal[0];
@@ -32122,7 +32159,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // es aus (_debuetAusfuehren prüft auf null). Erst in der Sim-Zukunft darf generiert werden.
             if (opts.rookie && useReal && !_bewerber && (SEASON_DATA[String(year)] || SEASON_DATA[year])) return null;
             // Generieren (echt nicht gewählt ODER keiner verfügbar = Auto-Fallback)
-            const gen = _bewerber || generateDriver(teamId, year, wantRookie);
+            const gen = _bewerber || _erfinden();
             if (_bewerber) gen._genReason = 'outvalued-real';   // stärker als der beste echte Kandidat
             else if (useReal) gen._genReason = 'pool-empty';   // echt versucht, keiner verfügbar → unvermeidbar
             if (gen._genInfo) gen._genInfo.echt = useReal ? _echtStat : 'wurf';   // 'wurf' = Echt-Anteil unter 100 %
