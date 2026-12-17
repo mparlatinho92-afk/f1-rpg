@@ -710,6 +710,10 @@ Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: 
 
 `node tests/dsq-bewertung.js [1975,1995,2015]` (Browser): disqualifiziert je Jahr einen Podiumsfahrer nachträglich. Saison-Score und Platz-Anteil müssen bleiben, das Teamduell offiziell verloren (rW/rL), in der Bewertung gewonnen (`dsqPlus`). Zahlen `BEFUNDE.md` 17.12.2026 (2).
 
+## Team-Einstieg — `team-einstieg.js` (17.12.2026)
+
+`node tests/team-einstieg.js [1970,1966] [Läufe=12] [--datei=andere.html]` (Browser, 40 Läufe je Start ~1 Min.): Tyrrell 1970 – ein Wagen ab dem ausgelosten Rennen, starker Fahrer, Eintrag in der Chronik, 1971 noch dort; dazu Auto-Rang und WM-Platz bis 1973. Rot ab mehr als 10 % Ausreißern (Tod, Verletzung). Zahlen `BEFUNDE.md` 17.12.2026 (4).
+
 ## Wechsel-Wächter — `wechsel-waechter.js` (17.12.2026)
 
 `node tests/wechsel-waechter.js [1970,1990,2018] [Saisons] [Läufe] [--datei=andere.html]` (Browser): Verlängerte bleiben beim Team (Grenze 1 %), laufende Verträge gebrochen ≤ 8 %, jeder gebrochene Vertrag (anderes Team oder Pool) steht in der Chronik, ab 1980 kein Gast ohne Anlass und niemand setzt für einen Gast aus, Leihfahrer kehren zurück, Wechsel von unterwegs stehen im Archiv. Setzt `LEIHE_CHANCE` auf 1 – die Zahl der Leihen ist deshalb **keine** Häufigkeit. Für den Vergleich mit einem alten Stand `git show <commit>:index.html > _alt.html` ins Projekt legen (danach löschen). Zahlen `BEFUNDE.md` 17.12.2026 (3).

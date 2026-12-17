@@ -4617,7 +4617,7 @@ ein Neubau würde beides überschreiben. `tools/f1db-abgleich.js` fasst deshalb 
      Rang-Anteile unter Fahrer/Auto.
 - **Leere Teams:** 16 Team-Saisons existierten real nur über Gastauftritte (Lancia 1954, Brabham 1962, Tyrrell 1970,
   alle vor 1980). Sie stehen im Spiel ohne Fahrer, `TEAM_PRESENCE` kennt ihre Rennen → `_leereTeamsBesetzen` setzt
-  einen Fahrer aus dem Feld hinein. Gehört zum Grundrauschen.
+  einen Fahrer aus dem Feld hinein. Gehört zum Grundrauschen. **Tyrrell 1970 läuft seit 17.12.2026 anders**, s. dort (4).
 - **`GUEST_ENTRIES` ist entfernt** (`data/guest-entries.js` gelöscht, aus Script-Tag, `manage-v.ps1`,
   `data-sync-check.js` und `check-encoding.js` genommen). Der Generator bleibt als Referenz, mit `sirius → sochi`-Fix. Startpläne verteilen weiter nur die realen ANZAHLEN emergent (Schumacher 1991 bei
   Benetton schon ab Hockenheim) – gewollt seit v0.9.16.15, kein Fehler.
@@ -6171,3 +6171,17 @@ schwächeren Teams, Vertreter daheim. `LEIHE_CHANCE` ab 2020 = 0,25, davor 0 —
 **Messfallen:** (0) Die erste Messung zählte nur Fahrer, die noch im Feld standen; wer in den Pool rutschte, fehlte (1990: 110 Fälle). (1) `startNewSeason` kopiert alle Fahrer per JSON — eine Falle auf dem Objekt geht dabei verloren. (2) Moderne Stammfahrer tragen
 einen vollen `scheduledRaces`-Plan, nicht `null`; „kein Plan = Stammfahrer" fand ab 1990 niemanden. (3) `indy-500-vs-gp.js` ist nicht stabil: im
 alten Stand 3 von 12 Läufen rot (1952/1958 30 statt 33 ± 2 Starter).
+
+### 17.12.2026 (4): Tyrrell steigt 1970 mitten in der Saison mit einem starken Fahrer ein
+
+**Vorher** (`tests/team-einstieg.js`, 12 Läufe ab 1970 und 1966): den Wagen fuhr ein zufälliger Gast mit Gewicht auf Schwache
+(Pace-Rang bis 38), in jedem Lauf mit Lücken von 1–10 Rennen, einmal gar keiner; 1971 war er nur in 2 von 12 Läufen noch dort.
+**Jetzt** (Nutzerwunsch, halb-fiktional): `TEAM_EINSTIEG` lost das erste Rennen zwischen 4 und 11 aus, `_einsteigerHolen` holt einen der sechs
+schnellsten Fahrer bis 35 aus laufendem Vertrag, das alte Team besetzt nach, Vertrag bis 1972. Je 60 Läufe: ab 1970 59, ab 1966 57 in Ordnung;
+1971 noch dort 59 und 58. Pace-Rang 1–8 in 118 von 120 Fällen, am häufigsten Stewart 25, Hulme 20, Rindt 19, Ickx 17.
+In 3 Läufen war er 1971 weg; in der Vormessung waren solche Fälle Unfalltod, für diese drei nicht einzeln geprüft. Die Teamstärke musste nicht angefasst werden: Tyrrell hat laut Daten 1971 das beste Auto (1970 Rang 11).
+
+**Messfallen:** (1) Ohne Schutz warb ein Team den Fahrer in 2 von 12 Läufen noch in derselben Saison wieder ab (Amon nach einem Rennen), und im
+ersten Winter beendeten Rindt und Clark ihre Karriere nach realem Vorbild → `_aufbauBis` sperrt beides für dieses Jahr. (2) `_vertretung` bleibt nach einer
+Vertretung für immer am Fahrer; ohne Jahresprüfung fehlten Stewart, Ickx und Amon in der Auswahl und ein 72er rückte nach (galt auch für
+`_leihfahrerHolen`, dort behoben).
