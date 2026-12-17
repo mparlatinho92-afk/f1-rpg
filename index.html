@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.95</title>
+    <title>F1 RPG v0.9.21.96</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,13 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.95 (aktuell) - 14.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.96 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; FIX: Weltmeister bei Punktgleichstand war Zufall - jetzt entscheiden Siege, zweite Plaetze usw., zuletzt der direkte Vergleich</div>
+                            <div>&#8226; NEU: Punktelose sortiert nach Ziel, Start, DNS, DNQ, DNPQ, dann Durchschnittsplatz und erster Meldung</div>
+                            <div>&#8226; NEU: Titelmeldung und Saisonende nennen den Grund bei Punktgleichstand</div>
+                            <div>&#8226; FIX: Alle Ansichten nutzen dieselbe Rangfolge, Einstellung Gleichstand-Regel entfernt</div>
+                            <div>&#8226; FIX: Disqualifikation zaehlt in der Fahrerbewertung mit dem Platz auf der Strecke statt als Ausfall</div>
+                            <div class="font-bold text-slate-400">v0.9.21.95 - 14.12.2026</div>
                             <div>&#8226; NEU: Tödlichkeit je Streckentyp – alte Landstraßenkurse wie Nordschleife, altes Spa und Rouen gefährlicher, Stadtkurse trotz vieler Unfälle seltener tödlich</div>
                             <div>&#8226; NEU: Nordschleife und GP-Kurs sowie altes und neues Spa zählen als verschiedene Strecken</div>
                             <div>&#8226; FIX: Unfallreiche Strecken hatten automatisch auch die meisten Todesfälle</div>
@@ -4653,7 +4659,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.95';
+        const VERSION = '0.9.21.96';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6619,26 +6625,192 @@
             return val;
         }
         
-        // === WM-STAND SORTIERUNG (v0.9.9.4) ===
-        // Tiebreaker-Einstellung: 'avg' = nur Durchschnittsplatzierung
-        //                        'races_avg' = Anzahl Rennen, dann Durchschnittsplatzierung
-        function getDriverSortFn() {
-            const mode = localStorage.getItem('f1rpg_tiebreak') || 'avg';
-            return function(a, b) {
-                const ptDiff = (b.points || 0) - (a.points || 0);
-                if (ptDiff !== 0) return ptDiff;
-                if (mode === 'races_avg') {
-                    const rDiff = (b.finishes || b._starts || 0) - (a.finishes || a._starts || 0);
-                    if (rDiff !== 0) return rDiff;
-                }
-                const getAvg = d => {
-                    if (d._avgPos !== undefined) return d._avgPos;
-                    const f = d.finishes || 0;
-                    if (f > 0) return (d.totalPositions || 0) / f;
-                    return (d.champPosition && d.champPosition !== 'None') ? Number(d.champPosition) : 999;
-                };
-                return getAvg(a) - getAvg(b);
+        // === WM-RANGFOLGE: EINE REGEL FUER ALLE PLAETZE ===
+        // MIT Punkten: Punkte → mehr Siege, zweite, dritte … Plaetze (F1-Regel) → direkter Vergleich im
+        //   Rennen → im Qualifying → erste Meldung der Saison → Name.
+        // PUNKTELOS (Nutzer-Regel 17.12.2026): hoechste erreichte Stufe (im Ziel → gestartet → DNS → DNQ →
+        //   DNPQ) → Durchschnittsplatzierung → erste Meldung der Saison → direkter Vergleich → Name.
+        //   Es zaehlt die BESTE Stufe: ein DNQ anderswo schadet dem nicht, der einmal ins Ziel kam.
+        // Gilt fuer Fahrer und Konstrukteure, vom Titel bis zu den Punktelosen. Vorher loeste nur der
+        // WM-Stand Gleichstaende auf (einstellbar), der Titel selbst war Zufall der Tabellenreihenfolge.
+        // ⚠ Direkter Vergleich geht bei drei und mehr Gleichen im Kreis (A vor B vor C vor A), taugt also
+        //   nicht als Sortierfunktion. Gezaehlt wird die Bilanz gewonnener minus verlorener Duelle
+        //   INNERHALB der punktgleichen Gruppe, deshalb stufenweise in Gruppen statt mit sort(a, b).
+        // Archivierte Saisons: gespeicherter Endrang (`rang`). Aeltere ohne `rang` und echte Jahre: nur die
+        //   leichten Felder der Wertungszeile, auch wenn die Einzelergebnisse gerade geladen sind — sonst
+        //   hinge der Platz davon ab, welche Ansicht zuerst offen war. Der gespeicherte Weltmeister steht
+        //   unter Punktgleichen immer oben.
+        function _wmLage(team) {
+            const lage = new Map();
+            const leer = () => ({ plaetze: [], stufe: 9, erste: 999, summe: 0, ziele: 0, rennen: new Map(), quali: new Map() });
+            const von = id => { if (!lage.has(id)) lage.set(id, leer()); return lage.get(id); };
+            const merke = (m, ri, p) => { if (!m.has(ri) || p < m.get(ri)) m.set(ri, p); };   // Team: bester Wagen
+            // Meldung: 1 im Ziel, 2 gestartet, 3 DNS, 4 DNQ (auch: Rennen steht noch aus), 5 DNPQ
+            const melde = (id, ri, stufe) => {
+                if (!id) return;
+                const l = von(id);
+                if (stufe < l.stufe) l.stufe = stufe;
+                if (ri < l.erste) l.erste = ri;
             };
+            const teamId = {}, wagen = new Map();   // Rennen|Fahrer → Team-ID (dnq/dns/dnpq sind blosse Fahrer-Listen)
+            if (team) (GAME_STATE.teams || []).forEach(t => { teamId[t.name] = t.id; });
+            (GAME_STATE.qualifyingResults || []).forEach((q, qi) => (q.results || []).forEach(e => {
+                const ri = q.raceIndex ?? qi, id = team ? e.team : e.driver;
+                if (team) wagen.set(ri + '|' + e.driver, e.team);
+                melde(id, ri, e.dnpq ? 5 : 4);
+                if (id && e.position > 0) merke(von(id).quali, ri, e.position);
+            }));
+            (GAME_STATE.results || []).forEach((rr, i) => {
+                const ri = rr.raceIndex ?? i;
+                const ident = d => team ? (wagen.get(ri + '|' + d) || teamId[(rr.tms || {})[d]]) : d;
+                (rr.dnpq || []).forEach(d => melde(ident(d), ri, 5));
+                (rr.dnq || []).forEach(d => melde(ident(d), ri, 4));
+                (rr.dns || []).forEach(d => melde(ident(d), ri, 3));
+                (rr.results || []).forEach(e => {
+                    const id = team ? e.team : e.driver, p = e.position;
+                    if (!id) return;
+                    if (e.dnpq) return melde(id, ri, 5);
+                    const imZiel = !e.dnf && !e.fatal && p > 0 && p < 90, l = von(id);
+                    melde(id, ri, imZiel ? 1 : 2);
+                    if (imZiel) { l.plaetze[p] = (l.plaetze[p] || 0) + 1; l.summe += p; l.ziele++; }
+                    merke(l.rennen, ri, imZiel ? p : 999);
+                });
+            });
+            return { von: id => lage.get(id) || leer() };
+        }
+        // [Siege A, Siege B] aus den gemeinsamen Rennen; zwei Ausfaelle = kein Duell
+        function _wmDuell(a, b) {
+            let x = 0, y = 0;
+            for (const [ri, p] of a) { const q = b.get(ri); if (q === undefined || q === p) continue; if (p < q) x++; else y++; }
+            return [x, y];
+        }
+        const _wmVergleich = feld => gruppe => {
+            const bilanz = new Map(gruppe.map(g => [g, 0]));
+            for (let i = 0; i < gruppe.length; i++) for (let j = i + 1; j < gruppe.length; j++) {
+                const [x, y] = _wmDuell(gruppe[i]._l[feld], gruppe[j]._l[feld]);
+                const s = Math.sign(x - y);
+                bilanz.set(gruppe[i], bilanz.get(gruppe[i]) + s);
+                bilanz.set(gruppe[j], bilanz.get(gruppe[j]) - s);
+            }
+            return (a, b) => bilanz.get(b) - bilanz.get(a);
+        };
+        const _wmErste = () => (a, b) => a._l.erste - b._l.erste;
+        const _WM_STUFEN_LIVE = [
+            () => (a, b) => {
+                for (let p = 1, n = Math.max(a._l.plaetze.length, b._l.plaetze.length); p < n; p++) {
+                    const d = (b._l.plaetze[p] || 0) - (a._l.plaetze[p] || 0);
+                    if (d) return d;
+                }
+                return 0;
+            },
+            _wmVergleich('rennen'), _wmVergleich('quali'), _wmErste
+        ];
+        const _WM_STUFEN_LIVE_PUNKTLOS = [
+            () => (a, b) => a._l.stufe - b._l.stufe,
+            () => (a, b) => (a._l.ziele ? a._l.summe / a._l.ziele : 999) - (b._l.ziele ? b._l.summe / b._l.ziele : 999),
+            _wmErste, _wmVergleich('rennen'), _wmVergleich('quali')
+        ];
+        const _wmSchnitt = s => (s.finishes || 0) > 0 ? (s.totalPositions || 0) / s.finishes : 999;
+        const _WM_STUFEN_ARCHIV = [
+            () => (a, b) => (a.s.rang || a.s.champPosition || 9999) - (b.s.rang || b.s.champPosition || 9999),
+            () => (a, b) => (b.s.wins || 0) - (a.s.wins || 0),
+            () => (a, b) => (b.s.podiums || 0) - (a.s.podiums || 0),
+            () => (a, b) => (a.s.bestFinish || 999) - (b.s.bestFinish || 999),
+            () => (a, b) => _wmSchnitt(a.s) - _wmSchnitt(b.s),
+            () => (a, b) => (b.s.finishes || 0) - (a.s.finishes || 0)
+        ];
+        // Aeltere Archivsaison: DNS/DNQ/DNPQ und erste Meldung stehen nicht in der Wertungszeile
+        const _WM_STUFEN_ARCHIV_PUNKTLOS = [
+            _WM_STUFEN_ARCHIV[0],
+            () => (a, b) => _wmStufeLeicht(a.s) - _wmStufeLeicht(b.s),
+            () => (a, b) => _wmSchnitt(a.s) - _wmSchnitt(b.s)
+        ];
+        const _wmStufeLeicht = s => (s.finishes > 0 || s.bestFinish > 0) ? 1 : s.races > 0 ? 2 : 3;
+        function _wmOrdne(gruppe, stufen, i = 0) {
+            if (gruppe.length < 2) return gruppe;
+            if (i >= stufen.length) return gruppe.sort((a, b) =>
+                String(a.s.name || '').localeCompare(String(b.s.name || '')) || (a.id < b.id ? -1 : 1));
+            const cmp = stufen[i](gruppe);
+            const sortiert = [...gruppe].sort(cmp), teile = [[sortiert[0]]];
+            for (let k = 1; k < sortiert.length; k++) {
+                if (cmp(sortiert[k - 1], sortiert[k]) === 0) teile[teile.length - 1].push(sortiert[k]);
+                else teile.push([sortiert[k]]);
+            }
+            // Getrennt: kleinere Gruppe, dieselbe Stufe noch einmal (Duell-Bilanz gilt nur untereinander)
+            return teile.length === 1 ? _wmOrdne(gruppe, stufen, i + 1) : teile.flatMap(t => _wmOrdne(t, stufen, i));
+        }
+        const _wmPunkte = s => Math.round(((s && s.points) || 0) * 1000) / 1000;   // 3 × 1/3 = 1
+        const _wmCache = new WeakMap();
+        // opt: { team, live, championId, champion } → [{ id, ...Zeile }] in WM-Reihenfolge
+        function wmRangfolge(standings, opt = {}) {
+            if (!standings) return [];
+            const live = !!opt.live || standings === GAME_STATE.driverStandings || standings === GAME_STATE.teamStandings;
+            const ids = Object.keys(standings);
+            let ordnung = null, sig = '', letztes = null;
+            if (live) {
+                const r = GAME_STATE.results || [], q = GAME_STATE.qualifyingResults || [];
+                letztes = r[r.length - 1];
+                sig = [r.length, q.length, ids.length, ids.reduce((x, id) => x + _wmPunkte(standings[id]), 0).toFixed(3)].join('|');
+                const c = _wmCache.get(standings);
+                if (c && c.sig === sig && c.letztes === letztes) ordnung = c.ordnung;
+            }
+            if (!ordnung) {
+                const lage = live && (GAME_STATE.results || []).length ? _wmLage(!!opt.team) : null;
+                const gruppen = new Map();
+                for (const id of ids) {
+                    const s = standings[id] || {}, p = _wmPunkte(s);
+                    if (!gruppen.has(p)) gruppen.set(p, []);
+                    gruppen.get(p).push({ id, s, _l: lage && lage.von(id) });
+                }
+                // Laufende Saison ohne Ergebnisse (wiederhergestellter Stand): `rang` der alten Saison zaehlt nicht
+                const stufen = p => lage ? (p > 0 ? _WM_STUFEN_LIVE : _WM_STUFEN_LIVE_PUNKTLOS)
+                    : (p > 0 ? _WM_STUFEN_ARCHIV : _WM_STUFEN_ARCHIV_PUNKTLOS).slice(live ? 1 : 0);
+                ordnung = [...gruppen.keys()].sort((a, b) => b - a)
+                    .flatMap(p => _wmOrdne(gruppen.get(p), stufen(p))).map(x => x.id);
+                if (live) _wmCache.set(standings, { sig, letztes, ordnung });
+                else if (opt.championId || opt.champion) {
+                    let i = ordnung.indexOf(opt.championId);
+                    if (i < 0) i = ordnung.findIndex(id => opt.champion && standings[id]?.name === opt.champion);
+                    if (i > 0 && _wmPunkte(standings[ordnung[i]]) === _wmPunkte(standings[ordnung[0]]))
+                        ordnung.unshift(ordnung.splice(i, 1)[0]);
+                }
+            }
+            return ordnung.map(id => ({ ...standings[id], id }));
+        }
+        // Gespeicherter Titel eines Saison-Records als Option fuer wmRangfolge
+        function wmOptVon(h, team) {
+            return team ? { team: true, championId: h?.teamChampionId, champion: h?.teamChampion }
+                        : { championId: h?.championId, champion: h?.champion };
+        }
+        // Sortiert vorhandene (angereicherte, gefilterte) Zeilen in place nach der WM-Rangfolge
+        function nachWmRang(zeilen, standings, opt) {
+            const platz = new Map(wmRangfolge(standings, opt).map((s, i) => [s.id, i]));
+            return zeilen.sort((a, b) => (platz.get(a.id) ?? 9999) - (platz.get(b.id) ?? 9999));
+        }
+        function wmRangEintragen(ziel, quelle, team) {
+            wmRangfolge(quelle, { team }).filter(s => ziel[s.id]).forEach((s, i) => { ziel[s.id].rang = i + 1; });
+            return ziel;
+        }
+        // Warum steht A bei Punktgleichheit vor B? Text fuer Titelmeldung und Saisonende (laufende Saison)
+        function wmGleichstandGrund(idA, idB, team) {
+            const name = (team ? GAME_STATE.teamStandings : GAME_STATE.driverStandings)?.[idB]?.name || '?';
+            const lage = _wmLage(team), a = lage.von(idA), b = lage.von(idB);
+            const kopf = `punktgleich mit ${name}, entschieden durch `;
+            for (let p = 1, n = Math.max(a.plaetze.length, b.plaetze.length); p < n; p++) {
+                const x = a.plaetze[p] || 0, y = b.plaetze[p] || 0;
+                if (x !== y) return kopf + `${x}:${y} ${p === 1 ? 'Siege' : p === 2 ? 'zweite Plätze' : p === 3 ? 'dritte Plätze' : 'mal Platz ' + p}`;
+            }
+            for (const [feld, text] of [['rennen', 'den direkten Vergleich im Rennen'], ['quali', 'den direkten Vergleich im Qualifying']]) {
+                const [x, y] = _wmDuell(a[feld], b[feld]);
+                if (x > y) return kopf + `${text} (${x}:${y})`;
+            }
+            return `punktgleich mit ${name}`;
+        }
+        function wmTitelGrund(team) {
+            const r = wmRangfolge(team ? GAME_STATE.teamStandings : GAME_STATE.driverStandings, { team });
+            if (r.length < 2 || !(r[0].points > 0) || _wmPunkte(r[0]) !== _wmPunkte(r[1])) return '';
+            const t = wmGleichstandGrund(r[0].id, r[1].id, team);
+            return t.charAt(0).toUpperCase() + t.slice(1);
         }
 
         // === TIER-SYSTEM (v0.6.0) ===
@@ -16056,7 +16228,7 @@
             return { indy500: !!istIndy500(race, saison.jahr), indyGP: !!istIndyGP(race, saison.jahr) };
         }
 
-        const _rvStandSort = (a, b) => (b[1].points || 0) - (a[1].points || 0) || (b[1].wins || 0) - (a[1].wins || 0);
+        const _rvRang = (s, team) => wmRangfolge(team ? s.tStand : s.dStand, s.laufend ? { team } : wmOptVon((GAME_STATE.history || []).find(h => h.year === s.jahr), team)).map(({ id, ...st }) => [id, st]);
 
         // ── Teil: Saison-Endstände ──
         async function _reviewEndstaende(saisons) {
@@ -16068,15 +16240,14 @@
                     (r.dnpq || []).forEach(id => dnpq.set(id, (dnpq.get(id) || 0) + 1));
                 }
                 const drittel = _reviewDrittel(s);
-                const fahrer = Object.entries(s.dStand).sort(_rvStandSort).map(([id, st], i) => {
+                const fahrer = _rvRang(s).map(([id, st], i) => {
                     const team = _reviewTeamName(s, st.team);
                     return { rang: i + 1, name: ident(id).name, histId: ident(id).histId, id, team, teamDrittel: drittel.von(team),
                         punkte: st.points || 0, siege: st.wins || 0, podien: st.podiums || 0, poles: st.poles || 0,
                         schnellsteRunden: st.fastestLaps || 0, rennen: st.races || 0, zieleinfahrten: st.finishes ?? null,
                         dnf: st.dnfs || 0, dnq: dnq.get(id) || 0, dnpq: dnpq.get(id) || 0, bestesErgebnis: st.bestFinish ?? null };
                 });
-                const teams = Object.values(s.tStand)
-                    .sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0))
+                const teams = _rvRang(s, true).map(e => e[1])
                     .map((t, i) => ({ rang: i + 1, name: t.name, drittel: drittel.von(t.name), punkte: t.points || 0, siege: t.wins || 0, podien: t.podiums || 0 }));
                 return { jahr: s.jahr, laufend: s.laufend, drittelBasis: drittel.basis, fahrer, teams };
             });
@@ -16246,7 +16417,7 @@
             for (const s of saisons) {
                 const ident = _reviewIdent(s);
                 const spans = s.laufend ? null : (s.roh.teamSpans || null);
-                Object.entries(s.dStand).sort(_rvStandSort).forEach(([id, st], i) => {
+                _rvRang(s).forEach(([id, st], i) => {
                     const { name, histId } = ident(id);
                     const key = histId || name;
                     const snap = s.drivers.find(d => d.id === id) || {};
@@ -16284,7 +16455,7 @@
                     if (!fahrerJe.has(t)) fahrerJe.set(t, []);
                     fahrerJe.get(t).push(ident(id).name);
                 }
-                Object.values(s.tStand).sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0)).forEach((t, i) => {
+                _rvRang(s, true).map(e => e[1]).forEach((t, i) => {
                     const snap = s.teams.find(x => x.name === t.name) || {};
                     if (!m.has(t.name)) m.set(t.name, { name: t.name, nation: snap.nation || null, saisons: [] });
                     m.get(t.name).saisons.push({ jahr: s.jahr, laufend: s.laufend, rang: i + 1, drittel: drittel.von(t.name),
@@ -16619,12 +16790,8 @@
             // im Saisonende-Modal (gleicher Seed). Nur für archivierte Saisons.
             let recapHtml = '';
             if (hArchived && hArchived.driverStandings) {
-                const rSorted = Object.entries(hArchived.driverStandings)
-                    .map(([id, s]) => ({ id, ...s }))
-                    .sort((a, b) => (b.points || 0) - (a.points || 0));
-                const rTeamChamp = Object.entries(hArchived.teamStandings || {})
-                    .map(([id, s]) => ({ id, ...s }))
-                    .sort((a, b) => (b.points || 0) - (a.points || 0))[0] || null;
+                const rSorted = wmRangfolge(hArchived.driverStandings, wmOptVon(hArchived));
+                const rTeamChamp = wmRangfolge(hArchived.teamStandings, wmOptVon(hArchived, true))[0] || null;
                 const recap = rSorted[0] ? seasonRecapText(rSorted[0], rTeamChamp,
                     hArchived.driverStandings, hArchived.teamStandings,
                     hArchived.deaths || [], year,
@@ -18644,7 +18811,19 @@
         // Wertung nur, wenn BEIDE Teamkollegen die Session bestritten haben (Quali: beide mit
         // qualiPos; Rennen: beide in results = beide gestartet, DNF zählt als Teilnahme).
         // Feldrelativer Head-to-Head → granulare Basis für die Reputation (Welle 2).
+        // Platz auf der Strasse VOR einer Disqualifikation: Fahrer-ID → Platz (im Ziel oder DSQ, Ausfaelle fehlen).
+        // Nur fuer die BEWERTUNG (Nutzer 17.12.2026): die DSQ trifft im Spiel einen Zufaelligen, real ist meist
+        // das Auto schuld. WM-Stand, Statistik und angezeigte Duelle zaehlen sie weiter als Ausfall.
+        function strassenPlaetze(rr) {
+            const reihe = (rr.results || []).filter(r => !r.dnf && !r.fatal && r.position > 0)
+                .sort((a, b) => a.position - b.position).map(r => r.driver);
+            (rr.results || []).filter(r => r.dsq && r.dsqFahrPos > 0).sort((a, b) => a.dsqFahrPos - b.dsqFahrPos)
+                .forEach(r => reihe.splice(Math.min(r.dsqFahrPos - 1, reihe.length), 0, r.driver));
+            return new Map(reihe.map((d, i) => [d, i + 1]));
+        }
+
         function trackTeammateDuels(raceResult) {
+            const strasse = (raceResult.results || []).some(r => r.dsq) ? strassenPlaetze(raceResult) : null;
             const byTeam = {};
             for (const r of raceResult.results) {
                 if (!r.team) continue;
@@ -18678,6 +18857,12 @@
                     const win = aWon ? dA : dB, los = aWon ? dB : dA;
                     win.h2hSeason.rW++; los.h2hSeason.rL++; win.h2hCareer.rW++; los.h2hCareer.rL++;
                     if (win.id === _pr.a) _pr.rW++; else _pr.rL++;
+                    // Duell nur wegen DSQ verloren: rW/rL bleiben offiziell, die Bewertung dreht es ueber dsqPlus
+                    const sW = strasse && strasse.get(win.id), sL = strasse && strasse.get(los.id);
+                    if (sL && (!sW || sL < sW)) {
+                        los.h2hSeason.dsqPlus = (los.h2hSeason.dsqPlus || 0) + 1;
+                        win.h2hSeason.dsqPlus = (win.h2hSeason.dsqPlus || 0) - 1;
+                    }
                 }
             }
         }
@@ -18704,22 +18889,22 @@
             const remaining = races.length - (GAME_STATE.currentRace || 0);
             if (remaining < 0) return null;
             const year = GAME_STATE.currentYear;
-            const rank = Object.entries(GAME_STATE.driverStandings || {})
-                .map(([id, s]) => ({ id, name: s.name, points: s.points || 0 }))
-                .sort((a, b) => b.points - a.points);
+            const rank = wmRangfolge(GAME_STATE.driverStandings);
             if (rank.length < 2) return null;
-            const gap = rank[0].points - rank[1].points;
+            const gap = (rank[0].points || 0) - (rank[1].points || 0);
             const maxRest = remaining * getPointsForPosition(1, year);
             // Gleichstand ist NICHT entschieden: bei Punktgleichheit zählt der Vergleich
             // der besseren Platzierungen, nicht die Summe. Deshalb echtes >, nicht >=.
-            if (gap <= maxRest) return null;
+            // Nach dem letzten Rennen steht die Rangfolge fest, auch punktgleich (wmRangfolge).
+            if (remaining > 0 ? gap <= maxRest : !((rank[0].points || 0) > 0)) return null;
             const race = races[Math.max(0, (GAME_STATE.currentRace || 1) - 1)] || {};
             GAME_STATE._titleClinch = {
                 year, driverId: rank[0].id, name: rank[0].name,
                 round: GAME_STATE.currentRace, totalRounds: races.length,
                 raceName: race.name || null,
                 date: race.date || null,          // seit Schritt 7 am Rennen vorhanden
-                points: rank[0].points, gap, remaining
+                points: rank[0].points, gap, remaining,
+                grund: gap === 0 ? wmGleichstandGrund(rank[0].id, rank[1].id) : undefined
             };
             logSuccess('SEASON', `Titel entschieden: ${rank[0].name} ist Weltmeister ${year}`
                 + (remaining > 0 ? ` – ${remaining} Rennen vor Schluss` : ' – im Finale'));
@@ -18735,7 +18920,7 @@
             const wo = tc.raceName ? ` beim ${tc.raceName}` : '';
             const datum = tc.date ? ` (${tc.date.split('-').reverse().join('.')})` : '';
             return `Titel stand nach Lauf ${tc.round}/${tc.totalRounds}${wo}${datum} fest – ${wann}, `
-                 + `mit ${tc.gap} Punkten Vorsprung.`;
+                 + (tc.gap === 0 && tc.grund ? `${tc.grund}.` : `mit ${tc.gap} Punkten Vorsprung.`);
         }
 
         // Fahrernamen können aus createCustomDriver stammen, also aus einem Eingabefeld.
@@ -22663,7 +22848,7 @@
             const nurImRennen = n => (n && imRennen.has(n)) ? n : null;
             const yr = GAME_STATE.currentYear;
             const wm = (GAME_STATE.worldChampions || []).filter(w => w.year < yr).sort((a, b) => b.year - a.year)[0];
-            const tab = Object.values(GAME_STATE.driverStandings || {}).sort((a, b) => (b.points || 0) - (a.points || 0))[0];
+            const tab = wmRangfolge(GAME_STATE.driverStandings)[0];
             const pole = liveRaceState.qualiResult && (liveRaceState.qualiResult.results || []).find(r => r.position === 1);
             const rollen = [nurImRennen(wm && wm.name), nurImRennen(tab && tab.points > 0 ? tab.name : null),
                             nurImRennen(pole && pole.name)];
@@ -23926,8 +24111,7 @@
             const prev = hist.find(x => x.year === previewYear - 1);
             let champion = null;
             if (prev && prev.driverStandings) {
-                const p1 = Object.entries(prev.driverStandings).map(([id, s]) => ({ id, ...s }))
-                    .sort((a, b) => (b.points || 0) - (a.points || 0))[0];
+                const p1 = wmRangfolge(prev.driverStandings, wmOptVon(prev))[0];
                 if (p1 && p1.name) champion = { name: p1.name };
             }
             // Favoriten: reputation × team.speed über aktive Fahrer mit Cockpit
@@ -23987,9 +24171,7 @@
             const raceCount = extra.raceCount || 0;
 
             // --- abgeleitete Fakten (alles rein aus State) ---
-            const sorted = Object.entries(driverStandings || {})
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => (b.points || 0) - (a.points || 0));
+            const sorted = wmRangfolge(driverStandings, { championId: champion.id, champion: champion.name });
             const vize = (sorted.length > 1 && sorted[1].points > 0) ? sorted[1] : null;
             const gap = vize ? Math.round(((champion.points || 0) - vize.points) * 10) / 10 : 0;
 
@@ -24007,9 +24189,7 @@
             if (cat === 'dominant' && !((champion.wins || 0) > 0)) cat = 'normal';
 
             // Team-Rang des Champions in der Konstrukteurswertung
-            const teamsSorted = Object.entries(teamStandings || {})
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => (b.points || 0) - (a.points || 0));
+            const teamsSorted = wmRangfolge(teamStandings, { team: true, championId: teamChampion && teamChampion.id, champion: teamChampion && teamChampion.name });
             const champTeamIdx = teamsSorted.findIndex(t => t.id === champion.team);
             const champTeamRank = champTeamIdx >= 0 ? champTeamIdx + 1 : 0;
             const champTeamName = champTeamIdx >= 0 ? teamsSorted[champTeamIdx].name : '';
@@ -25494,9 +25674,7 @@
                 }
             }
             // 2) Augenhöhe – Topfahrer-Duell aus WM-Wertung + Reputation (teamübergreifend)
-            const standings = Object.entries(GAME_STATE.driverStandings || {})
-                .map(([id, s]) => ({ id, points: s.points || 0, name: s.name }))
-                .sort((a, b) => b.points - a.points);
+            const standings = wmRangfolge(GAME_STATE.driverStandings);
             const idx = standings.findIndex(s => s.id === driver.id);
             if (idx >= 0 && idx <= 4 && standings[idx].points > 0 && (driver.reputation || 0) >= 68) {
                 const cand = [standings[idx - 1], standings[idx + 1]].filter(Boolean)
@@ -25796,13 +25974,10 @@
             // WICHTIG: Snapshot + Karriereenden/Teamwechsel (für Anzeige im Modal)
             prepareSeasonEndSnapshot();
 
-            const champion = Object.entries(GAME_STATE.driverStandings)
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => b.points - a.points)[0];
+            const champion = wmRangfolge(GAME_STATE.driverStandings)[0];
             
-            const teamChampion = Object.entries(GAME_STATE.teamStandings)
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => b.points - a.points)[0];
+            const teamChampion = wmRangfolge(GAME_STATE.teamStandings, { team: true })[0];
+            const teamTitelGrund = wmTitelGrund(true);   // '' ausser bei Punktgleichstand an der Spitze
             
             const eraRetirementAge = getEraValue(ERA_RETIREMENT_AGE, GAME_STATE.currentYear);
             
@@ -25828,6 +26003,7 @@
                     <div class="text-sm text-black/70">Konstrukteurs-Weltmeister</div>
                     <div class="text-2xl font-bold text-black${teamChampion?.id ? ' team-link cursor-pointer' : ''}"${teamChampion?.id ? ` onclick="openTeamProfile('${teamChampion.id}')"` : ''}>${teamChampion?.name || 'N/A'}</div>
                     <div class="text-lg text-black/80">${teamChampion?.points || 0} Punkte</div>
+                    ${teamTitelGrund ? `<div class="text-sm text-black/70 mt-2">👑 ${_escHtml(teamTitelGrund)}</div>` : ''}
                 </div>
             `;
 
@@ -26787,7 +26963,7 @@
                 for (const r of rr.results || []) {
                     if (r.dnpq) continue;
                     totalStarts++;
-                    if (r.dnf) totalDnfs++;
+                    if (r.dnf && !r.dsq) totalDnfs++;
                 }
             }
             for (const h of GAME_STATE.history || []) {
@@ -26795,7 +26971,7 @@
                 for (const rr of h.results || []) {
                     for (const r of rr.res || []) {
                         totalStarts++;
-                        if (r.dnf) totalDnfs++;
+                        if (r.dnf && !r.dsq) totalDnfs++;
                     }
                 }
             }
@@ -26885,7 +27061,7 @@
             // Tatsächlich: WM-Rang, Startplatz, Platz unter den Angekommenen (je als Anteil)
             const mitStart = new Set();
             for (const rr of results) for (const e of rr.results) mitStart.add(e.driver);
-            const wm = [...mitStart].map(id => ({ id, p: (GAME_STATE.driverStandings[id] || {}).points || 0 })).sort((a, b) => b.p - a.p);
+            const wm = wmRangfolge(GAME_STATE.driverStandings).filter(x => mitStart.has(x.id));
             const wmI = wm.findIndex(x => x.id === driverId);
             const ziel = [], start = [];
             for (const rr of results) {
@@ -26894,6 +27070,10 @@
                 const angekommen = rr.results.filter(x => !x.dnf && !x.fatal && x.position > 0).sort((a, b) => a.position - b.position);
                 const i = angekommen.findIndex(x => x.driver === driverId);
                 if (i >= 0) ziel.push((Math.max(0, i - strafeGutschrift(rr, driverId)) + 0.5) / angekommen.length);
+                else if (e.dsq) {   // Platz auf der Strasse, s. strassenPlaetze
+                    const sp = strassenPlaetze(rr), pl = sp.get(driverId);
+                    if (pl) ziel.push((Math.max(0, pl - 1 - strafeGutschrift(rr, driverId)) + 0.5) / sp.size);
+                }
                 const mitGrid = rr.results.filter(x => x.qualiPos > 0).length;
                 if (e.qualiPos > 0 && mitGrid) start.push((e.qualiPos - 0.5) / mitGrid);
             }
@@ -26910,7 +27090,7 @@
             if (h && h._year === GAME_STATE.currentYear) {
                 const rT = h.rW + h.rL, qT = h.qW + h.qL;
                 if (rT + qT >= 6) {
-                    const r = rT > 0 ? (h.rW - h.rL) / rT : 0, q = qT > 0 ? (h.qW - h.qL) / qT : 0;
+                    const r = rT > 0 ? (h.rW - h.rL + 2 * (h.dsqPlus || 0)) / rT : 0, q = qT > 0 ? (h.qW - h.qL) / qT : 0;
                     h2h = (rT > 0 && qT > 0) ? 0.6 * r + 0.4 * q : rT > 0 ? r : q;
                 }
             }
@@ -26946,8 +27126,12 @@
                 const gridStarters = rr.results.filter(e => e.qualiPos > 0).length;
 
                 if (r) {
+                    const _sp = r.dsq ? strassenPlaetze(rr) : null;
                     if (r.dnpq) {
                         finishScores.push(DNQ_SCORE);
+                    } else if (_sp && _sp.has(driverId)) {   // DSQ: Platz auf der Strasse, kein Abzug
+                        const _pos = Math.max(1, _sp.get(driverId) - strafeGutschrift(rr, driverId));
+                        finishScores.push(_sp.size > 1 ? (_sp.size - _pos) / (_sp.size - 1) : 1.0);
                     } else if (r.dnf || r.fatal) {
                         finishScores.push(-dnfPenalty);
                     } else if (r.position > 0 && finishers > 0) {
@@ -27175,9 +27359,7 @@
             const jahr = GAME_STATE.currentYear;
 
             // Fahrer-Weltmeister dieser Saison
-            const champ = Object.entries(GAME_STATE.driverStandings)
-                .map(([id, s]) => ({ id, points: s.points || 0 }))
-                .sort((a, b) => b.points - a.points)[0];
+            const champ = wmRangfolge(GAME_STATE.driverStandings)[0];
             const championId = champ && champ.points > 0 ? champ.id : null;
 
             // Fahrer je Team in dieser Saison (für die Sicherheit der Team-Bremse)
@@ -29766,9 +29948,7 @@
                     }
                 }
 
-                const champion = Object.entries(GAME_STATE.driverStandings)
-                    .map(([id, s]) => ({ id, ...s }))
-                    .sort((a, b) => b.points - a.points)[0];
+                const champion = wmRangfolge(GAME_STATE.driverStandings)[0];
 
                 // v0.8.3.4: histId für korrekten allTimeStATS-Eintrag nachschlagen
                 if (champion) {
@@ -29776,9 +29956,7 @@
                     if (driverObj?.histId) champion.histId = driverObj.histId;
                 }
                 
-                const teamChampion = Object.entries(GAME_STATE.teamStandings)
-                    .map(([id, s]) => ({ id, ...s }))
-                    .sort((a, b) => b.points - a.points)[0];
+                const teamChampion = wmRangfolge(GAME_STATE.teamStandings, { team: true })[0];
                 
                 // Rennergebnisse komprimieren (nur IDs und wesentliche Daten)
                 const compressedResults = GAME_STATE.results.map(race => ({
@@ -30021,13 +30199,15 @@
                     teamSpans: _computeTeamSpans(compressedResults),
                     // Standings
                     // Phantom-Zeilen raus, fehlende Namen rein (v0.9.17.25, s. _bereinigteWertung)
-                    driverStandings: _bereinigteWertung(
-                        JSON.parse(JSON.stringify(GAME_STATE.driverStandings)), compressedResults, _seasonDrivers),
+                    // Endrang mitspeichern: die Einzelergebnisse (results) liegen spaeter im Detail-Store,
+                    // ohne sie laesst sich ein Punktgleichstand nicht mehr aufloesen (wmRangfolge).
+                    driverStandings: wmRangEintragen(_bereinigteWertung(
+                        JSON.parse(JSON.stringify(GAME_STATE.driverStandings)), compressedResults, _seasonDrivers), GAME_STATE.driverStandings),
                     // Auch Teams: keine Wertung ohne Teilnahme (v0.9.17.25, Nutzer-Regel
                     // „rennergebnisse sind voraussetzung fuer wertungen"). Ein Konstrukteur,
                     // der kein einziges Mal gemeldet hat, belegte sonst einen WM-Rang.
-                    teamStandings: _bereinigteTeamWertung(
-                        JSON.parse(JSON.stringify(GAME_STATE.teamStandings)), compressedResults, _seasonTeams),
+                    teamStandings: wmRangEintragen(_bereinigteTeamWertung(
+                        JSON.parse(JSON.stringify(GAME_STATE.teamStandings)), compressedResults, _seasonTeams), GAME_STATE.teamStandings, true),
                     // Fahrer/Teams für Steckbriefe - SNAPSHOT VOR TEAMWECHSELN (mit Zufriedenheit)
                     drivers: _seasonDrivers,
                     teams: _seasonTeams
@@ -33820,13 +34000,9 @@
                 return renderHistoricalOverview();
             }
             
-            const leader = Object.entries(GAME_STATE.driverStandings)
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => b.points - a.points)[0];
+            const leader = wmRangfolge(GAME_STATE.driverStandings)[0];
             
-            const teamLeader = Object.entries(GAME_STATE.teamStandings)
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => b.points - a.points)[0];
+            const teamLeader = wmRangfolge(GAME_STATE.teamStandings, { team: true })[0];
             // Foto und Logo wie auf den Weltmeister-Karten (Nutzer 10.12.2026); Foto-Schluessel ueber die histId.
             const _leaderDrv = leader && ((GAME_STATE.drivers || []).find(d => d.id === leader.id)
                 || (GAME_STATE.reservePool || []).find(d => d.id === leader.id));
@@ -34168,9 +34344,8 @@
                 // „reserve-RICCAR-…" und nur in dieser einen Ansicht (Nutzer-Report).
                 // Im Spielstand des Nutzers betrifft es 8 von 2969 Zeilen.
                 const _kaderName = id => (h.drivers || []).find(d => d.id === id)?.name || null;
-                drivers = Object.entries(h.driverStandings)
-                    .map(([id, s]) => ({ id, name: s.name || _kaderName(id) || id, ...s }))
-                    .sort((a, b) => (b.points || 0) - (a.points || 0));
+                drivers = wmRangfolge(h.driverStandings, wmOptVon(h))
+                    .map(s => ({ ...s, name: s.name || _kaderName(s.id) || s.id }));
             }
             
             // Team-Standings (sortiert)
@@ -34180,9 +34355,8 @@
                 teams = h.teams;
             } else if (h.teamStandings) {
                 // Als Object (simulated)
-                teams = Object.entries(h.teamStandings)
-                    .map(([id, s]) => ({ id, name: s.name || id, ...s }))
-                    .sort((a, b) => (b.points || 0) - (a.points || 0));
+                teams = wmRangfolge(h.teamStandings, wmOptVon(h, true))
+                    .map(s => ({ ...s, name: s.name || s.id }));
             }
             
             const deaths = h.deaths || [];
@@ -34217,7 +34391,7 @@
                 ${(() => {
                     const champId = h.championId || (typeof HIST_CHAMPIONS !== 'undefined' && HIST_CHAMPIONS[h.year]) || '';
                     const teamChampId = h.teamChampionId ||
-                        (h.teamStandings && Object.entries(h.teamStandings).sort((a,b)=>(b[1].points||0)-(a[1].points||0))[0]?.[0]) || '';
+                        wmRangfolge(h.teamStandings, wmOptVon(h, true))[0]?.id || '';
                     const champName = h.champion || (drivers[0]?.name) || '-';
                     const teamChampName = h.teamChampion || (teams[0]?.name) || '-';
 
@@ -35503,8 +35677,8 @@
                 })
                 // Wer an mind. 1 Rennwochenende teilnahm (Start, DNF ODER DNQ) wird gewertet
                 // (v0.9.15.12) — vorher zählte nur ein echter Start/Punkt, DNQ-Fahrer fielen raus.
-                .filter(d => d._starts > 0 || d._weekends > 0 || (d.races || 0) > 0 || d.wins > 0 || d.points > 0)
-                .sort(getDriverSortFn());
+                .filter(d => d._starts > 0 || d._weekends > 0 || (d.races || 0) > 0 || d.wins > 0 || d.points > 0);
+            nachWmRang(drivers, _standings, isHistorical ? wmOptVon(historicalViewData) : { live: true });
 
             return `
                 <div class="card rounded-xl overflow-hidden">
@@ -35584,9 +35758,7 @@
             const driversList = isHistorical ? historicalViewData.drivers : GAME_STATE.drivers;
             const flagYear = isHistorical ? viewingHistoricalYear : GAME_STATE.currentYear;
             
-            const teams = Object.entries(teamStandings || {})
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => b.points - a.points);
+            const teams = wmRangfolge(teamStandings, isHistorical ? wmOptVon(historicalViewData, true) : { team: true });
 
             const _teamDrvMap  = isHistorical ? (historicalViewData.teamDriversMap  || {}) : null;
             const _multiTeam   = isHistorical ? (historicalViewData.multiTeamDrivers || {}) : {};
@@ -35785,8 +35957,8 @@
                     }
                     return d.points > 0 || activeInResults.has(d.id) || activeInResults.has(d._canon)
                         || (!isHistorical && GAME_STATE.drivers.some(gd => gd.id === d.id));
-                })
-                .sort(getDriverSortFn());
+                });
+            nachWmRang(driverStandings, driverStandingsData, isHistorical ? wmOptVon(historicalViewData) : { live: true });
             
             // Farben für Positionen – Punkte-Grenze era-korrekt via getPointsForPosition
             const getPosColor = (pos, dnf, posText) => {
@@ -39254,32 +39426,6 @@
                         </div>
                     </div>
                     
-                    <!-- WM-STAND GLEICHSTAND-REGEL -->
-                    <div class="card p-6 rounded-xl">
-                        <h3 class="text-xl font-bold mb-2">🏆 WM-Stand: Gleichstand-Regel</h3>
-                        <p class="text-sm text-tertiary mb-3">Bei gleicher Punktzahl – welcher Fahrer steht höher?</p>
-                        <div class="space-y-2">
-                            ${[
-                                { val: 'avg',       label: 'Durchschnittsplatzierung',                    desc: 'Besser platziert im Schnitt = weiter oben – unabhängig von Rennanzahl' },
-                                { val: 'races_avg', label: 'Mehr Zieleinfahrten → Durchschnittsplatzierung', desc: 'Mehr klassifizierte Zieleinfahrten = höher bei Gleichstand, dann Durchschnitt' },
-                            ].map(opt => {
-                                const cur = localStorage.getItem('f1rpg_tiebreak') || 'avg';
-                                const active = cur === opt.val;
-                                return `
-                                    <button onclick="localStorage.setItem('f1rpg_tiebreak','${opt.val}'); currentTab='standings'; standingsSubTab='drivers'; renderAll();"
-                                            class="w-full text-left p-3 rounded-lg transition"
-                                            style="border:2px solid ${active ? 'var(--accent-main)' : 'var(--border-color)'}; background:${active ? 'var(--accent-muted)' : 'var(--bg-secondary)'}; cursor:pointer;">
-                                        <div class="flex items-center gap-2">
-                                            <span style="width:12px;height:12px;border-radius:50%;border:2px solid ${active ? 'var(--accent-main)' : 'var(--text-muted)'};background:${active ? 'var(--accent-main)' : 'transparent'};flex-shrink:0;display:inline-block;"></span>
-                                            <span class="font-bold text-sm">${opt.label}</span>
-                                        </div>
-                                        <div class="text-xs text-tertiary mt-1 pl-5">${opt.desc}</div>
-                                    </button>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-
                     <!-- ZEITANZEIGE -->
                     <div class="card p-6 rounded-xl">
                         <h3 class="text-xl font-bold mb-1">⏱ Zeitanzeige (Qualifying & Rennen)</h3>
@@ -40929,9 +41075,7 @@ Empfohlene Wertebereiche:
             `;
             
             // WM-Position (nur für aktive Fahrer)
-            const wmPosition = isCurrentlyActive ? Object.entries(GAME_STATE.driverStandings)
-                .map(([id, s]) => ({ id, ...s }))
-                .sort(getDriverSortFn())
+            const wmPosition = isCurrentlyActive ? wmRangfolge(GAME_STATE.driverStandings)
                 .findIndex(d => d.id === driverId) + 1 : 0;
             
             const age = driver.birthYear ? GAME_STATE.currentYear - driver.birthYear : '?';
@@ -41782,11 +41926,9 @@ Empfohlene Wertebereiche:
                             // Platzierung suchte danach aber wieder nach der ID und blieb auf 0.
                             const _standKey = Object.keys(_seasonStandings || {})
                                 .find(k => _seasonStandings[k] === driverStanding);
-                            // Gleiche Sortierung wie WM-Stand und Matrix (getDriverSortFn): nur nach Punkten
+                            // Gleiche Sortierung wie WM-Stand und Matrix (wmRangfolge): nur nach Punkten
                             // blieb die Reihenfolge Punktgleicher zufaellig (Matrix 39., hier 29.).
-                            const position = Object.entries(_seasonStandings || {})
-                                .map(([id, s]) => ({ ...s, id }))
-                                .sort(getDriverSortFn())
+                            const position = wmRangfolge(_seasonStandings, wmOptVon(season))
                                 .findIndex(d => searchIds.includes(d.id) || d.id === histDriver?.id
                                     || (_standKey && d.id === _standKey)) + 1;
 
@@ -41837,9 +41979,7 @@ Empfohlene Wertebereiche:
                             const _lt = _rt.length
                                 ? (GAME_STATE.teams.find(t => t.id === _rt[_rt.length - 1].id) || { name: _rt[_rt.length - 1].name, id: _rt[_rt.length - 1].id })
                                 : GAME_STATE.teams.find(t => t.id === _liveDrv.team);
-                            const _pos = Object.entries(GAME_STATE.driverStandings || {})
-                                .map(([id, s]) => ({ ...s, id }))
-                                .sort(getDriverSortFn())
+                            const _pos = wmRangfolge(GAME_STATE.driverStandings)
                                 .findIndex(d => d.id === driver.id) + 1;
                             fullCareer.push({
                                 year: GAME_STATE.currentYear,
@@ -41960,8 +42100,7 @@ Empfohlene Wertebereiche:
                             const _curPrimaryId = _curTeamsMap.size > 0 ? [..._curTeamsMap.keys()].pop() : null;
                             const _curTeam = _curPrimaryId ? GAME_STATE.teams.find(t => t.id === _curPrimaryId) : null;
                             const _curTeamDisplay = _curTeamsMap.size > 1 ? [..._curTeamsMap.values()].join(' / ') : (_curTeam?.name||'-');
-                            const sortedSt = Object.entries(GAME_STATE.driverStandings || {})
-                                .map(([id,s]) => ({id,...s})).sort(getDriverSortFn());
+                            const sortedSt = wmRangfolge(GAME_STATE.driverStandings);
                             const wmPos = (sortedSt.findIndex(d => d.id === driver.id) + 1) || '-';
                             const standing = GAME_STATE.driverStandings?.[driver.id];
                             let _curCols = null;
@@ -42011,8 +42150,7 @@ Empfohlene Wertebereiche:
                                     teamLabel: result.teamName || result.tmn || null
                                 };
                             });
-                            const sortedSt = Object.entries(histSeason.driverStandings || {})
-                                .map(([id,s]) => ({id, ...s})).sort(getDriverSortFn());
+                            const sortedSt = wmRangfolge(histSeason.driverStandings, wmOptVon(histSeason));
                             const wmPos = (sortedSt.findIndex(d => d.id === simDriver.id) + 1) || '-';
                             // Teamname aus Rennergebnissen – unterstützt komprimiertes (res/d/tmn) und unkomprimiertes Format
                             const _simTeamsMap = new Map();
@@ -44200,9 +44338,7 @@ Empfohlene Wertebereiche:
                 || {};
             
             // WM-Position
-            const wmPosition = Object.entries(GAME_STATE.teamStandings)
-                .map(([id, s]) => ({ id, ...s }))
-                .sort((a, b) => b.points - a.points)
+            const wmPosition = wmRangfolge(GAME_STATE.teamStandings, { team: true })
                 .findIndex(t => t.id === team.id) + 1;
             
             // Titel ohne "(Historisch)" wenn Team aktuell aktiv ist
@@ -44304,7 +44440,7 @@ Empfohlene Wertebereiche:
                                 for (const season of (GAME_STATE.history || []).sort((a, b) => a.year - b.year)) {
                                     const ht = (season.teams || []).find(t => t.id === team.id || (stATSId && t.histId === stATSId));
                                     if (!ht) continue;
-                                    const pos2 = Object.entries(season.teamStandings || {}).map(([id,s])=>({id,pts:s.points||0})).sort((a,b)=>b.pts-a.pts).findIndex(t=>t.id===ht.id)+1;
+                                    const pos2 = wmRangfolge(season.teamStandings, wmOptVon(season, true)).findIndex(t=>t.id===ht.id)+1;
                                     tHist2.push({ year: season.year, cs: ht.carSpeed||0, rel: ht.reliability||0, str: ht.strategy||0, pos: pos2 });
                                 }
                                 tHist2.push({ year: GAME_STATE.currentYear, cs: team.carSpeed||0, rel: team.reliability||0, str: team.strategy||0, pos: wmPosition, isCurrent: true });
@@ -44858,9 +44994,7 @@ Empfohlene Wertebereiche:
                         wins: teamStanding?.wins || 0,
                         podiums: teamStanding?.podiums || 0,
                         points: teamStanding?.points || 0,
-                        position: Object.entries(season.teamStandings || {})
-                            .map(([id, s]) => ({ id, points: s.points || 0 }))
-                            .sort((a, b) => b.points - a.points)
+                        position: wmRangfolge(season.teamStandings, wmOptVon(season, true))
                             .findIndex(t => idsToCheck.includes(t.id)) + 1,
                         isHistorical: false
                     });
@@ -44888,9 +45022,7 @@ Empfohlene Wertebereiche:
                         year: GAME_STATE.currentYear,
                         driverObjs: _drvObjs,
                         wins: _ts?.wins || 0, podiums: _ts?.podiums || 0, points: _ts?.points || 0,
-                        position: Object.entries(GAME_STATE.teamStandings || {})
-                            .map(([id, s]) => ({ id, points: s.points || 0 }))
-                            .sort((a, b) => b.points - a.points)
+                        position: wmRangfolge(GAME_STATE.teamStandings, { team: true })
                             .findIndex(t => t.id === _liveTeam.id) + 1,
                         isHistorical: false, isCurrent: true
                     });
@@ -45210,8 +45342,6 @@ Empfohlene Wertebereiche:
                 const w=(n||'').trim().split(/\s+/);
                 return w.length>1?w[0][0]+'. '+w.slice(1).join(' '):n;
             };
-            const sortStandings = obj => Object.entries(obj||{})
-                .map(([id,s])=>({id,...s})).sort((a,b)=>(b.points||0)-(a.points||0));
 
             // ── Jahres-Gruppen bauen ──────────────────────────────
             const yearGroups = [];
@@ -45221,7 +45351,7 @@ Empfohlene Wertebereiche:
                 if (year===currentY&&hasCurrentTeam) {
                     const tid = curTeam.id||teamId;
                     const teamDrivers = kaderDerSaison(tid);   // Off-Season: Kader zur Rennzeit
-                    const sortedSt = sortStandings(GAME_STATE.driverStandings);
+                    const sortedSt = wmRangfolge(GAME_STATE.driverStandings);
                     const driverRows = teamDrivers.map(d=>{
                         const cells=(GAME_STATE.results||[]).map(race=>{
                             const isDNPQ=(race.dnpq||[]).includes(d.id);
@@ -45282,7 +45412,7 @@ Empfohlene Wertebereiche:
                             if (d) teamDrivers.push(d);
                         }
                     }
-                    const sortedSt=sortStandings(h.driverStandings);
+                    const sortedSt=wmRangfolge(h.driverStandings, wmOptVon(h));
                     const driverRows=teamDrivers.map(d=>{
                         const cells=(h.results||[]).map(race=>{
                             const res=race.res||race.results||[];

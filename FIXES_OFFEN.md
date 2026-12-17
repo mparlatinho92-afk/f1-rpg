@@ -16,26 +16,6 @@ Status: ✅ erledigt · ◐ teilweise · ❌ offen · ❔ unklar (nur im Spiel p
 
 ---
 
-## ✚ Aus dem Sheet – ungeprüft
-
-Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich prüfen und einsortieren.
-
-- ✚ Anregungen aus diesem Fremd-Projekt: https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
-- ✚ klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
-- ✚ Fahrer-Steckbrief: Pace-Verlauf wohl gleicher Fehler wie Konstanz: Potenzial wird nicht immer angezeigt. Bindestrich heißt ja Potenzial wurde erreicht. Bei Abbau dann nicht mehr. Die Dartstellung ist irreführend. Aber die Balken, die den Unterschied zwischen Pace und Potenzial ausmachen, sind an sich eine gute Idee
-- ✚ für unser 3D-Spiel ära-typische Vorlagen: https://formulareaders.com/de/historia/autos/
-- ✚ Regen (+ Intensität des Regens) und Strecke beeinflussen Unfallhäufigkeit  https://en.wikipedia.org/wiki/List_of_driver_deaths_in_motorsport. mit anderen strecken/rennen  der selben Kalender abgleichen . auch außerhalb der Formel 1
-- ✚ Spielstände benötigt: in den drei Off-Season-Fenstern bei den Transfers: es fehlen einige Bewegungen. am Besten wäre ganz unten steht vorab schonmal die Meldeliste der neuen Saison vor Rennen 1  und dort, alle Transfers gekennzeichnet (von welchem Team, der Fahrer kam oder ob verlängert wurde)
-- ✚ n der Saisonverlauf-Matrix: Die Grand Prix-Flaggen, man sieht zwar durch Hover den Grand Prix-Namen aber nicht die "Runde", bei vielen Rennen verliert man den Überblick, wo man gerade drauf achtet
-- ✚ Nekrolog kennt keine Saisons VOR der Simulation
-- ✚ Rekorde: Sortierung nach negativ und positiv
-- ✚ Rekorde: Filter auf aktive Serien
-- ✚ Rekorde: Filter auf aktive Teams und Fahrer ergänzen
-- ✚ Rekorde: laufende Serien werden gekennzeichnet (auch hier Filter aktive Teams und Fahrer, hier ist der Filter standardmäßig ein).
-- ✚ Rekorde: https://www.reddit.com/r/formula1/comments/1rirfe3/every_championship_leader_from_19502025_some/ + Code: Wobei das eigentlich das Scrapen ist. Wir brauchen kein Scrapen, wir haben ja die F1DB.
-
----
-
 ## ◐ Teilweise erledigt
 
 ### Strafversetzung (Startplatz ≠ Quali-Platz, seit v0.9.21.22)
@@ -153,6 +133,13 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 - Team-Tabelle: **keine Spalte Konstrukteurs-WM** (Titel-Spalte nur bei Fahrern)
 - **Filter „nur aktive Fahrer"** in All-Time-Statistiken und Rekorde-Tab. Die grüne Hervorhebung im Rekorde-Tab
   gibt es seit 13.11.2026 (Code-Fix, `_recordActiveSet`, siehe ❔); der Filter fehlt weiter
+- Rekorde: Sortierung nach negativ und positiv
+- Rekorde: Filter auf aktive Serien
+- Rekorde: Filter auf aktive Teams und Fahrer ergänzen (gehört zum Punkt „nur aktive Fahrer“ oben)
+- Rekorde: laufende Serien werden gekennzeichnet (auch hier Filter aktive Teams und Fahrer, hier ist der Filter standardmäßig ein).
+- Rekorde: https://www.reddit.com/r/formula1/comments/1rirfe3/every_championship_leader_from_19502025_some/ + Code: Wobei das eigentlich das Scrapen ist. Wir brauchen kein Scrapen, wir haben ja die F1DB.
+- **Balance-spezifische Rekorde-Liste** (Sheet 17.12.2026): Balance-spezifische Rekorde-Liste im Spielstand anzeigen: Außergewöhnliche Fahrertransfers. DNQ-Hinterbänkler plötzlich in zweiter Saison Rennsieger.
+- Nekrolog kennt keine Saisons VOR der Simulation
 
 ### Einstellungen
 - **Rennmodus als feste Voreinstellung**, damit ein Klick genügt — weiterhin Auswahlfenster
@@ -168,6 +155,11 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
 - **Team-Steckbrief, Team-Historie und Rennergebnisse:** entlassene Fahrer verschwinden aus beiden Bereichen.
   Sollen bleiben, nur ohne Vertrag, evtl. mit Emoji „nicht mehr aktiv bei diesem Team"
 - ❔ **WM-Stand: Reserve-Driver-Bug** — alt und hartnäckig; derzeit nicht nachweisbar (Nutzer 12.11.2026), beim nächsten Auftreten Symptom + Spielstand sichern
+- **Fahrer erstellen-Fenster** (Sheet 17.12.2026): Freie Auswahl aller Werte von 0 bis 100 und Alter von 18 bis 45. Das Fenster selbst bekommt verbessertes Design. Besserere Kontrast: Hintergrund/Schrift. Alle Spielnationen auswählbar - per Dropdown und Suchvorschlag bei Buchstabeneingabe. Top-Nationen haben Vorrang. (Das Ranking und die Auswahl der Top-Nationen ist eigenes Thema) Bei Auswahl einer Spielnation darf man zusätzlich einen Nationentypischen Würfel würfeln. (einschließlich ethnisch korrekter Sonderwürfel wie Namenskombinationen Deutsch-Türken). Pro Nation freie Auswahl des Würfels. Somit gibt es für mich ersten freien Einblick auf alle Namens-Sets eines Landes (einige Namens-Sets sind ja bekanntlich überregional). zwei Zufallswürfel ergänzen: Völlig zufällige Nation und gewichteter Zufall nach Häufigkeit (auch ära-bedingt (Ära-Gewichtung haben wir ja schon??!)
+- **Saisonverlauf-Matrix aufklappbar** (Sheet 17.12.2026): der Saisonverlauf-Matrix fehlt wie bei der Rennergebnisse-Tabelle im Fahrer-Steckbrief der Aufklapp-Mechanismus, um genauer zu sehen, wann, in welchem Team der Fahrer fuhr
+- n der Saisonverlauf-Matrix: Die Grand Prix-Flaggen, man sieht zwar durch Hover den Grand Prix-Namen aber nicht die "Runde", bei vielen Rennen verliert man den Überblick, wo man gerade drauf achtet
+- Fahrer-Steckbrief: Pace-Verlauf wohl gleicher Fehler wie Konstanz: Potenzial wird nicht immer angezeigt. Bindestrich heißt ja Potenzial wurde erreicht. Bei Abbau dann nicht mehr. Die Dartstellung ist irreführend. Aber die Balken, die den Unterschied zwischen Pace und Potenzial ausmachen, sind an sich eine gute Idee
+- Spielstände benötigt: in den drei Off-Season-Fenstern bei den Transfers: es fehlen einige Bewegungen. am Besten wäre ganz unten steht vorab schonmal die Meldeliste der neuen Saison vor Rennen 1  und dort, alle Transfers gekennzeichnet (von welchem Team, der Fahrer kam oder ob verlängert wurde)
 
 ### Teamlinien & Umbenennungen
 - ◐ **Stroll-Sonderfall:** `LOYAL_OWNER_DRIVERS` (`data/hist.js`) führt Stroll nur unter `aston-martin`, Vertrag
@@ -210,6 +202,8 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Verluste ≥ 3 Plätze. Die jolpica-Antwort enthält die Zeiten (`Timings[].time`), `tests/scrape-jolpica-runden.js`
   speichert nur die Reihenfolge → Skript erweitern (eigene Dateien; seit 29.11.2026 fertig: `tests/scrape-jolpica-zeiten.js`, 1996–2025, Download steht aus), Neuladen ≈ 15 h im eigenen Terminal, Ruhezustand
   aus. Danach: Fahrfehler-Häufigkeit nach Konstanz und Karrierejahr (BEFUNDE 25.11.2026)
+- klassifiziert vs. nicht-klassifiziert. 90 Prozent der Zeit des Siegers
+- ◐ Regen (+ Intensität des Regens) und Strecke beeinflussen Unfallhäufigkeit  https://en.wikipedia.org/wiki/List_of_driver_deaths_in_motorsport. mit anderen strecken/rennen  der selben Kalender abgleichen . auch außerhalb der Formel 1 (Stand: Regen samt Stärke v0.9.18.18, Unfall-Faktor je Strecke v0.9.21.94, Tödlichkeit je Strecke v0.9.21.95; offen: Renndauer/Langstrecke, Unfallstatistiken anderer Serien)
 
 ### Fahrermarkt & Daten
 - **Red Bull Racing und Schwesterteams:** Verhältnis prüfen und festlegen, Transfer-Wahrscheinlichkeiten in beide
@@ -221,6 +215,9 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   `INDY_F1_CROSSOVER` kennt Ruttman nur 1958, gezielter Fix nicht belegt. Die Regel „Kurtis Kraft meldet seinen
   besten Fahrer zum US GP 1959" steht weiter in `data/hist.js` und muss bleiben; Absicherung für den Fall,
   dass Kurtis Kraft nicht mehr existiert, ungeprüft
+- **WM-Titel bei Punktgleichstand** (Sheet 17.12.2026): Generierter Fahrer: Arie van Rouven. https://drive.google.com/file/d/11OZENsuhPEqhc6s2LbnuVX66hRsRXIA8/view?usp=drive_link. 1975 ist es nicht eindeutig klar, ob er oder Jackie Stewart Weltmeister geworden ist. Bei Punktgleichstand gibt es keine klaren Regeln. Prüfe alle Stellen des Spiels, wo der WM-Stand oder der WM-Titel angezeigt werden. (Code 17.12.2026: viele Stellen sortieren nur nach Punkten, auch der Weltmeister in `updateDriverReputations`; die einstellbare Gleichstand-Regel gilt dort nicht)
+- **Top-Fahrer wechselt ständig trotz Vertrag** (Sheet 17.12.2026): Arie van Rouven wechselt ständig das Team und sogar trotz bestehendem, oder verlängerten Vertrags. Dass ein Fahrer öfters wechselt, verständlich, besonders in der turbulenten Ära der 1970er. die konkurrenz wechselt auch öfters, aber als Top-Fahrer? und auch noch ständig aus bestehenden Verträgen raus? in diesem spielstand sind in der ersten hälfte der 1970er besonders viele Wechsel während der Saison, ich denke das war einfach üblich. (gleicher Spielstand wie der Punkt davor)
+- **Tsunoda für zwei Rennen bei Haas** (Sheet 17.12.2026): passend zum Arie van Rouven-Fall: https://drive.google.com/file/d/1zGA42UFL2VNqsBbRq6axBGzTWW-NfWdK/view?usp=drive_link. warum fährt Tsunoda einfach so für zwei Rennen bei Haas. und dass er ersetzt wurde, wird nicht erwähnt. dann ist Tsunoda wieder zurück bei RB. Mercedes zeigt nicht im Steckbrief die vielen zweiten Fahrer. das mit Tsunoda habe ich schon öfters gesehen. im Spätsommer/Herbst des Kalenders wird ein Fahrer an die Konkurrenz ausgeliehen. wahrscheinlich ist das ein mechanismus der bewusst eingebaut wurde. auf jeden fall, muss ich den grund wissen. (Code 17.12.2026, nicht am Spielstand geprüft: passt zum bewusst eingebauten Gastauftritt „hin+zurück“, `BEWEGUNG_QUOTEN`; 2020er 1,4 je 100 Cockpit-Saisons, im Mittel 2 Rennen, Ersatz daheim nur in der Hälfte der Fälle)
 
 ### Fahrer-Stats
 Mehr Stats für Fahrer mit Zufalls-Stats (generierte + F2/F3 aus dem **Reserve-Pool**, nicht Junior-Welt),
@@ -291,6 +288,17 @@ Kraftstoff-/ERS-/DRS-Management · Persönlichkeit · Mentale Stärke
 - ✅ **JSON-Export Junior-Welt getrennt** (v0.9.21.6, Hinweise v0.9.21.8). `aufsteigerInF1` bleibt leer bis zur Phase-5-Brücke
 - ✅ **Exporte einheitlich:** gemeinsamer Kopf, Verknüpfung über `histId`/Name, Indy 500/Indy GP getrennt (v0.9.21.6)
 - ✅ **Sammel-Export „Review-Paket":** alles in einer Datei inkl. Reserve-Pool und Nationen (v0.9.21.6)
+
+### Meldungen & Startfeld
+- **1982 Imola, Boykott** (Sheet 17.12.2026): 1982 Imola. nur 14 Starter, da Boykott. Rest DNQ. dass es DNQ sind, ist falsch (die anderen melden sich einfach nicht) machen wir einen dynamischen Lore, wer fährt, und wer nicht. prüfe andere Rennen, mit dem selben Fehler (F1DB: 14 Einträge in Imola, sonst 29–32 je Rennen 1982)
+- **Tyrrell startet 1970 ohne Fahrer** (Sheet 17.12.2026): das ist normal. aber manchmal werden die einsätze der fahrer nicht korrekt angezeigt. versuch 1: fahrer fehlt in meldeliste, weil er gewechselt ist. versuch 2 hat funktioniert. versuch 3: graham hill wechselt mehrfach zwischen tyrrell und lotus. versuch 4: ronnie peterson wechselt von tyrrell nach march. nanni galli von de tomaso zu tyrrell. aber nur nanni galli wird in meldeliste und team-steckbrief genannt. das ist selbst ein seltsamer mechanismus. ich würde sagen, halb-fiktional so machen, tyrrell taucht im laufe der saison auf und nimmt sich einen fahrer eines anderen teams (das andere team hat den vertrag mit ihm aufgelöst) und es geht am nächsten wochenende gleich mit Tyrrell weiter. das ereignis passiert zwischen rennen 3 und 11. der zufällige fahrer hat selbst eine hohe pace (kann jackie stewart sein, muss aber nicht.). tyrrell kann sich 1971 weitere fahrer holen (kein spezieller mechanismus) und der gewählte starke fahrer der aus egal welchem vertrag 1970 geholt wird, ist dazu da, dass tyrell zu einem starken konstrukteur aufgebaut wird.
+
+### Dynamische Team-Aktivität (Konzept)
+Dynamischere Aktivität von Teams (Sheet 17.12.2026): Bei Spielstart (neuer Spielstand) und im letzten Off-Saison-Fenster ("Neue Saison starten") neue Mechanismus-Auswahl: dynamischere Aktivität von Teams. Kleine Teams könnten statt 2 Jahren, 3 Jahre fahren. oder sogar nur 1 Jahr oder sogar gar nicht. Gaußsche Glockenkurve der Wahrscheinlichkeit, wie lang ein Team dabei ist. In der Summe gibt es im Schnitt kaum weniger oder kaum mehr Fahrermeldungen pro Saison/pro Rennen. Da Ferrarri sowieso immer dabei ist, und lebende Teams kein Ende haben fallen diese aus dem Raster. Um ein Ungleichgewicht zu decken als Notnagel echte und geplante gescheiterte Versuche (Alt History weitere Konstrukteure Baustelle. der Zeitstrahl ist selbst noch eine Baustelle. diese konstrukteure bekommen selbst einen spannenden dynamischen Zeitraum der nicht sichtbar ist. Achtung: einige der Einträge sind einfach Chassis wie Ferrari D50A Streamliner oder Cooper – Alfa Romeo T86C, nicht wirklich eigene Konstrukteure. das braucht eine separate Liste als Befund. Standardmäßig ist der Mechanismus natürlich inaktiv. Wenn eine neue Saison gestartet wird, also bei einem noch bestehenden Spielstand muss man natürlich mit schon abgeschlossenen Saisons und evtl. schon doch eingesetzen Mechanismus umgehen können, damit alles sauber funktioniert. (Also das Fremd-Team müsste draus bleiben, ein verschwundenes kommt wieder zurück, und der Zufalls-Team-Plan geht wieder zurück. falls der Mechanismus inaktiv ist, oder wie auch immer, einfach aufpassen)
+
+### Anregungen & 3D-Spiel
+- Anregungen aus diesem Fremd-Projekt: https://claude.ai/chat/0ce1c8c7-5e84-4efd-9ad4-81236b4f516e
+- für unser 3D-Spiel ära-typische Vorlagen: https://formulareaders.com/de/historia/autos/
 
 ---
 
