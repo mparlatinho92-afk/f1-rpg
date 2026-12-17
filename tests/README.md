@@ -710,6 +710,10 @@ Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: 
 
 `node tests/dsq-bewertung.js [1975,1995,2015]` (Browser): disqualifiziert je Jahr einen Podiumsfahrer nachträglich. Saison-Score und Platz-Anteil müssen bleiben, das Teamduell offiziell verloren (rW/rL), in der Bewertung gewonnen (`dsqPlus`). Zahlen `BEFUNDE.md` 17.12.2026 (2).
 
+## Heimsog der Teams — `heimsog-sim.js` (17.12.2026)
+
+`node tests/heimsog-sim.js [--laeufe=4] [--datei=andere.html]` (Browser, 1950–79, ~1 Min.): wie oft Konstrukteure mit Teilsaison ihr Heimrennen fahren, gegen F1DB. Nur Startjahr, kein Wächter.
+
 ## Schein-DNQ und Boykotte — `schein-dnq.js` (17.12.2026)
 
 `node tests/schein-dnq.js [von=1950] [bis=1995] [Läufe=4] [--datei=andere.html]` (Browser, alles ~3 Min.): DNQ je Rennen gegen F1DB; rot, sobald ein Rennen ohne reales DNQ im Mittel ≥ 1 hat. Zeigt auch Starter und die Boykotte (wer fuhr wie oft): `schein-dnq.js 1982 1982 40`. Zahlen `BEFUNDE.md` 17.12.2026 (5).

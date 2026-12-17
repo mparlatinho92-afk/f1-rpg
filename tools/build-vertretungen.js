@@ -32,6 +32,20 @@ vm.runInContext(fs.readFileSync(path.join(ROOT, 'data', 'fatal-accidents.js'), '
 const FATAL = ctx.F || {};
 
 const races = RA.filter(r => !(r.grandPrixId === 'indianapolis' && r.year <= 1960));
+// RENNSTALL STATT MARKE (17.12.2026): bis in die 1970er meldeten viele Privatleute Wagen derselben Marke. Nach Konstrukteur
+// gezaehlt war Moss 1954 (eigener Maserati) „Vertreter fuer Harry Schell" und Ascari 1952 (Scuderia Ferrari) „fuer Rudi Fischer"
+// — beide starteten im Spiel ohne Cockpit im Pool. Team = Konstrukteur + Melder (entrantId) je Runde.
+const entrant = {};
+for (const e of require(P + 'f1db-seasons-entrants-drivers.json'))
+    if (!e.testDriver) for (const n of e.rounds || []) entrant[[e.year, n, e.driverId, e.constructorId].join('|')] ??= e.entrantId;
+const stall = (e, r) => e.constructorId + '@' + (entrant[[r.year, r.round, e.driverId, e.constructorId].join('|')] || haupt[r.year + '|' + e.constructorId] || '');
+const marke = k => k.split('@')[0];
+const haupt = {};   // haeufigster Melder je Jahr und Konstrukteur, falls F1DB eine Runde nicht zuordnet
+{
+    const z = {};
+    for (const [k, v] of Object.entries(entrant)) { const [y, , , c] = k.split('|'); const q = z[y + '|' + c] = z[y + '|' + c] || {}; q[v] = (q[v] || 0) + 1; }
+    for (const k in z) haupt[k] = Object.entries(z[k]).sort((a, b) => b[1] - a[1])[0][0];
+}
 const byRace = {}; R.forEach(e => (byRace[e.raceId] = byRace[e.raceId] || []).push(e));
 const jahre = {}; races.forEach(r => (jahre[r.year] = jahre[r.year] || []).push(r));
 const out = {};
@@ -40,9 +54,9 @@ for (const [y, rs] of Object.entries(jahre)) {
     rs.sort((a, b) => a.round - b.round);
     const teams = {}, meldungen = {};   // meldungen: fahrer -> [{k, i}]
     rs.forEach((r, i) => (byRace[r.id] || []).forEach(e => {
-        const t = teams[e.constructorId] = teams[e.constructorId] || {};
+        const k = stall(e, r), t = teams[k] = teams[k] || {};
         (t[i] = t[i] || new Set()).add(e.driverId);
-        (meldungen[e.driverId] = meldungen[e.driverId] || []).push({ k: e.constructorId, i });
+        (meldungen[e.driverId] = meldungen[e.driverId] || []).push({ k, i });
     }));
     const jahr = { voll: {}, v: {}, wagen: {} };
     const faelle = [];
@@ -89,22 +103,22 @@ for (const [y, rs] of Object.entries(jahre)) {
     const vKand = {};   // fahrer -> {k, fuer, grund, set (k|i)} als Vertreter
     const wagen = {};
     for (const f of gueltig) {
-        jahr.voll[f.d] = f.k;
+        jahr.voll[f.d] = marke(f.k);
         const fremd = (meldungen[f.d] || []).filter(m => m.k !== f.k);
-        if (f.grund === 'Ende' && fremd.length) (jahr.um = jahr.um || {})[f.d] = f.k;
+        if (f.grund === 'Ende' && fremd.length) (jahr.um = jahr.um || {})[f.d] = marke(f.k);
         for (const x of f.vertreter) {
             vKand[x] = vKand[x] || { k: f.k, fuer: f.d, grund: f.grund, set: new Set() };
             f.luecke.filter(i => teams[f.k][i] && teams[f.k][i].has(x)).forEach(i => vKand[x].set.add(f.k + '|' + i));
         }
         f.kurz.forEach(i => (wagen[f.k] = wagen[f.k] || new Set()).add(i));
     }
-    for (const [k, w] of Object.entries(wagen)) jahr.wagen[k] = w.size;
+    for (const [k, w] of Object.entries(wagen)) jahr.wagen[marke(k)] = Math.max(jahr.wagen[marke(k)] || 0, w.size);
     // Nur reine Vertreter: jede Meldung des Jahres war eine Vertretung (Andretti 1982 Williams und Ferrari)
     for (const [x, v] of Object.entries(vKand)) {
         if (jahr.voll[x]) continue;
         const alle = meldungen[x] || [];
         if (alle.length && alle.every(m => v.set.has(m.k + '|' + m.i)))
-            jahr.v[x] = { team: v.k, fuer: v.fuer, grund: v.grund };
+            jahr.v[x] = { team: marke(v.k), fuer: v.fuer, grund: v.grund };
     }
     if (Object.keys(jahr.voll).length || Object.keys(jahr.v).length) {
         out[y] = jahr;

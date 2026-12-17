@@ -6206,5 +6206,35 @@ immer, ATS 33, Renault 27, Ligier 18, jedes britische Team 4–14. Kyalami 1985 
 Wer real nur das Boykott-Rennen ausließ, hat 15 von 16 Rennen; der Streckenwurf verteilte diese Lücke bisher auf ein beliebiges anderes Rennen (behoben für Team und Fahrer).
 
 **Messfallen:** (1) `team.nation` ist fast immer der Platzhalter 🏁; Teamland nur über `nationOfTeamKey`. Die erste Fassung ließ Ferrari in Imola jedes zweite Mal fehlen.
-Dieselbe Lücke haben `_praesenzWurf` und `_zweitwagenPlan` (Heimsog der Teams wirkt dort nur bei den Sonderfällen) — **nicht geändert**. (2) Britische GPs der 1950er haben schon
+Dieselbe Lücke haben `_praesenzWurf` und `_zweitwagenPlan` (Heimsog der Teams wirkte dort nur bei den Sonderfällen) — behoben, siehe (6); ebenso (2) und (3). (2) Britische GPs der 1950er haben schon
 vorher viel zu wenige Starter (1954 real 31, Spiel 16; 1956 real 28, Spiel 13). (3) Rund 3 % der Zielabstände sind negativ („+-7.241“), auch vorher (240 von 8.537).
+
+### 17.12.2026 (6): Britische GPs zu leer, Heimsog der Teams, negative Abstände
+
+**Zwei Ursachen für die leeren 1950er-Felder.** (a) `team.nation` = 🏁, also kein Heimsog; jetzt `_teamIoc`. (b) `build-vertretungen.js` zählte das Team nach Konstrukteur, nicht nach
+Rennstall: Moss 1954 (eigener Maserati) galt als Vertreter für Schell, Ascari 1952 als Vertreter für Rudi Fischer; beide starteten ohne Cockpit im Pool. Team = Konstrukteur + `entrantId`.
+Reine Vertreter je Dekade alt → neu: 1950er 141 → 45, 1960er 98 → 31, 1970er 61 → 66, 1980er 54 → 56, danach unverändert.
+
+| Starter (`schein-dnq.js`, 4 Läufe) | real | vorher | nur Heimsog | beides |
+|---|---|---|---|---|
+| Silverstone 1954 | 31 | 17,0 | 22,3 | 25,0 |
+| Silverstone 1956 | 28 | 15,5 | 15,8 | 23,0 |
+| 1950er, Rennen ohne reales DNQ | 20,27 | 18,02 | 18,22 | 18,91 |
+| 1950er, DNQ bei realem DNQ | 6,13 | 3,84 | 3,47 | 5,25 |
+| 1960er, Rennen ohne reales DNQ | 18,88 | 17,35 | 17,41 | 17,62 |
+
+1970er unverändert (23,27 → 23,05, Streuung). Silverstone 1952 bleibt bei 22 statt 31. Vier fortgesetzte Saisons (je 3 Läufe): Starter gleich oder bis +1,4, Kader Ende der 50er größer
+(1959–61 42–43 → 57–59), größtes Team 1960 5,2 → 6,4 Wagen.
+
+**Heimsog** (`heimsog-sim.js`, Teams mit Teilsaison, Start beim Heimrennen gegen sonstige Rennen):
+
+| | real | vorher | jetzt |
+|---|---|---|---|
+| 1950er | 86 / 33 % | 55 / 40 % | 75 / 35 % |
+| 1960er | 68 / 35 % | 58 / 41 % | 74 / 40 % |
+| 1970er | 82 / 48 % | 62 / 59 % | 67 / 58 % |
+
+Die Gewichte in `_praesenzWurf` blieben unangetastet. („vorher“ lief mit den neuen Vertretungsdaten, misst also nur den Heimsog.)
+
+**Negative Abstände:** Boxenpech, Undercut und Zwischenfall tauschen Plätze, ohne den Score zu ändern; `gapSec` kam aus dem Score. Jetzt bekommt Platz n den n-ten Abstand:
+0 von 1.202 negativ oder unsortiert (vorher 240 von 8.537). Alte Rennen ordnet nur die Detailanzeige um, der Spielstand bleibt.
