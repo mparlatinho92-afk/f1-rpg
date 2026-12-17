@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.98</title>
+    <title>F1 RPG v0.9.21.99</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.98 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.99 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; NEU: Boykott Imola 1982 und Kyalami 1985 - welche Teams fehlen wird ausgelost, Hinweis am Rennergebnis</div>
+                            <div>&#8226; FIX: In Rennen ohne reale Nichtqualifizierte gibt es keine falschen DNQ mehr, ueberzaehlige Fahrer melden dort nicht</div>
+                            <div class="font-bold text-slate-400">v0.9.21.98 - 17.12.2026</div>
                             <div>&#8226; NEU: Tyrrell steigt 1970 zwischen Rennen 4 und 11 ein und holt einen starken Fahrer aus laufendem Vertrag, der auch 1971 bleibt</div>
                             <div>&#8226; FIX: Fahrer mit frueherer Vertretung kommen wieder als Leihfahrer infrage</div>
                             <div class="font-bold text-slate-400">v0.9.21.97 - 17.12.2026</div>
@@ -22643,6 +22646,57 @@ const CIRCUIT_LAYOUTS = {
             2024:{"austin":20,"bahrain":20,"baku":20,"catalunya":20,"hungaroring":20,"imola":20,"interlagos":20,"jeddah":20,"las-vegas":20,"lusail":20,"marina-bay":20,"melbourne":19,"mexico-city":20,"miami":20,"monaco":20,"montreal":20,"monza":20,"shanghai":20,"silverstone":20,"spa-francorchamps":20,"spielberg":20,"suzuka":20,"yas-marina":20,"zandvoort":20},
             2025:{"austin":20,"bahrain":20,"baku":20,"catalunya":20,"hungaroring":20,"imola":20,"interlagos":20,"jeddah":20,"las-vegas":20,"lusail":20,"marina-bay":20,"melbourne":20,"mexico-city":20,"miami":20,"monaco":20,"montreal":20,"monza":20,"shanghai":20,"silverstone":20,"spa-francorchamps":20,"spielberg":20,"suzuka":20,"yas-marina":20,"zandvoort":20}
         };
+        // RACE_DNQ — real Nichtqualifizierte (DNQ + DNPQ) je Rennen, aus F1DB. Fehlt ein Rennen aus RACE_GRID hier,
+        // gab es dort KEINE: wer ueber der Starterzahl liegt, hat real gar nicht gemeldet (_meldeAbsagen in index.html).
+        const RACE_DNQ = {
+            1952:{"monza":11},
+            1954:{"monza":1},
+            1955:{"monaco":3},
+            1956:{"monaco":1},
+            1957:{"monaco":5},
+            1958:{"monaco":14},
+            1959:{"aintree":6,"monaco":8},
+            1960:{"monaco":9},
+            1961:{"monaco":4,"monza":1},
+            1962:{"monaco":5,"monza":9,"nurburgring":4},
+            1963:{"mexico-city":1,"monaco":1,"monza":7,"nurburgring":4},
+            1964:{"brands-hatch":1,"monaco":3,"monza":4,"nurburgring":1},
+            1965:{"east-london":8,"monaco":1,"nurburgring":2,"silverstone":1},
+            1966:{"monza":2},
+            1967:{"monaco":3,"mosport":1},
+            1968:{"monaco":2,"monza":2},
+            1970:{"clermont-ferrand":3,"hockenheimring":4,"jarama":5,"monaco":5,"monza":3,"spa-francorchamps":1,"watkins-glen":3,"zandvoort":4},
+            1971:{"monaco":5,"nurburgring":2},
+            1972:{"clermont-ferrand":1,"jarama":1,"monza":2},
+            1974:{"brands-hatch":10,"dijon":8,"jarama":2,"monaco":1,"monza":6,"mosport":4,"nivelles":1,"nurburgring":6,"spielberg":6,"watkins-glen":3,"zandvoort":2},
+            1975:{"kyalami":2,"monaco":8,"monza":2,"nurburgring":1,"silverstone":2,"spielberg":1},
+            1976:{"anderstorp":1,"brands-hatch":4,"fuji":1,"jarama":6,"long-beach":7,"monaco":5,"mosport":1,"nurburgring":2,"paul-ricard":3,"watkins-glen":1,"zandvoort":1,"zolder":3},
+            1977:{"anderstorp":7,"dijon":8,"hockenheimring":5,"jarama":6,"monaco":6,"monza":10,"mosport":1,"silverstone":10,"spielberg":4,"watkins-glen":1,"zandvoort":8,"zolder":5},
+            1978:{"anderstorp":3,"brands-hatch":4,"buenos-aires":3,"hockenheimring":6,"jacarepagua":4,"jarama":5,"kyalami":4,"long-beach":6,"monaco":10,"montreal":6,"monza":7,"paul-ricard":3,"spielberg":5,"watkins-glen":1,"zandvoort":6,"zolder":6},
+            1979:{"dijon":2,"hockenheimring":2,"interlagos":2,"jarama":3,"kyalami":2,"monaco":5,"montreal":5,"monza":4,"silverstone":2,"spielberg":2,"watkins-glen":6,"zandvoort":2,"zolder":4},
+            1980:{"brands-hatch":3,"buenos-aires":4,"hockenheimring":2,"imola":4,"interlagos":4,"kyalami":2,"long-beach":3,"monaco":7,"montreal":4,"paul-ricard":3,"spielberg":2,"watkins-glen":2,"zandvoort":4,"zolder":3},
+            1981:{"buenos-aires":5,"caesars-palace":6,"dijon":5,"hockenheimring":6,"imola":6,"jacarepagua":5,"jarama":6,"long-beach":5,"monaco":11,"montreal":6,"monza":6,"silverstone":6,"spielberg":4,"zandvoort":5,"zolder":7},
+            1982:{"brands-hatch":4,"caesars-palace":3,"detroit":3,"dijon":3,"hockenheimring":3,"jacarepagua":5,"kyalami":4,"long-beach":5,"monaco":11,"montreal":3,"monza":4,"paul-ricard":4,"spielberg":3,"zandvoort":5,"zolder":4},
+            1983:{"brands-hatch":3,"detroit":1,"hockenheimring":3,"imola":2,"jacarepagua":1,"long-beach":2,"monaco":8,"montreal":2,"monza":3,"paul-ricard":3,"silverstone":3,"spa-francorchamps":2,"spielberg":3,"zandvoort":3},
+            1984:{"detroit":1,"imola":2,"monaco":6,"monza":1,"zolder":1},
+            1985:{"brands-hatch":1,"monaco":6,"spielberg":1,"zandvoort":1},
+            1986:{"monaco":6},
+            1987:{"adelaide":1,"estoril":1,"jerez":2,"mexico-city":1,"monza":2},
+            1988:{"adelaide":5,"detroit":4,"estoril":5,"hockenheimring":5,"hungaroring":5,"imola":4,"jacarepagua":5,"jerez":5,"mexico-city":4,"monaco":4,"montreal":5,"monza":5,"paul-ricard":4,"silverstone":5,"spa-francorchamps":5,"suzuka":5},
+            1989:{"adelaide":13,"estoril":13,"hockenheimring":13,"hungaroring":13,"imola":13,"jacarepagua":12,"jerez":12,"mexico-city":13,"monaco":12,"montreal":13,"monza":12,"paul-ricard":13,"phoenix":13,"silverstone":13,"spa-francorchamps":13,"suzuka":13},
+            1990:{"adelaide":4,"estoril":7,"hockenheimring":9,"hungaroring":9,"imola":8,"interlagos":9,"jerez":7,"mexico-city":8,"monaco":9,"montreal":9,"monza":7,"paul-ricard":9,"phoenix":8,"silverstone":9,"spa-francorchamps":7,"suzuka":4},
+            1991:{"adelaide":6,"catalunya":7,"estoril":8,"hockenheimring":8,"hungaroring":8,"imola":8,"interlagos":8,"magny-cours":8,"mexico-city":8,"monaco":7,"montreal":8,"monza":8,"phoenix":8,"silverstone":8,"spa-francorchamps":8,"suzuka":6},
+            1992:{"catalunya":6,"hockenheimring":5,"hungaroring":5,"imola":6,"interlagos":5,"kyalami":4,"magny-cours":4,"mexico-city":4,"monaco":6,"montreal":5,"monza":2,"silverstone":6,"spa-francorchamps":4},
+            1993:{"catalunya":1,"donington":1,"imola":1,"interlagos":1,"magny-cours":1,"monaco":1,"montreal":1,"silverstone":1},
+            1994:{"adelaide":2,"aida":2,"catalunya":1,"estoril":2,"hockenheimring":2,"hungaroring":2,"imola":2,"interlagos":2,"jerez":2,"magny-cours":2,"montreal":1,"monza":2,"silverstone":2,"spa-francorchamps":2,"suzuka":2},
+            1996:{"catalunya":2,"hockenheimring":1,"imola":1,"melbourne":2,"nurburgring":2,"silverstone":2,"spa-francorchamps":1,"suzuka":1},
+            1997:{"melbourne":2},
+            1998:{"catalunya":1,"hockenheimring":1,"hungaroring":1,"monaco":1,"suzuka":1},
+            1999:{"interlagos":1},
+            2001:{"silverstone":1},
+            2002:{"hockenheimring":1,"imola":1,"magny-cours":3,"silverstone":1},
+            2012:{"melbourne":2}
+        };
 
     </script>
     <script>
@@ -23418,7 +23472,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.98';
+        const VERSION = '0.9.21.99';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -24806,6 +24860,76 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (typeof RACE_GRID === 'undefined' || !race || !race.circuitId) return null;
             const z = RACE_GRID[year];
             return (z && z[String(race.circuitId).toLowerCase()]) || null;
+        }
+
+        // === WER REAL NICHT MELDETE, SCHEITERT NICHT AN DER QUALI (Nutzer 17.12.2026) ===
+        // RACE_GRID kennt nur die Starter. Blieb das Feld real klein, weil weniger meldeten (Boykott, weite Reise, wenig
+        // Startgeld), machte der Deckel jeden Ueberzaehligen zum DNQ: Imola 1982 14 Starter + 15 DNQ statt 14 + 0; in 77 von
+        // 283 Rennen ohne realen DNQ (1950-95) mindestens drei. Jetzt kommt ueber der realen Melderzahl (Starter + RACE_DNQ)
+        // niemand: Aushilfen und Privatiers zuerst, dann schwache Teams, Einheimische eher nicht. Gab es real DNQ, bleiben
+        // MELDE_SPIELRAUM Meldungen Luft. Faellt einmal je Rennwochenende und liegt am Rennen (race._absage).
+        // Boykotte lost das Spiel teamweise: p = Wahrscheinlichkeit wegzubleiben je Nation (Theodore und Fittipaldi sassen in England). zurueck: fehlen danach
+        // Starter, brechen einzelne Teams den Boykott (real Tyrrell und Toleman); ohne das fuellte der Reserve-Pool auf.
+        const MELDE_SPIELRAUM = 3;
+        const BOYKOTTE = {
+            1982: { imola: { grund: 'Boykott der FOCA-Teams', p: { ITA: 0, GBR: 0.8, HKG: 0.8, BRA: 0.8 }, sonst: 0.3, zurueck: true } },
+            1985: { kyalami: { grund: 'Boykott wegen der Apartheid', p: { FRA: 0.95 }, sonst: 0.04, zurueck: false } }
+        };
+        function _boykottImJahr(year) { return BOYKOTTE[year] ? Object.keys(BOYKOTTE[year])[0] : null; }
+        function _iocVon(x) {
+            const i = x ? (x.length === 3 ? x : convertEmojiToIOC(x)) : null;
+            return i ? ((typeof HOME_NATION_ALIAS !== 'undefined' && HOME_NATION_ALIAS[i]) || i) : null;
+        }
+        function _meldeAbsagen(raceIndex, jahr) {
+            const race = (GAME_STATE.races || [])[raceIndex];
+            if (!race || (race._absage && race._absage.jahr === jahr)) return;
+            if (istIndy500(race, jahr) || !_raceGridEntry(jahr, race)) return;
+            if ((GAME_STATE.qualifyingResults || []).some(q => q.raceIndex === raceIndex)) return;   // Wochenende laeuft schon
+            const cid = String(race.circuitId).toLowerCase(), starter = getGridSize(jahr, race);
+            const dnq = (typeof RACE_DNQ !== 'undefined' && RACE_DNQ[jahr] && RACE_DNQ[jahr][cid]) || 0;
+            const max = starter + (dnq ? dnq + MELDE_SPIELRAUM : 0);
+            const A = race._absage = { jahr, ids: [], teamIds: [], grund: null, teams: [] };
+            const teamVon = Object.fromEntries((GAME_STATE.teams || []).map(t => [t.id, t]));
+            const melder = () => applyConstructorCarCap((GAME_STATE.drivers || []).filter(d => d.team && (!d.status || d.status === 'active')
+                && teamVon[d.team] && _keinIndyTeam(teamVon[d.team]) && !(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id))
+                && privateerEntersRace(d, race)), GAME_STATE.teams, jahr, cid);
+            const nation = t => _iocVon(nationOfTeamKey(String(t.histId || t.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'), t.name, t.nation));   // team.nation ist meist nur ein Platzhalter
+            const land = _iocVon(race.country), rang = _bewegungsRang();
+            const b = BOYKOTTE[jahr] && BOYKOTTE[jahr][cid];
+            if (b) {
+                const p = t => b.p[nation(t)] ?? b.sonst;
+                const da = [...new Set(melder().map(d => d.team))].map(id => teamVon[id]);
+                A.teamIds = da.filter(t => Math.random() < p(t)).map(t => t.id);
+                if (b.zurueck) {
+                    // Zu viele: weitere Teams schliessen sich an. Zu wenige: einzelne fahren doch.
+                    for (let g = 0; g < 40 && melder().length > max; g++) {
+                        const k = da.filter(t => !A.teamIds.includes(t.id) && p(t) > 0);
+                        if (!k.length) break;
+                        A.teamIds.push(_weightedDraw(k, k.map(p), 1)[0].id);
+                    }
+                    for (const id of _weightedDraw(A.teamIds.slice(), A.teamIds.map(i => 1.05 - p(teamVon[i])), A.teamIds.length)) {
+                        A.teamIds = A.teamIds.filter(x => x !== id);
+                        if (melder().length > max) A.teamIds.push(id);
+                    }
+                }
+                A.teams = A.teamIds.map(id => teamVon[id].name);
+                if (A.teams.length) A.grund = b.grund;
+                logInfo('RACE', `🚫 ${race.name}: ${b.grund} — ${A.teams.join(', ') || 'niemand'} nicht angetreten`);
+            }
+            // Der Rest ueber der realen Melderzahl. Ein Wurf je Team, damit schwache Teams eher geschlossen fehlen.
+            const wurf = {};
+            const wert = d => {
+                const privat = d._gridFiller || d.isPrivateer, t = teamVon[d.team];
+                const daheim = land && (driverIOC(d) === land || nation(t) === land);
+                const w = wurf[privat ? d.id : d.team] ?? (wurf[privat ? d.id : d.team] = Math.random() * 0.5);
+                return (privat ? 0 : 1) + rang.t(d.team) + (daheim ? 0.8 : 0) + (d._aufbauBis === jahr ? 2 : 0) + w;
+            };
+            // Mehrere Durchgaenge: faellt jemand weg, kann der Wagendeckel einen Teamkollegen freigeben.
+            for (let g = 0; g < 8; g++) {
+                const m = melder();
+                if (m.length <= max) break;
+                m.sort((x, y) => wert(x) - wert(y)).slice(0, m.length - max).forEach(d => A.ids.push(d.id));
+            }
         }
 
         // Grid-Größe für ein spezifisches Rennen (berücksichtigt Strecken-Ausnahmen)
@@ -28091,6 +28215,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 strecken = ids.slice(ab + Math.floor(Math.random() * (bis - ab + 1)) - 1);
             } else if (Array.isArray(real)) {
                 const idSet = new Set(ids);
+                // Boykott-Rennen: wer dort real fehlte, haette sonst gemeldet. Nicht als Luecke auf ein anderes Rennen
+                // verteilen — ob er antritt, entscheidet _meldeAbsagen.
+                const boykott = _boykottImJahr(year), fehlte = boykott && idSet.has(boykott) && !real.includes(boykott);
                 const n = real.filter(c => idSet.has(c)).length;
                 const heim = homeOnlyConstructorNations(team);
                 const tn = team.nation || (typeof CONSTRUCTOR_NATIONS !== 'undefined' && CONSTRUCTOR_NATIONS[String(team.id || '').toUpperCase()]) || '';
@@ -28104,14 +28231,16 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Dekade verwaesserte die Ein-Rennen-Teams: Aintree 1955 19,6 statt real 26 Meldungen.
                 const wHeim = dek >= 4 ? 1 : n === 1 ? 16.5 : n === 2 ? 4.9 : anteil <= 1 / 3 ? 1.8 : 1.3;
                 const wKont = dek >= 4 ? 1 : anteil > 2 / 3 ? 1.1 : (tRegion === 'NA' && anteil <= 1 / 3 ? 16.8 : 1.4);
-                let kand = cal.map((r, i) => i);
+                let kand = cal.map((r, i) => i).filter(i => !(fehlte && ids[i] === boykott));
                 if (heim) kand = kand.filter(i => heim.includes(land(cal[i])));
                 // Streckensog (VENUE_PULL, wie _pickPrivateerRaces) nur auf Auswaertsrennen — er ist ohne Landsleute
                 // gemessen. Ohne ihn halbierte sich 1955 die Streuung der Meldungen ueber die Strecken (4,1 → 2,3).
                 const vp = i => { if (typeof VENUE_PULL === 'undefined' || year >= 1980) return 1;
                     const e = VENUE_PULL[cal[i].circuitId.toLowerCase()]; return e ? (e[String(Math.floor(year / 10) * 10)] || e['*'] || 1) : 1; };
                 const w = kand.map(i => land(cal[i]) && land(cal[i]) === tIoc ? wHeim : (tRegion && region(cal[i]) === tRegion ? wKont : 1) * vp(i));
-                strecken = _weightedDraw(kand, w, Math.min(n, kand.length)).sort((a, b) => a - b).map(i => ids[i]);
+                const gezogen = _weightedDraw(kand, w, Math.min(n, kand.length));
+                if (fehlte && n >= kand.length * 0.75) gezogen.push(ids.indexOf(boykott));
+                strecken = gezogen.sort((a, b) => a - b).map(i => ids[i]);
             } else if (real !== 1 && real != null) return null;
             // Wagenplan: nur die Soll-ANZAHLEN stehen hier fest; WELCHE Rennen 2 oder 3 Wagen bekommen, legt
             // getTeamCarsAt beim ersten Abruf fest (dann stehen die Startplaene) — zufaellig verteilt passten die
@@ -28792,6 +28921,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             }
             bewegt += _sollUmleitung(race, jahr, cid);
             bewegt += _zweitwagenGaeste(race, jahr, cid);
+            _meldeAbsagen(raceIndex, jahr);
             return bewegt;
         }
 
@@ -29462,7 +29592,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     if (!h) return;                       // generierter Fahrer → Modell gilt
                     const n = startZeile[h];
                     if (n === undefined) return;          // real nicht gemeldet → Spiel entscheidet
-                    if (n === 0) { d.scheduledRaces = null; return; }   // volle Saison
+                    // Volle Saison. Auch wer nur das Boykott-Rennen ausliess (1982 Imola, 1985 Kyalami: ein Rennen weniger)
+                    if (n === 0 || (n === cal.length - 1 && _boykottImJahr(year))) { d.scheduledRaces = null; return; }
                     // EIN Rennen: die Tabelle nennt auch die STRECKE. Ohne das verteilt
                     // das Spiel die Einmal-Melder über den Kalender und die großen
                     // Sonderfelder verschwinden — am Nürburgring meldeten 1952/53 je
@@ -30203,6 +30334,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // ueber den Protos 1967 auf sieben statt einem Rennen kam.
             const _cid = race && race.circuitId ? String(race.circuitId).toLowerCase() : null;
             const _teamDarfHier = tid => {
+                if (race && race._absage && race._absage.teamIds.includes(tid)) return false;   // Boykott
                 if (!_cid || typeof getTeamPresence !== 'function') return true;
                 const t = (GAME_STATE.teams || []).find(x => x.id === tid);
                 if (!t) return true;
@@ -30693,6 +30825,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Hier statt an den zehn Ausstiegsstellen, weil dies der EINZIGE Melde-
             // Entscheider ist — was hier faellt, faellt in jedem Pfad und im Live-Ticker.
             if (!d.team) return false;
+            // Boykott oder ueber der realen Melderzahl (_meldeAbsagen)
+            if (race._absage && race._absage.jahr === GAME_STATE.currentYear
+                && (race._absage.ids.includes(d.id) || race._absage.teamIds.includes(d.team))) return false;
             // === HEIMAT-KONSTRUKTEURE (v0.9.16.14) ===
             // 21 Rennstaelle meldeten in ihrer ganzen Geschichte NUR im eigenen Land
             // (HOME_ONLY_CONSTRUCTORS, aus F1DB gemessen): LDS und Alfa Special in
@@ -37506,6 +37641,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 raceCountry: race.country,
                 isRain,
                 isHot,
+                absage: (race._absage && race._absage.grund) ? { grund: race._absage.grund, teams: race._absage.teams.slice() } : undefined,
                 roteFlagge: _roteFlagge,   // Darstellung (Ticker), Wirkung s. RED_FLAG_WIRKUNG_AB
                 regenArt: _regenArt,       // 'teilweise' | 'durchgehend' | null – für die Ticker-Meldungen (Paket 1b)
                 results,
@@ -48912,6 +49048,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     rn: race.raceName,            // Race Name
                     rc: race.raceCountry,         // Country
                     rain: race.isRain ? 1 : 0,    // Rain (boolean als 0/1)
+                    absage: race.absage || undefined,   // Boykott: { grund, teams } (_meldeAbsagen)
                     // v0.9.15.25: DNQ-Fahrer stehen NICHT in res (nur als ID-Liste) → mitspeichern,
                     // sonst gehen sie in der Historie/Matrix verloren. DNPQ steckt als Flag im res-Eintrag.
                     dnq: (Array.isArray(race.dnq) && race.dnq.length) ? race.dnq.slice() : undefined,
@@ -65333,6 +65470,7 @@ Empfohlene Wertebereiche:
                     <h2 class="text-2xl font-bold">${race.name}</h2>
                     <div class="text-tertiary">${race.circuit} | ${race.laps} Runden</div>
                     ${historicalYear ? `<div class="text-sm accent-blue mt-1">Saison ${historicalYear}</div>` : ''}
+                    ${raceResult?.absage ? `<div class="text-sm mt-2 px-3 py-2 rounded-lg inline-block" style="background:var(--bg-tertiary);border:1px solid var(--border-color);color:var(--text-primary)">🚫 <b>${raceResult.absage.grund}</b> · nicht angetreten: ${raceResult.absage.teams.join(', ')}</div>` : ''}
                 </div>
                 <div class="flex gap-2 justify-center mb-4 flex-wrap">
                     <button onclick="closeRaceDetail();openGameGPProfile('${_rdGpKey.replace(/'/g,'')}')"
