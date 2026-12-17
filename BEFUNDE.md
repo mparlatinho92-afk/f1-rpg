@@ -6321,3 +6321,33 @@ Die 12 Abweichungen:
 
 ⚠ **Messfalle:** Die Klassen `overflow-x-auto` und `px-3` stehen im Markup, sind im CSS der `index.html` aber nicht definiert und wirken nicht. Für Scrollkarten `style="overflow-x:auto"` nehmen. Handy 390 px: Top-3-Tabelle 1092 px Seitenbreite vorher, 390 nachher.
 Beobachtung, nicht geändert: die All-Time-Tabelle der Teams ist bei 390 px 648 px breit.
+
+### 17.12.2026 (12): Nekrolog mit realen Fällen vor dem Spielstart, Todesfälle im Spielstand 1982–1998
+
+Der Nekrolog zeigt jetzt auch die realen tödlichen Unfälle aus `data/fatal-accidents.js` (Motorsport Memorial, nur bis 10 Jahre nach der letzten F1-Saison), deren Unfalljahr vor dem ersten simulierten Jahr liegt. Es gilt dieselbe Grenze wie im Steckbrief, nichts davon wird gespeichert.
+- Spielstart 1982: 106 reale Fälle (WM-Wochenende 21, außerhalb 42, ohne Cockpit 43). Start 1974: 98. Start 2025: alle 117.
+- Einordnung: WM = Serie „Formel-1-WM“ oder Indy 500 im Mai bis 1960, jeweils mit Training, Qualifying, Warm-up oder Rennen. F1-Testfahrten (de Angelis, Revson, Depailler) zählen als „außerhalb“. „Ohne Cockpit“ heißt: kein F1-Konstrukteur im Unfalljahr laut `D_CON`.
+- ⚠ **Messfalle:** Die Anzeige schnitt jede führende vierstellige Zahl als Jahr ab, für simulierte Namen wie „1986 Belgian Grand Prix“. Bei realen Anlässen wurde so aus „1000 km di Monza“ ein „km di Monza“ (Moser 1974). Reale Namen werden deshalb nicht mehr gekürzt. Bei Ortsangaben wird die Namensgeschichte („Zeltweg, called Österreichring from 1969 …“, „Mosport Park, offically called …“) abgeschnitten.
+
+Spielstand `F1RPG_1999_R0_2026-12-12.json` (Start 1982, 17 Saisons): 5 Todesfälle simuliert. Real gab es im selben Zeitraum 9, gezählt in derselben Quelle: Villeneuve, Paletti, Stommelen, Winkelhock, Bellof, de Angelis, Gartner, Ratzenberger und Senna. Am WM-Wochenende waren es 2 simuliert gegen 4 real (Capelli Monaco 1989, Katayama Hockenheim 1992). Bei dieser Stichprobe ist das kein Befund über die Rate.
+- **Fehler, behoben:** Bei Pool-Toten fehlte die Bilanz im Nachruf (Boesel 1984, Fabre 1986). Ihr Eintrag trägt kein `histId` und kein `obitStats`, und der Fahrer ist danach weder im Kader noch im Pool. `_necroObit` sucht jetzt über den Namen in `allTimeStATS` (nur Anzeige). Ergebnis: Boesel 8 Starts, Fabre 1.
+- Beobachtungen, nicht geändert:
+  - Der Ort „Nicht-WM-Rennen“ wird in jeder Ära gewürfelt (`NONWM_F1_VENUES`), obwohl es nach 1983 keine F1-Läufe außerhalb der WM mehr gab.
+  - `timing` des Fabre-Eintrags lautet „vor dem 1986 Belgian Grand Prix“ (englischer Rennname); der Nekrolog zeigt `timing` bei Fällen außerhalb der WM gar nicht an.
+  - Der Nachruf schreibt „Auf dem Papier stehen 1 Grand-Prix-Start“.
+  - `formatConstructorName('mcguire')` ergibt „Mcguire“.
+
+**Spielstand `F1RPG_1964_R0_2026-12-17.json`** (Start 1952, 12 Saisons simuliert, v0.9.21.103), dazu `f1rpg-review-todesfaelle-1964.json`: 44 Todesfälle, dazu 5 reale vor 1952. Vergleich mit den realen Fällen 1952–1963 aus derselben Quelle, eingeordnet wie im Nekrolog:
+
+| | simuliert | real |
+|---|---|---|
+| WM-Wochenende (davon Rennen) | 15 (11) | 13 (8) |
+| außerhalb der WM, mit Cockpit | 23 | 26 |
+| ohne Cockpit | 6 | 26 |
+| gesamt | 44 | 65 |
+
+- Mit Cockpit passt die Menge. Den Abstand macht allein „ohne Cockpit“ aus, mit dem Faktor 4. ⚠ **Messfalle:** Die reale Liste führt jeden ehemaligen F1-Fahrer bis 10 Jahre nach seiner letzten Saison, auch die vielen USAC-Fahrer mit einem einzigen Indy-500-Start. Der Pool des Spiels enthält nur einen Teil davon. Der Faktor ist also eine Obergrenze und kein Sollwert.
+- **Fehler, behoben (Anzeige):** Bei einem Tod durch Spätfolge zeigte der Nekrolog das Rennen, nach dem der Fahrer starb, als Unfallort und ohne Session. Cabianca stand so unter „1960 Indianapolis 500 · Runde 3“, obwohl sein Unfall beim GP von Italien 1959 war. Jetzt steht dort „🩹 Spätfolge · Unfall Gran Premio d'Italia 1959 · verstorben nach Indianapolis 500“.
+- Beobachtungen, nicht geändert:
+  - Pool-Tote bekommen immer F1-Orte (`NONWM_F1_VENUES`), auch reine Indy-Fahrer: Sam Hanks und Al Keller im „Sportwagen-Rennen“, Jim Rigsby im „Nicht-WM-Rennen“.
+  - Früh gestorben sind mehrere spätere Weltmeister und Teamgründer: Ascari 1953, Surtees und G. Hill 1959, Brabham und McLaren 1961. Das Team Brabham steigt 1962 trotzdem ein, gewollt, denn `CONSTRUCTOR_DIES_WITH_FOUNDER` gilt nur für kleine Eigenbauten.
