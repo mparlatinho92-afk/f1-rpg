@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.101</title>
+    <title>F1 RPG v0.9.21.102</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,15 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.101 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.102 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; NEU: Rekorde und All-Time-Tabellen lassen sich auf aktive Fahrer und Teams filtern</div>
+                            <div>&#8226; NEU: Rekorde-Ansicht Laufende Serien, laufende Serien sind auch in der Rekordliste gekennzeichnet</div>
+                            <div>&#8226; NEU: Rekorde nach positiv und negativ filterbar, Reihenfolge je Karte umkehrbar</div>
+                            <div>&#8226; NEU: Rekord-Karte Laengste Siegesserie der Teams</div>
+                            <div>&#8226; NEU: Spalte Konstrukteurs-WM in der All-Time-Tabelle der Teams, echte Titel vor Spielstart zaehlen mit</div>
+                            <div>&#8226; FIX: Konstrukteurstitel landeten unter einem zweiten Team-Eintrag ohne Rennen</div>
+                            <div>&#8226; FIX: Serien ueber eine Dekadengrenze zaehlen in beiden Dekaden mit voller Laenge</div>
+                            <div class="font-bold text-slate-400">v0.9.21.101 - 17.12.2026</div>
                             <div>&#8226; NEU: Ersatzfahrer und Debuetanten steigen oefter bei ihrem Heimrennen ein, auch erfundene</div>
                             <div>&#8226; FIX: Privatiers fahren auch in den 1970ern oefter ihr Heimrennen, die Vorliebe laeuft schleichend aus statt 1970 abrupt zu enden</div>
                             <div class="font-bold text-slate-400">v0.9.21.100 - 17.12.2026</div>
@@ -23479,7 +23487,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.101';
+        const VERSION = '0.9.21.102';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -49372,7 +49380,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 
                 // Team-Championship in All-Time StATS zählen (mit histId)
                 if (teamChampion) {
-                    const teamStATSId = teamChampion.histId || teamChampion.id;
+                    const teamStATSId = _teamAllTimeKey(teamChampion);
                     if (!GAME_STATE.allTimeStATS.teams[teamStATSId]) {
                         // Team noch nicht in All-Time StATS - anlegen
                         GAME_STATE.allTimeStATS.teams[teamStATSId] = {
@@ -56520,26 +56528,39 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
         // Serien laufen ÜBER Saisongrenzen und werden von einer Nicht-Teilnahme
         // NICHT unterbrochen – nur eine Teilnahme ohne Erfolg bricht ab (Plan 5.4 B).
+        // Der Lauf wird EINMAL je Schlüssel geführt, nicht je Topf: Eine Serie über die Dekadengrenze zählt
+        // in jeder Dekade, in der sie einen Treffer hatte, mit voller Länge (bis v0.9.21.101 nur mit dem
+        // dortigen Teilstück). Deshalb merkt sich der Lauf seine Töpfe und schreibt den Bestwert in alle.
         function _mkStreak(id, label, scope, hit, opts) {
+            const G = new Map();        // key -> { run, from, toepfe }
             return { id, label, kind: 'streak', scope, ...(opts || {}),
                 init: () => new Map(),
                 onRace(evt, states) {
+                    // Ein Team hat mehrere Autos: Treffer, sobald EINES trifft – sonst bricht der
+                    // Teamkollege des Siegers die Serie im selben Rennen wieder ab.
+                    const treffer = new Map();
                     for (const e of evt.entries) {
                         const key = scope === 'team' ? e.teamKey : e.driverKey;
                         if (!key || !_STARTED.has(e.status)) continue;   // Aussetzen bricht nicht
-                        for (const st of states) {
-                            let s = st.get(key);
-                            if (!s) { s = { run: 0, from: null, best: 0, bFrom: null, bTo: null }; st.set(key, s); }
-                            if (hit(e, evt)) {
-                                if (s.run === 0) s.from = evt.year;
-                                s.run++;
-                                if (s.run > s.best) { s.best = s.run; s.bFrom = s.from; s.bTo = evt.year; }
-                            } else { s.run = 0; s.from = null; }
+                        treffer.set(key, treffer.get(key) || hit(e, evt));
+                    }
+                    for (const [key, ok] of treffer) {
+                        let g = G.get(key);
+                        if (!g) { g = { run: 0, from: null, toepfe: new Set() }; G.set(key, g); }
+                        if (!ok) { g.run = 0; g.from = null; g.toepfe.clear(); continue; }
+                        if (g.run === 0) g.from = evt.year;
+                        g.run++;
+                        for (const st of states) g.toepfe.add(st);
+                        for (const st of g.toepfe) {
+                            const s = st.get(key);
+                            if (!s || g.run > s.best) st.set(key, { best: g.run, bFrom: g.from, bTo: evt.year });
                         }
                     }
                 },
+                // run/runFrom = Stand am Ende des ganzen Scans, in jedem Topf gleich
                 finish: (st) => [...st.entries()].filter(([, s]) => s.best >= 2)
                     .map(([key, s]) => ({ key, value: s.best, from: s.bFrom, to: s.bTo,
+                        run: G.get(key).run, runFrom: G.get(key).from,
                         detail: s.bFrom === s.bTo ? String(s.bFrom) : s.bFrom + '–' + s.bTo }))
             };
         }
@@ -56843,32 +56864,34 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     { def: 'Aufeinanderfolgende Rennen mit Sieg. Läuft über Saisongrenzen; wer aussetzt, verliert die Serie nicht.' }),
                 _mkStreak('pointStreak', '📈 Punkte in Folge', 'driver', scored,
                     { def: 'Aufeinanderfolgende Starts mit mindestens einem Punkt.' }),
+                _mkStreak('teamWinStreak', '🔥 Längste Siegesserie (Team)', 'team', isWin,
+                    { def: 'Aufeinanderfolgende Rennen, die eines der Autos des Teams gewann. Läuft über Saisongrenzen.' }),
                 _mkCount('hattrick', '🎩 Hattricks', 'driver',
                     e => e.pos === 1 && e.pole && e.fastestLap,
                     { def: 'Sieg + Pole + schnellste Runde im selben Rennen.' }),
                 _mkCount('dnf', '💥 Meiste Ausfälle', 'driver', e => e.status === 'dnf',
-                    { def: 'Gewertete Starts mit Ausfall (DNF).' }),
+                    { def: 'Gewertete Starts mit Ausfall (DNF).', neg: true }),
                 _mkCount('dnq', '🚫 Meiste Nichtqualifikationen', 'driver',
                     e => e.status === 'dnq' || e.status === 'dnpq',
-                    { def: 'DNQ und DNPQ zusammen.', warn: 'Simulierte Saisons speichern DNQ erst ab v0.9.15.25 – ältere Saisons fehlen hier.' }),
+                    { def: 'DNQ und DNPQ zusammen.', neg: true, warn: 'Simulierte Saisons speichern DNQ erst ab v0.9.15.25 – ältere Saisons fehlen hier.' }),
                 _mkCount('noPoints', '0️⃣ Rennen ohne Punkte', 'driver',
                     e => started(e) && !scored(e),
-                    { def: 'Starts ohne Punktgewinn – abhängig vom Punktesystem der Ära.' }),
+                    { def: 'Starts ohne Punktgewinn – abhängig vom Punktesystem der Ära.', neg: true }),
                 _mkCount('noTop10', '🔟 Rennen ohne Top 10', 'driver',
                     e => started(e) && !(e.pos >= 1 && e.pos <= 10),
-                    { def: 'Starts ohne Platzierung unter den ersten zehn. Punktesystem-unabhängig.' }),
+                    { def: 'Starts ohne Platzierung unter den ersten zehn. Punktesystem-unabhängig.', neg: true }),
                 _mkCount('poles', '🅿️ Meiste Poles', 'driver', e => e.pole,
                     { def: 'Startplatz 1 in der Qualifikation.' }),
                 _mkCount('fastestLaps', '⚡ Meiste schnellste Runden', 'driver', e => e.fastestLap,
                     { def: 'Schnellste Rennrunde. Ob sie einen Punkt bringt, haengt an der Aera – gezaehlt wird sie immer.' }),
                 _mkFirstTime('racesToWin', '⏳ Rennen bis zum ersten Sieg', 'racesBeforeFirstWin',
-                    { def: 'Starts vor dem ersten Sieg. Nur Fahrer, die je gewonnen haben.',
+                    { def: 'Starts vor dem ersten Sieg. Nur Fahrer, die je gewonnen haben.', neg: true,
                       threshold: 'Nur Fahrer mit mindestens einem Sieg' }),
                 _mkFirstTime('winsToTitle', '👑 Siege vor dem ersten Titel', 'winsBeforeFirstTitle',
                     { def: 'Siege bis einschließlich der ersten Titelsaison. Nur Weltmeister.',
                       threshold: 'Nur Weltmeister' }),
                 _mkFirstTime('neverWon', '🥲 Meiste Starts ohne Sieg', 'neverWon',
-                    { def: 'Starts von Fahrern, die (bislang) nie gewonnen haben.',
+                    { def: 'Starts von Fahrern, die (bislang) nie gewonnen haben.', neg: true,
                       warn: 'Aktive Fahrer können noch gewinnen – der Wert ist vorläufig.' }),
                 _mkTeamPair('oneTwo', '🏁 Doppelsiege', 'oneTwo',
                     { def: 'Beide Autos eines Teams auf P1 und P2 im selben Rennen.' }),
@@ -57218,7 +57241,41 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             return out;
         }
 
+        // Ansicht und Filter der Rekord-Karten. „Nur aktive" wird je Ansicht gemerkt: bei laufenden
+        // Serien an (wer aufgehört hat, setzt sie nicht fort), bei den Rekorden aus.
+        let _recArt = 'all';                                  // 'all' | 'pos' | 'neg' (def.neg)
+        window.setRecordArt = function(v) { _recArt = v; renderContent(); };
+        let _recAnsicht = 'rekorde';                          // 'rekorde' | 'laufend'
+        const _recNurAktiv = { rekorde: false, laufend: true };
+        const _recUmgekehrt = {};                             // recordId -> schlechtester Wert zuerst
+        window.setRecordAnsicht = function(v) { _recAnsicht = v; renderContent(); };
+        window.toggleRecordNurAktiv = function() { _recNurAktiv[_recAnsicht] = !_recNurAktiv[_recAnsicht]; renderContent(); };
+        window.toggleRecordOrder = function(id) { _recUmgekehrt[id] = !_recUmgekehrt[id]; renderContent(); };
+
+        // Serien-Zeilen auf die gerade laufende Serie umstellen (ab 2 Rennen, wie die Bestenliste)
+        function _laufendeSerien(rows) {
+            return rows.filter(r => r.run >= 2)
+                .map(r => ({ ...r, rekord: r.value, value: r.run, from: r.runFrom, detail: 'seit ' + r.runFrom }))
+                .sort((a, b) => b.value - a.value || a.from - b.from || String(a.name).localeCompare(String(b.name)));
+        }
+
         function _renderRecordCard(def, rows, allRows) {
+            const laufend = _recAnsicht === 'laufend';
+            // Aktive Fahrer/Teams grün wie in All-Time (Fix-Liste 13.11.2026). Rekord-Keys sind
+            // je Quelle id, histId oder Slug — deshalb zusätzlich über den Namen abgleichen.
+            const _akt = _recordActiveSet(def.scope === 'team');
+            const istAktiv = (r) => _akt.has(String(r.key)) || _akt.has('n:' + _nrm(r.name || ''));
+            const umgekehrt = !!_recUmgekehrt[def.id];
+            const aufbereiten = (liste) => {
+                let l = laufend ? _laufendeSerien(liste) : liste;
+                if (_recNurAktiv[_recAnsicht]) l = l.filter(istAktiv);
+                // Gleichstand umgekehrt: bei Quoten zählt der größere Nenner mehr (0 von 200 vor 0 von 20)
+                if (umgekehrt) l = [...l].sort((a, b) => (def.asc ? b.value - a.value : a.value - b.value)
+                    || ((b._den || 0) - (a._den || 0)));
+                return l;
+            };
+            rows = aufbereiten(rows);
+            allRows = allRows && aufbereiten(allRows);
             // def.fmtValue erlaubt eigene Darstellung (Alters-Rekorde: „25 J 234 T"),
             // sonst Prozent oder blanke Zahl wie bisher.
             const fmt = (r) => def.fmtValue ? def.fmtValue(r)
@@ -57230,16 +57287,19 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const rest = rows.filter(r => r._den < def.minDen);
                 below = rest.length ? rest[0] : null;   // bereits nach 5.5 sortiert
             }
-            const top = shown.slice(0, 5);
+            const top = shown.slice(0, laufend ? 10 : 5);
             const allBest = (allRows && allRows.length)
                 ? (def.minDen && !ignored ? allRows.filter(r => r._den >= def.minDen) : allRows)[0] : null;
             const decBest = shown[0];
 
-            // Aktive Fahrer/Teams grün wie in All-Time (Fix-Liste 13.11.2026). Rekord-Keys sind
-            // je Quelle id, histId oder Slug — deshalb zusätzlich über den Namen abgleichen.
-            const _akt = _recordActiveSet(def.scope === 'team');
             const listHtml = top.length ? top.map((r, i) => {
-                const _istAktiv = _akt.has(String(r.key)) || _akt.has('n:' + _nrm(r.name || ''));
+                const _istAktiv = istAktiv(r);
+                // Serie noch offen: im Rekord-Blick, wenn die längste Serie zugleich die laufende ist;
+                // im Blick „Laufende Serien", wenn sie der persönliche Rekord ist
+                const offen = def.kind === 'streak' && _istAktiv && _serienOffen();
+                const serie = laufend
+                    ? (r.run === r.rekord ? ' <span title="längste Serie bisher">⭐</span>' : '')
+                    : (offen && r.run === r.value && r.runFrom === r.from ? ' <span class="text-xs accent-green" title="Serie läuft noch">▶ läuft</span>' : '');
                 const link = def.scope === 'team'
                     ? `onclick="openTeamProfile('${String(r.key).replace(/'/g, "\\'")}')"`
                     : `onclick="openDriverProfile('${String(r.key).replace(/'/g, "\\'")}')"`;
@@ -57249,21 +57309,22 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 return '<div class="flex justify-between items-baseline gap-2 py-1 border-t border-custom">'
                     + '<span class="text-tertiary text-xs" style="width:1.2rem">' + (i + 1) + '.</span>'
                     + '<span class="flex-1 font-bold ' + (def.scope === 'team' ? 'team-link' : 'driver-link') + '" '
-                    + 'style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" ' + link + '>' + _activeName(r.name, _istAktiv) + mix + '</span>'
+                    + 'style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" ' + link + '>' + _activeName(r.name, _istAktiv) + mix + '</span>' + serie
                     + (r.detail ? '<span class="text-xs text-tertiary">' + r.detail + '</span>' : '')
                     + '<span class="font-bold ' + (def.neg ? 'text-red-500' : 'accent-gold') + '" style="min-width:3.5rem;text-align:right">' + fmt(r) + '</span>'
                     + '</div>';
-            }).join('') : '<div class="text-tertiary text-sm py-3">Noch keine Daten in diesem Zeitraum.</div>';
+            }).join('') : '<div class="text-tertiary text-sm py-3">' + (laufend ? 'Zurzeit läuft keine Serie ab 2 Rennen.'
+                : _recNurAktiv.rekorde ? 'Niemand Aktives in diesem Zeitraum.' : 'Noch keine Daten in diesem Zeitraum.') + '</div>';
 
             let footer = '';
-            if (allBest && decBest && stATSDecade !== 'all') {
+            if (!laufend && !umgekehrt && allBest && decBest && stATSDecade !== 'all') {
                 footer += '<div class="text-xs text-tertiary mt-2">Dekadenrekord ' + fmt(decBest)
                         + ' · Allzeit ' + fmt(allBest) + ' (' + allBest.name + ')</div>';
             }
             if (def.minDen) {
                 footer += '<div class="text-xs mt-2" style="color:#FBBF24">⚠ ' + def.threshold
                         + ' · ' + shown.length + ' von ' + total + (def.scope === 'team' ? ' Teams' : ' Fahrern') + '</div>';
-                if (below && !ignored) {
+                if (below && !ignored && !umgekehrt) {
                     footer += '<div class="text-xs text-tertiary">↳ Bester darunter: ' + below.name
                             + ' ' + fmt(below) + ' (' + below.detail + ')</div>';
                 }
@@ -57273,12 +57334,25 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             } else if (def.threshold) {
                 footer += '<div class="text-xs text-tertiary mt-2">' + def.threshold + '</div>';
             }
+            if (umgekehrt && (def.kind === 'count' || def.kind === 'streak')) {
+                footer += '<div class="text-xs text-tertiary mt-2">Umgekehrt: kleinster Wert ab '
+                        + (def.kind === 'streak' ? 2 : 1) + ' – wer ganz ohne blieb, steht nicht in dieser Liste.</div>';
+            }
+            if (laufend && top.some(r => r.run === r.rekord)) footer += '<div class="text-xs text-tertiary mt-2">⭐ = zugleich die eigene Bestmarke</div>';
             if (def.warn) footer += '<div class="text-xs mt-1" style="color:#FBBF24">⚠ ' + def.warn + '</div>';
             if (def.def) footer += '<div class="text-xs text-tertiary mt-1" style="opacity:.75">' + def.def + '</div>';
 
             return '<div class="card p-3 rounded-xl">'
-                 + '<div class="font-bold mb-1">' + def.label + '</div>'
+                 + '<div class="flex justify-between items-start gap-2 mb-1"><div class="font-bold">' + (laufend ? def.label.replace('Längste ', '') : def.label) + '</div>'
+                 + '<button onclick="toggleRecordOrder(\'' + def.id + '\')" class="text-xs px-2 py-1 rounded bg-secondary" style="white-space:nowrap" '
+                 + 'title="Reihenfolge umdrehen" aria-label="Reihenfolge umdrehen">' + (umgekehrt ? '▲ umgekehrt' : '▼') + '</button></div>'
                  + listHtml + footer + '</div>';
+        }
+
+        // Quelle „Real" endet am Spielstart: Sobald im Spiel gefahren wurde, sagt sie nichts mehr
+        // darüber, ob eine Serie noch läuft.
+        function _serienOffen() {
+            return stATSSource !== 'real' || !((GAME_STATE.history || []).length || (GAME_STATE.results || []).length);
         }
 
         // ── Gemeinsame Bedienelemente des Scans (v0.9.17.47) ───────────────
@@ -57349,29 +57423,46 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
             const cached = _recordsCache.get(stATSSource);
             const { results, meta, defs } = cached;
+            const laufend = _recAnsicht === 'laufend';
             const chips = _scanDecadeChips(meta);
-            const visible = defs.filter(def => !def.hidden);
+            const inAnsicht = defs.filter(def => !def.hidden && (!laufend || def.kind === 'streak'));
+            // Laufende Serien gibt es nur positive, dort entfällt der Filter
+            const passtArt = (d, art) => laufend || art === 'all' || (art === 'neg') === !!d.neg;
+            const passtScope = (d) => stATSScope === 'all' || d.scope === stATSScope;
+            const visible = inAnsicht.filter(d => passtArt(d, _recArt));
+            const artChip = (v, l) => '<button onclick="setRecordArt(\'' + v + '\')" class="px-3 py-1 rounded text-sm transition" '
+                + 'style="background:' + (_recArt === v ? '#3B82F6' : '#2D2D2D') + ';color:' + (_recArt === v ? 'white' : '#aaa') + '">' + l
+                + ' <span class="text-xs" style="opacity:.7">(' + inAnsicht.filter(d => passtArt(d, v) && passtScope(d)).length + ')</span></button>';
+            const artBar = laufend ? '' : '<div class="flex gap-2 mb-2 flex-wrap">' + artChip('all', '🏅 Alle')
+                + artChip('pos', '👍 Positive') + artChip('neg', '👎 Negative') + '</div>';
+            const ansicht = (v, l) => '<button onclick="setRecordAnsicht(\'' + v + '\')" class="px-3 py-1 rounded text-sm font-medium transition" '
+                + 'style="background:' + (_recAnsicht === v ? '#3B82F6' : '#2D2D2D') + ';color:' + (_recAnsicht === v ? 'white' : '#aaa') + '">' + l + '</button>';
+            const ansichtBar = '<div class="flex gap-2 mb-2 flex-wrap">' + ansicht('rekorde', '🏅 Rekorde') + ansicht('laufend', '▶ Laufende Serien')
+                + _nurAktivChip(_recNurAktiv[_recAnsicht], 'toggleRecordNurAktiv()', 'Nur aktive') + '</div>';
             const scopeCounts = { all: visible.length,
                                   driver: visible.filter(d => d.scope === 'driver').length,
                                   team:   visible.filter(d => d.scope === 'team').length };
-            const shownDefs = stATSScope === 'all' ? visible : visible.filter(d => d.scope === stATSScope);
-            const bucket = results[stATSDecade] || {};
+            const shownDefs = visible.filter(passtScope);
+            // Eine laufende Serie gehört zu keiner Dekade – dort zählt immer der ganze Zeitraum
+            const bucket = results[laufend ? 'all' : stATSDecade] || {};
             const allB = results['all'] || {};
-            const cards = shownDefs
+            const cards = laufend && !_serienOffen()
+                ? '<div class="text-tertiary text-sm p-3">Die Quelle „Real" endet vor dem Spielstart. Laufende Serien zeigen „Alles" und „Simuliert".</div>'
+                : shownDefs
                 .map(def => _renderRecordCard(def, bucket[def.id] || [], allB[def.id] || [])).join('');
-            const span = stATSDecade === 'all' ? meta.from + '–' + meta.to : stATSDecade + '–' + (Number(stATSDecade) + 9);
+            const span = (laufend || stATSDecade === 'all') ? meta.from + '–' + meta.to : stATSDecade + '–' + (Number(stATSDecade) + 9);
 
-            return head
-                + '<div class="flex gap-2 mb-2 flex-wrap">' + _scanScopeChips(scopeCounts) + '</div>'
-                + '<div class="flex gap-2 mb-3 flex-wrap">' + chips + '</div>'
+            return head + ansichtBar
+                + '<div class="flex gap-2 mb-2 flex-wrap">' + _scanScopeChips(scopeCounts) + '</div>' + artBar
+                + (laufend ? '' : '<div class="flex gap-2 mb-3 flex-wrap">' + chips + '</div>')
                 + '<div class="text-sm text-tertiary mb-3">Quelle: '
                 + ({ sim: 'Simuliert', real: 'Real', all: 'Alles (real + simuliert)' }[stATSSource] || stATSSource)
                 + ' · Zeitraum ' + span
                 + ' · ' + meta.years + ' Saisons erfasst'
                 + '<button onclick="startRecordScan()" class="ml-2 text-xs px-2 py-1 rounded bg-secondary">neu berechnen</button></div>'
                 + '<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">' + cards + '</div>'
-                + '<div class="text-xs text-tertiary mt-3">Serien, die eine Dekadengrenze überschreiten, zählen in beiden '
-                + 'Dekaden mit voller Länge – die Summe der Dekadenrekorde ergibt daher nicht den Allzeit-Rekord.</div>';
+                + (laufend ? '' : '<div class="text-xs text-tertiary mt-3">Serien, die eine Dekadengrenze überschreiten, zählen in beiden '
+                + 'Dekaden mit voller Länge.</div>');
         }
 
         // ═══════════════════════════════════════════════════════════════════
@@ -57680,6 +57771,37 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             return name => nationOfTeamKey(teamSlug(name), name, snap.get(name));
         }
 
+        // Schlüssel eines Teams in allTimeStATS.teams. WM-Einträge tragen keine histId, der Rückfall auf
+        // die Kurz-ID legte bis v0.9.21.101 einen zweiten Eintrag ohne Rennen an („FER" neben „Ferrari").
+        function _teamAllTimeKey(team) {
+            const alle = GAME_STATE.allTimeStATS?.teams || {};
+            const slug = teamSlug(team.name);
+            const treffer = Object.entries(alle).filter(([k, s]) => slug && teamSlug(s.name || k) === slug)
+                .sort((a, b) => (b[1].races || 0) - (a[1].races || 0))[0];
+            return treffer ? treffer[0] : (team.histId || team.id);
+        }
+
+        // Konstrukteurstitel je Team-Slug: echte Jahre vor Spielstart (Wertung ab 1958) + simulierte Saisons.
+        // Aus der Weltmeister-Liste statt aus allTimeStATS.championships: dort fehlen die echten Titel,
+        // und Altstände führen die simulierten unter einem zweiten Eintrag.
+        function _teamTitel() {
+            const out = new Map();
+            for (const c of _championList()) {
+                const slug = (c.teamChampion && c.teamChampion !== '-' && c.teamChampion !== 'N/A') ? teamSlug(c.teamChampion) : '';
+                if (slug) out.set(slug, (out.get(slug) || 0) + 1);
+            }
+            return out;
+        }
+
+        // „Nur aktive" – ein Schalter für beide All-Time-Tabellen
+        let stATSNurAktiv = false;
+        window.toggleSTATSNurAktiv = function() { stATSNurAktiv = !stATSNurAktiv; stATSPage = 0; renderContent(); };
+        function _nurAktivChip(an, onclick, label) {
+            return '<button onclick="' + onclick + '" aria-pressed="' + an + '" class="px-3 py-1 rounded text-sm font-medium transition" '
+                + 'style="background:' + (an ? '#3B82F6' : '#2D2D2D') + ';color:' + (an ? 'white' : '#aaa') + '">'
+                + (an ? '☑ ' : '☐ ') + label + '</button>';
+        }
+
         function renderAllTimeDrivers() {
             const stATS = GAME_STATE.allTimeStATS;
             
@@ -57736,6 +57858,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const _activeIds = new Set();
             GAME_STATE.drivers.forEach(gd => { _activeIds.add(gd.id); if (gd.histId) _activeIds.add(gd.histId); });
             const activeCount = drivers.filter(d => _activeIds.has(d.id)).length;
+            const _fahrerGesamt = drivers.length;
+            if (stATSNurAktiv) drivers = drivers.filter(d => _activeIds.has(d.id));
             
             return `
                 <!-- Historie-Zusammenfassung -->
@@ -57747,11 +57871,12 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     <div class="grid grid-cols-3 gap-4 text-center text-sm">
                         <div><div class="text-2xl font-bold accent-gold">${(() => { const startYear = parseInt(GAME_STATE.templateUsed) || GAME_STATE.currentYear; let count = worldChampions.length; if (typeof HIST_CHAMPIONS !== 'undefined') { for (const yr of Object.keys(HIST_CHAMPIONS)) { if (parseInt(yr) < startYear) count++; } } return count; })()}</div><div class="text-tertiary">WM vergeben</div></div>
                         <div><div class="text-2xl font-bold accent-green">${activeCount}</div><div class="text-tertiary">Aktiv</div></div>
-                        <div><div class="text-2xl font-bold">${drivers.length}</div><div class="text-tertiary">Fahrer</div></div>
+                        <div><div class="text-2xl font-bold">${_fahrerGesamt}</div><div class="text-tertiary">Fahrer</div></div>
                     </div>
                 </div>
                 
-                <div class="flex gap-2 mb-3">
+                <div class="flex gap-2 mb-3 flex-wrap">
+                    ${_nurAktivChip(stATSNurAktiv, 'toggleSTATSNurAktiv()', 'Nur aktive')}
                     <button onclick="setStATSIndyFilter('all')" class="px-3 py-1 rounded text-sm font-medium transition" style="background: ${stATSIndyFilter === 'all' ? '#3B82F6' : '#2D2D2D'}; color: ${stATSIndyFilter === 'all' ? 'white' : '#aaa'}">🌍 Alles</button>
                     <button onclick="setStATSIndyFilter('none')" class="px-3 py-1 rounded text-sm font-medium transition" style="background: ${stATSIndyFilter === 'none' ? '#3B82F6' : '#2D2D2D'}; color: ${stATSIndyFilter === 'none' ? 'white' : '#aaa'}">🏎️ Nur F1</button>
                     <button onclick="setStATSIndyFilter('only')" class="px-3 py-1 rounded text-sm font-medium transition" style="background: ${stATSIndyFilter === 'only' ? '#3B82F6' : '#2D2D2D'}; color: ${stATSIndyFilter === 'only' ? 'white' : '#aaa'}">🇺🇸 Nur Indy</button>
@@ -57760,7 +57885,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     <input type="text" placeholder="🔍 Fahrer suchen..." value="${stATSSearch}" onkeyup="filterStATSSearch(this.value)" class="w-full p-3 rounded-lg bg-secondary border border-custom">
                 </div>
                 
-                <div class="text-sm text-tertiary mb-2">${indyPending ? '⏳ Indy-500-Anteil wird berechnet …' : drivers.length + ' Fahrer gesamt' + (stATSIndyFilter === 'only' ? ' · nur Indy-500-Starts 1950–1960' : stATSIndyFilter === 'none' ? ' · Karriere ohne Indy-500-Starts' : '')}</div>
+                <div class="text-sm text-tertiary mb-2">${indyPending ? '⏳ Indy-500-Anteil wird berechnet …' : drivers.length + (stATSNurAktiv ? ' aktive Fahrer' : ' Fahrer gesamt') + (stATSIndyFilter === 'only' ? ' · nur Indy-500-Starts 1950–1960' : stATSIndyFilter === 'none' ? ' · Karriere ohne Indy-500-Starts' : '')}</div>
                 
                 <div class="card rounded-xl overflow-x-auto">
                     <table class="text-sm" style="min-width:540px;width:100%">
@@ -57819,6 +57944,14 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const stATS = GAME_STATE.allTimeStATS;
             let teams = Object.entries(stATS.teams || {})
                 .map(([id, s]) => ({ id, name: s.name || id, ...s }));
+            // Altstände: leere Zweit-Einträge (nur Titel, keine Rennen) ausblenden, siehe _teamAllTimeKey
+            const _mitRennen = new Set(teams.filter(t => t.races > 0).map(t => teamSlug(t.name)));
+            const _titel = _teamTitel();
+            teams = teams.filter(t => t.races > 0 || !_mitRennen.has(teamSlug(t.name)))
+                .map(t => ({ ...t, championships: _titel.get(teamSlug(t.name)) || 0 }));
+            // Aktiv = aktuell im Spiel (per id ODER histId)
+            const _aktivIds = new Set(GAME_STATE.teams.flatMap(gt => [gt.id, gt.histId]));
+            if (stATSNurAktiv) teams = teams.filter(t => _aktivIds.has(t.id));
             
             // v0.8.2.4: Indy-Filter
             if (stATSIndyFilter === 'only') teams = teams.filter(t => t.hasIndy && !t.hasF1);
@@ -57849,7 +57982,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     <input type="text" placeholder="🔍 Team suchen..." value="${stATSSearch}" onkeyup="filterStATSSearch(this.value)" class="w-full p-3 rounded-lg bg-secondary border border-custom">
                 </div>
                 
-                <div class="text-sm text-tertiary mb-2">${teams.length} Teams gesamt</div>
+                <div class="flex gap-2 mb-3 flex-wrap">${_nurAktivChip(stATSNurAktiv, 'toggleSTATSNurAktiv()', 'Nur aktive')}</div>
+                <div class="text-sm text-tertiary mb-2">${teams.length} ${stATSNurAktiv ? 'aktive Teams' : 'Teams gesamt'} · 🏆 Konstrukteurs-WM, real erst ab 1958 vergeben</div>
                 
                 <div class="card rounded-xl overflow-x-auto">
                     <table class="text-sm" style="min-width:480px;width:100%">
@@ -57857,6 +57991,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                             <tr>
                                 <th class="p-3 text-left">#</th>
                                 <th class="p-3 text-left">Team</th>
+                                <th class="p-3 text-center cursor-pointer hover:text-white" title="Konstrukteurs-WM" onclick="sortStATS('championships')">🏆 ${sortIcon('championships')}</th>
                                 <th class="p-3 text-center cursor-pointer hover:text-white" onclick="sortStATS('wins')">Siege ${sortIcon('wins')}</th>
                                 <th class="p-3 text-center cursor-pointer hover:text-white" onclick="sortStATS('poles')">Poles ${sortIcon('poles')}</th>
                                 <th class="p-3 text-center cursor-pointer hover:text-white" onclick="sortStATS('races')">Rennen ${sortIcon('races')}</th>
@@ -57866,14 +58001,14 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         </thead>
                         <tbody>
                             ${teams.map((t, i) => {
-                                // Prüfe ob Team aktuell im Spiel aktiv ist (per id ODER histId)
-                                const isCurrentlyActive = GAME_STATE.teams.some(gt => gt.id === t.id || gt.histId === t.id);
+                                const isCurrentlyActive = _aktivIds.has(t.id);
                                 const flag = renderFlag(_teamNat(t.name || t.id), t.name, t.lastYear || GAME_STATE.currentYear);
                                 return '<tr class="border-t border-custom card-hover">' +
                                     '<td class="p-3 text-tertiary">' + (i + 1) + '</td>' +
                                     '<td class="p-3 font-bold team-link" style="white-space:nowrap" onclick="openTeamProfile(\'' + t.id.replace(/'/g, "\\'") + '\')">' +
                                         flag + ' ' + _activeName(t.name || t.id, isCurrentlyActive) +
                                     '</td>' +
+                                    '<td class="p-3 text-center font-bold">' + (t.championships || 0) + '</td>' +
                                     '<td class="p-3 text-center accent-gold font-bold">' + (t.wins || 0) + '</td>' +
                                     '<td class="p-3 text-center">' + (t.poles || 0) + '</td>' +
                                     '<td class="p-3 text-center">' + (t.races || 0) + '</td>' +
@@ -63505,6 +63640,8 @@ Empfohlene Wertebereiche:
             const wmPosition = wmRangfolge(GAME_STATE.teamStandings, { team: true })
                 .findIndex(t => t.id === team.id) + 1;
             
+            const _wmTitel = _teamTitel().get(teamSlug(allTimeTeam.name || team.name)) || 0;
+            
             // Titel ohne "(Historisch)" wenn Team aktuell aktiv ist
             const isCurrentlyActive = GAME_STATE.teams.some(t => t.id === team.id || t.histId === stATSId);
             // === ZEITRAUM NOTFALLS AUS DER HISTORIE (v0.9.16.8) ===
@@ -63573,7 +63710,7 @@ Empfohlene Wertebereiche:
                             </div>
                         </div>
                         <div class="mt-4 text-sm text-tertiary text-center">
-                            🏁 ${allTimeTeam.races || 0} Rennen in der F1
+                            🏁 ${allTimeTeam.races || 0} Rennen in der F1${_wmTitel ? ' · 🏆 ' + _wmTitel + '× WM-Titel' : ''}
                         </div>
                     </div>
                     
@@ -63769,9 +63906,9 @@ Empfohlene Wertebereiche:
                             <div class="text-xs text-tertiary">Punkte</div>
                         </div>
                     </div>
-                    ${allTimeTeam.championships ? `
+                    ${_wmTitel ? `
                     <div class="mt-3 text-center">
-                        <span class="text-xl font-bold accent-gold">🏆 ${allTimeTeam.championships}× WM-Titel</span>
+                        <span class="text-xl font-bold accent-gold">🏆 ${_wmTitel}× WM-Titel</span>
                     </div>
                     ` : ''}
                 </div>
