@@ -738,3 +738,8 @@ Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: 
 
 `node tests/rekorde-filter.js [startjahr=1984] [saisons=3]` oder `--stand <export.json>`, dazu `--bilder <ordner>` (Browser): „Nur aktive“ lässt nur den laufenden Kader durch, laufende Serien gegen eine getrennte Zählung aus den Rohdaten,
 Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + negative Karten = alle, umgedrehte Reihenfolge, Summe der Konstrukteurstitel = Weltmeister-Liste, keine doppelten oder neuen leeren Team-Einträge.
+
+## Weltmeister-Tab — `weltmeister-tab.js` (17.12.2026)
+
+`node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
+Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.

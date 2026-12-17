@@ -6309,3 +6309,15 @@ Geprüft mit `rekorde-filter.js`: Titelsumme 76/76 (Stand 1950–2025), 29/29 (1
 ⚠ **Messfalle:** `allTimeStATS.teams[x].championships` ist in Ständen bis v0.9.21.101 unbrauchbar (Titel am Doppel-Eintrag, echte Jahre fehlen). Immer `_teamTitel()` nehmen.
 **Serien über die Dekadengrenze.** Jeder Dekaden-Topf führte einen eigenen Serienzustand, gezählt wurde nur das Teilstück der Dekade; der Hinweis im Tab versprach die volle Länge. Jetzt läuft die Serie einmal je Schlüssel und zählt in jeder berührten Dekade voll.
 Gegenzählung aus den Rohdaten über alle Dekaden deckt sich: Stand 1950–2025 399 Zeilen, davon 15 über eine Dekadengrenze.
+
+### 17.12.2026 (11): Weltmeister-Tabellen gegen die deutsche Wikipedia
+
+**Abgleich.** Plätze 1–3 der Fahrer-WM (1950–2023) und der Konstrukteurs-WM (1958–2023) aus F1DB gegen die `Liste der Formel-1-Weltmeister` der deutschen Wikipedia: Name, Punkte, Siege, Team, Alter. **408 von 420 Plätzen gleich**, die Zahl der Rennen je Saison immer.
+Die 12 Abweichungen:
+- Gerundete Drittelpunkte 1954 (2).
+- Emerson Fittipaldi (4): geboren am 12.12., die Wikipedia gibt das Alter vor dem Geburtstag an, das Spiel das im Kalenderjahr erreichte.
+- Moss 1957 mit Maserati und Vanwall, Schreibweise „Lotus F1“ 2012 (2).
+- Konstrukteurspunkte 1961 (Ferrari 45, Lotus 35 statt 40 und 32) und 2020 (Mercedes 547 statt 573), Siege Ferrari 1966 (3 statt 2). Hier bleibt F1DB die Quelle.
+
+⚠ **Messfalle:** Die Klassen `overflow-x-auto` und `px-3` stehen im Markup, sind im CSS der `index.html` aber nicht definiert und wirken nicht. Für Scrollkarten `style="overflow-x:auto"` nehmen. Handy 390 px: Top-3-Tabelle 1092 px Seitenbreite vorher, 390 nachher.
+Beobachtung, nicht geändert: die All-Time-Tabelle der Teams ist bei 390 px 648 px breit.
