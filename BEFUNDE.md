@@ -6298,3 +6298,14 @@ und Nation **erfundener** Ersatzfahrer (0,4 × Faktor Ziehungen aus dem Jahrzehn
 
 ⚠ **Messfalle:** `results[].dnq` und `.dnpq` sind Listen von **ID-Strings**, nicht von Objekten. Die ersten Läufe lasen `r.driver` und zählten deshalb keinen DNQ mit; Stammfahrer von Coloni oder Zakspeed sahen
 dadurch wie Teilzeitfahrer aus. Alle Zahlen oben sind mit richtiger Zählung neu gemessen (F1DB führt DNQ, DNPQ und DNS als Meldung).
+
+### 17.12.2026 (10): Konstrukteurstitel standen unter einem zweiten Team-Eintrag
+
+**Ursache.** `startNewSeason` buchte den Titel auf `teamChampion.histId || teamChampion.id`. WM-Einträge tragen keine histId, also entstand je Weltmeister-Team ein zweiter Eintrag in `allTimeStATS.teams`:
+„FER“ mit 21 Titeln und 0 Rennen neben „Ferrari“ mit 0 Titeln. Stand 1950–2025: 12 solche Doppel. Echte Titel vor Spielstart fehlten immer (Start 2025: Ferrari 0 statt 16).
+**Behoben.** Buchung über `_teamAllTimeKey` (Eintrag gleichen Namens mit den meisten Rennen); Tabelle und Team-Steckbrief zählen aus der Weltmeister-Liste (`_teamTitel`). Altstände werden nicht umgeschrieben, leere Doppel nur ausgeblendet.
+Geprüft mit `rekorde-filter.js`: Titelsumme 76/76 (Stand 1950–2025), 29/29 (1984 + 3 Saisons), 4/4 (1950 + 4); keine neuen leeren Einträge. Laufende Serien decken sich mit einer getrennten Zählung aus den Rohdaten (20, 5 und 8 Serien).
+
+⚠ **Messfalle:** `allTimeStATS.teams[x].championships` ist in Ständen bis v0.9.21.101 unbrauchbar (Titel am Doppel-Eintrag, echte Jahre fehlen). Immer `_teamTitel()` nehmen.
+**Serien über die Dekadengrenze.** Jeder Dekaden-Topf führte einen eigenen Serienzustand, gezählt wurde nur das Teilstück der Dekade; der Hinweis im Tab versprach die volle Länge. Jetzt läuft die Serie einmal je Schlüssel und zählt in jeder berührten Dekade voll.
+Gegenzählung aus den Rohdaten über alle Dekaden deckt sich: Stand 1950–2025 399 Zeilen, davon 15 über eine Dekadengrenze.

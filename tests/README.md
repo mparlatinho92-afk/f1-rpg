@@ -733,3 +733,8 @@ Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: 
 ## Heimat der Privatiers — `privatier-heimat.js` / `-sim.js` (17.12.2026)
 
 `node tests/privatier-heimat.js` (nur F1DB, Sekunden): Antritt im Land des Rennstalls, des Fahrers, der Marke und sonst. `node tests/privatier-heimat-sim.js [--laeufe=3] [--datei=…]` (Browser, wenige Minuten): dasselbe im Spiel nach Fahrerland; Vergleichswerte sind die Stufen 5 bis 7 des F1DB-Skripts (Privatiers, alle Teilzeitfahrer, erstes Rennen daheim). Beide mit `--bis` und `--schritt`. Kein Wächter. Achtung: `results[].dnq`/`.dnpq` enthalten ID-Strings.
+
+## Rekorde und All-Time-Tabellen — `rekorde-filter.js` (17.12.2026)
+
+`node tests/rekorde-filter.js [startjahr=1984] [saisons=3]` oder `--stand <export.json>`, dazu `--bilder <ordner>` (Browser): „Nur aktive“ lässt nur den laufenden Kader durch, laufende Serien gegen eine getrennte Zählung aus den Rohdaten,
+Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + negative Karten = alle, umgedrehte Reihenfolge, Summe der Konstrukteurstitel = Weltmeister-Liste, keine doppelten oder neuen leeren Team-Einträge.
