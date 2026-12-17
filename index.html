@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.99</title>
+    <title>F1 RPG v0.9.21.100</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.99 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.100 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; FIX: Privatfahrer der 1950er und 60er starten nicht mehr faelschlich als Vertreter ohne Cockpit (Moss 1954, Ascari 1952)</div>
+                            <div>&#8226; FIX: Teams mit Teilsaison fahren ihr Heimrennen deutlich oefter, britische GPs der 1950er sind voller</div>
+                            <div>&#8226; FIX: Keine negativen Zielabstaende mehr, alte Rennen werden in der Anzeige korrigiert</div>
+                            <div class="font-bold text-slate-400">v0.9.21.99 - 17.12.2026</div>
                             <div>&#8226; NEU: Boykott Imola 1982 und Kyalami 1985 - welche Teams fehlen wird ausgelost, Hinweis am Rennergebnis</div>
                             <div>&#8226; FIX: In Rennen ohne reale Nichtqualifizierte gibt es keine falschen DNQ mehr, ueberzaehlige Fahrer melden dort nicht</div>
                             <div class="font-bold text-slate-400">v0.9.21.98 - 17.12.2026</div>
@@ -4672,7 +4676,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.99';
+        const VERSION = '0.9.21.100';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6080,6 +6084,11 @@
             const i = x ? (x.length === 3 ? x : convertEmojiToIOC(x)) : null;
             return i ? ((typeof HOME_NATION_ALIAS !== 'undefined' && HOME_NATION_ALIAS[i]) || i) : null;
         }
+        // Land des Teams. team.nation ist meist nur der Platzhalter 🏁 (parseSeasonData kennt 13 Sonderfaelle) — deshalb
+        // wirkte der Heimsog in _praesenzWurf und _zweitwagenPlan bis 17.12.2026 fast nie.
+        function _teamIoc(t) {
+            return t ? _iocVon(nationOfTeamKey(String(t.histId || t.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'), t.name, t.nation)) : null;
+        }
         function _meldeAbsagen(raceIndex, jahr) {
             const race = (GAME_STATE.races || [])[raceIndex];
             if (!race || (race._absage && race._absage.jahr === jahr)) return;
@@ -6093,7 +6102,7 @@
             const melder = () => applyConstructorCarCap((GAME_STATE.drivers || []).filter(d => d.team && (!d.status || d.status === 'active')
                 && teamVon[d.team] && _keinIndyTeam(teamVon[d.team]) && !(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id))
                 && privateerEntersRace(d, race)), GAME_STATE.teams, jahr, cid);
-            const nation = t => _iocVon(nationOfTeamKey(String(t.histId || t.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-'), t.name, t.nation));   // team.nation ist meist nur ein Platzhalter
+            const nation = _teamIoc;
             const land = _iocVon(race.country), rang = _bewegungsRang();
             const b = BOYKOTTE[jahr] && BOYKOTTE[jahr][cid];
             if (b) {
@@ -9420,8 +9429,7 @@
                 const boykott = _boykottImJahr(year), fehlte = boykott && idSet.has(boykott) && !real.includes(boykott);
                 const n = real.filter(c => idSet.has(c)).length;
                 const heim = homeOnlyConstructorNations(team);
-                const tn = team.nation || (typeof CONSTRUCTOR_NATIONS !== 'undefined' && CONSTRUCTOR_NATIONS[String(team.id || '').toUpperCase()]) || '';
-                const tIoc = tn ? (tn.length === 3 ? tn : convertEmojiToIOC(tn)) : null;
+                const tIoc = _teamIoc(team);
                 const region = r => (typeof VENUE_REGION !== 'undefined' && VENUE_REGION[r.circuitId.toLowerCase()]) || 'EU';
                 const tRegion = tIoc ? (cal.find(r => land(r) === tIoc) ? region(cal.find(r => land(r) === tIoc))
                     : (EU_NATIONS.has(tIoc) ? 'EU' : (['USA', 'CAN', 'MEX'].includes(tIoc) ? 'NA' : null))) : null;
@@ -10155,8 +10163,7 @@
                 .filter(c => p == null || p === 1 || (Array.isArray(p) && p.includes(c)));
             if (!ids.length) return null;   // Kalender noch nicht da (Init): nicht leer zwischenspeichern
             const k = Math.min(ids.length, Math.max(1, Math.round(ids.length * (v[1] + v[2]) / (v[0] + v[1] + v[2]))));
-            const tn = t.nation || (typeof CONSTRUCTOR_NATIONS !== 'undefined' && CONSTRUCTOR_NATIONS[String(t.id || '').toUpperCase()]) || '';
-            const tIoc = tn ? (tn.length === 3 ? tn : convertEmojiToIOC(tn)) : null;
+            const tIoc = _teamIoc(t);
             const wHeim = jahr >= 1990 ? 1 : k === 1 ? 16.5 : k === 2 ? 4.9 : 1.8;
             const kader = (GAME_STATE.drivers || []).filter(d => d.team === t.id && (!d.status || d.status === 'active'));
             const melder = c => kader.filter(d => !Array.isArray(d.scheduledRaces) || d.scheduledRaces.includes(c)).length;
@@ -18732,12 +18739,15 @@
             // Simulierte Rennzeiten: Streckenlänge + Ära → realistische Basis, Score → Abstand
             const finishers = results.filter(r => !r.dnf);
             if (finishers.length > 0) {
-                const winnerScore = finishers[0].score;
+                // Abstaende nach PLATZ, nicht nach Score: Boxenpech, Zwischenfall und Undercut tauschen Plaetze, ohne den
+                // Score zu aendern — der Vierte lag sonst 7 s VOR dem Sieger (3 % aller Abstaende, 17.12.2026).
+                const _scores = finishers.map(r => r.score).sort((a, b) => b - a);
+                const winnerScore = _scores[0];
                 // Basis-Rundenzeit aus Streckenlänge + Ära (circuit-spezifisch kalibriert)
                 const baseLapSec = getCircuitBaseTime(race.circuitId, GAME_STATE.currentYear, 'race');
                 const winnerTimeSec = race.laps * baseLapSec;
-                finishers.forEach(r => {
-                    r.gapSec = parseFloat(((winnerScore - r.score) * 0.6).toFixed(3));
+                finishers.forEach((r, i) => {
+                    r.gapSec = parseFloat(((winnerScore - _scores[i]) * 0.6).toFixed(3));
                 });
                 results[0].winnerTimeSec = winnerTimeSec; // nur am Sieger speichern
             }
@@ -46870,6 +46880,18 @@ Empfohlene Wertebereiche:
                 const _rdStart = startaufstellungVon({ results: _rdQ }, results.map(r => historicalYear ? r.d : r.driver));
                 const _rdStrafe = new Map(_rdQ.filter(e => e.strafe).map(e => [e.driver, e]));
 
+                // Rennen vor dem 17.12.2026: Abstaende nach Score gespeichert, teils negativ („+-7.241"). Nur in der Anzeige den
+                // Plaetzen zugeordnet, der Spielstand bleibt.
+                const _rdGap = new Map();
+                {
+                    const _z = results.filter(r => !r.dnf && !r.fat && !r.fatal);
+                    const _g = _z.map(r => r.gsc ?? r.gapSec);
+                    if (_g.every(x => x != null) && _g.some((x, i) => x < (i ? _g[i - 1] : 0))) {
+                        _g.sort((a, b) => a - b);
+                        _z.forEach((r, i) => _rdGap.set(r, _g[i] - _g[0]));
+                    }
+                }
+
                 const rdRaceRows = results.map(r => {
                     const pos = historicalYear ? r.p : r.position;
                     const pts = historicalYear ? r.pt : r.points;
@@ -46881,7 +46903,7 @@ Empfohlene Wertebereiche:
                     const isW = pos === 1 && !dnf && !fat;
 
                     // Zeit/Abstand aus simulierten gapSec (aktuell: r.gapSec, History: r.gsc)
-                    const gapSec = historicalYear ? (r.gsc ?? r.gapSec ?? null) : (r.gapSec ?? null);
+                    const gapSec = _rdGap.get(r) ?? (historicalYear ? (r.gsc ?? r.gapSec ?? null) : (r.gapSec ?? null));
                     const gapMs  = gapSec != null ? Math.round(gapSec * 1000) : null;
                     const totalMs = (simWinnerTimeSec != null && gapMs != null)
                         ? Math.round((simWinnerTimeSec + gapSec) * 1000) : null;
