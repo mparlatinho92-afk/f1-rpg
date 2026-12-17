@@ -725,3 +725,11 @@ Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: 
 ## Wechsel-Wächter — `wechsel-waechter.js` (17.12.2026)
 
 `node tests/wechsel-waechter.js [1970,1990,2018] [Saisons] [Läufe] [--datei=andere.html]` (Browser): Verlängerte bleiben beim Team (Grenze 1 %), laufende Verträge gebrochen ≤ 8 %, jeder gebrochene Vertrag (anderes Team oder Pool) steht in der Chronik, ab 1980 kein Gast ohne Anlass und niemand setzt für einen Gast aus, Leihfahrer kehren zurück, Wechsel von unterwegs stehen im Archiv. Setzt `LEIHE_CHANCE` auf 1 – die Zahl der Leihen ist deshalb **keine** Häufigkeit. Für den Vergleich mit einem alten Stand `git show <commit>:index.html > _alt.html` ins Projekt legen (danach löschen). Zahlen `BEFUNDE.md` 17.12.2026 (3).
+
+## Fahrer beim Nachbarrennen — `fahrer-nachbarrennen.js` / `-sim.js` (17.12.2026)
+
+`node tests/fahrer-nachbarrennen.js [--liste]` (nur F1DB, Sekunden) und `node tests/fahrer-nachbarrennen-sim.js` (Browser, Startjahr + drei Folgesaisons): Antrittsquote von Teilzeitfahrern daheim, beim Nachbarn und sonst. Kein Wächter; Spielwerte aus mindestens zwei Läufen zusammenzählen.
+
+## Heimat der Privatiers — `privatier-heimat.js` / `-sim.js` (17.12.2026)
+
+`node tests/privatier-heimat.js` (nur F1DB, Sekunden): Antritt im Land des Rennstalls, des Fahrers, der Marke und sonst. `node tests/privatier-heimat-sim.js [--laeufe=3] [--datei=…]` (Browser, wenige Minuten): dasselbe im Spiel nach Fahrerland; Vergleichswerte sind die Stufen 5 bis 7 des F1DB-Skripts (Privatiers, alle Teilzeitfahrer, erstes Rennen daheim). Beide mit `--bis` und `--schritt`. Kein Wächter. Achtung: `results[].dnq`/`.dnpq` enthalten ID-Strings.

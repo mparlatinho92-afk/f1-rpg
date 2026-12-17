@@ -6238,3 +6238,63 @@ Die Gewichte in `_praesenzWurf` blieben unangetastet. („vorher“ lief mit den
 
 **Negative Abstände:** Boxenpech, Undercut und Zwischenfall tauschen Plätze, ohne den Score zu ändern; `gapSec` kam aus dem Score. Jetzt bekommt Platz n den n-ten Abstand:
 0 von 1.202 negativ oder unsortiert (vorher 240 von 8.537). Alte Rennen ordnet nur die Detailanzeige um, der Spielstand bleibt.
+
+### 17.12.2026 (7): Fahrer und Rennen beim Nachbarn — Nordamerika (Negativergebnis, nichts geändert)
+
+Frage: Brauchen US-amerikanische, kanadische und mexikanische Fahrer eine Regionsvorliebe, wie sie Teams haben? **Nein, das Spiel trifft es schon.**
+`fahrer-nachbarrennen.js` (F1DB) und `fahrer-nachbarrennen-sim.js` (Spiel), nur Teilzeitfahrer (höchstens die Hälfte der Saisonrennen):
+
+| Antritt beim Nachbarrennen | real | Spiel Startjahr | Spiel Folgesaisons |
+|---|---|---|---|
+| 1960er | 34 % (20/58) | 44 % (135/310) | 27 % (60/225) |
+| 1970er | 26 % (9/34) | 27 % (45/166) | 25 % (25/99) |
+| 1980er | 33 % (5/15) | 24 % (6/25) | — |
+
+Real sonst: daheim 74 / 69 / 55 %, außerhalb der Region 9 / 13 / 11 %, Fremde in der Region 6 / 17 / 17 %. Der Nachbareffekt ist echt, aber halb so stark wie das Heimrennen.
+Im Spiel entsteht er ohne eigene Regel. 1950er ohne Nachbarrennen, ab 1990 nur 3 reale Fälle.
+**In Europa kaum zu sehen** (Nachbar 14 / 16 / 18 % gegen 14 / 8 / 14 % außerhalb; die 1960er passen auch zur Reisescheu nach Übersee), Südamerika deutet ihn an (16 von 26), Fallzahl zu klein.
+
+### 17.12.2026 (8): Privatiers fahren in ihrer Heimat, nicht in der ihrer Marke
+
+`privatier-heimat.js` (F1DB 1950–79, Privatrennställe ohne volle Saison; Land des Rennstalls aus `seasons-entrants`). Nur Rennställe, deren Wagen aus einem anderen Land kommt:
+
+| Antritt | im Land des Rennstalls | im Land der Marke | sonst |
+|---|---|---|---|
+| 1950er | 69 % (52/75) | 36 % (40/112) | 25 % |
+| 1960er | 81 % (71/88) | 24 % (29/119) | 17 % |
+| 1970er | 89 % (39/44) | 27 % (15/55) | 20 % |
+
+Der Rennstall zieht auch fremde Fahrer mit: Fahrer aus anderem Land starten in der Heimat des Rennstalls zu 33 / 41 / 32 % (sonst 13 / 25 / 22 %), in ihrer eigenen zu 65 / 57 / 57 %.
+Landsmann des Rennstalls sind 79 / 70 / 53 % der Fahrer. Das Spiel kennt kein Rennstall-Land, nur das des Fahrers.
+
+### 17.12.2026 (9): Heimat-Vorliebe läuft schleichend aus, Einsteiger kommen daheim ins Auto
+
+**Real.** Teilzeitfahrer, Odds daheim gegen sonst (Stufe 6, `--bis=2000 --schritt=5`): 1965–69 18 · 1970–74 14 · 1975–79 11 · 1980–84 3,3 · 1985–89 2,0 · 1990–94 1,8 · 1995–99 2,2.
+Der Abfall liegt um 1980, nicht 1970. Ab 1980 steckt der Effekt vor allem im **Einstieg** (Stufe 7): Wer erst nach dem Auftakt dazukam, fuhr sein erstes Rennen daheim zu
+32 % (18/57, 1980er) · 21 % (9/42, 1990er) · 18 % (5/28, 2000er) · 0 von 19 ab 2010, zufällig wären 9 / 9 / 6 / 6 % (Alesi 1989 Frankreich, Berger 1984 Österreich).
+
+**Geändert.** `HOME_PULL_KURVE` statt der harten Grenze 1970 (bis 1969 unverändert 4). `EINSTIEG_HEIM_KURVE` (bis 1984 14, 1989 10, 1994 3,5, 2005 2,5, 2015 1) an vier Stellen: Los um den Ersatzfahrer in
+`acquireSeatDriver` (nicht bei Topteams, die nehmen den Besten), Lage des Rennblocks in `_pickPrivateerRaces` (0,35-fach, nur enge Blöcke ab 1972), Auffüllen gekürzter Pläne in `applyTeamPresenceToPlans` (vorher blind)
+und Nation **erfundener** Ersatzfahrer (0,4 × Faktor Ziehungen aus dem Jahrzehnt-Topf; vorher ohne Blick auf das Rennen). Alle anderen Heimrennen-Regeln galten für erfundene Fahrer schon.
+
+`privatier-heimat-sim.js`, Startjahr und Folgesaisons zusammen außer wo getrennt:
+
+| | real | vorher | jetzt |
+|---|---|---|---|
+| Privatiers daheim 1970er (Start / Folge) | 68 % | 61 / 65 % | 75 / 79 % |
+| Teilzeit daheim 1970er (Start / Folge) | 66 % | 46 / 49 % | 56 / 58 % |
+| Teilzeit daheim 1980er | 40 % | 29 % (175/595) | 39 % (437/1129) |
+| Teilzeit daheim 1990er | 34 % | 32 % (118/368) | 32 % (126/394) |
+| Teilzeit daheim 2000er | 32 % | nicht gemessen | 36 % (71/197) |
+| Einstieg daheim 1970er (Start / Folge) | 54 % | 36 / 31 % | 39 / 43 % |
+| Einstieg daheim 1980er | 32 % | 13 % (39/292) | 30 % (167/562) |
+| Einstieg daheim 1990er | 21 % | 15 % (26/176) | 22 % (40/186) |
+| Einstieg daheim 2000er | 18 % | nicht gemessen | 19 % (23/123) |
+| dasselbe, nur erfundene Ersatzfahrer (`--echt=0`) 1980er / 1990er | 32 / 21 % | — | 33 / 18 % (85/258, 30/168) |
+
+1950er/60er praktisch unverändert (Privatiers 71–81 %, real 67–68 %). Starter je Rennen 1970er 23,4 / 23,6 → 23,4 / 23,7, Melder 26,8 / 26,6 → 26,5 / 26,6, Streuung 2,39 / 2,51 → 2,32 / 2,54.
+**1970er bewusst nicht weiter gezogen:** Privatiers liegen über real, alle Teilzeitfahrer darunter; jeder Faktor bessert das eine und verschlechtert das andere. „Privatier“ heißt im Spiel Rolle im Team, in F1DB Rennstall ungleich Werk.
+`team-einstieg` einmal rot (10/12 statt 11/12 im Jahrgang 1966): Zufall, neu 186/192 gegen alt 95/96 Läufe in Ordnung.
+
+⚠ **Messfalle:** `results[].dnq` und `.dnpq` sind Listen von **ID-Strings**, nicht von Objekten. Die ersten Läufe lasen `r.driver` und zählten deshalb keinen DNQ mit; Stammfahrer von Coloni oder Zakspeed sahen
+dadurch wie Teilzeitfahrer aus. Alle Zahlen oben sind mit richtiger Zählung neu gemessen (F1DB führt DNQ, DNPQ und DNS als Meldung).
