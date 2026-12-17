@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.97</title>
+    <title>F1 RPG v0.9.21.98</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.97 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.98 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; NEU: Tyrrell steigt 1970 zwischen Rennen 4 und 11 ein und holt einen starken Fahrer aus laufendem Vertrag, der auch 1971 bleibt</div>
+                            <div>&#8226; FIX: Fahrer mit frueherer Vertretung kommen wieder als Leihfahrer infrage</div>
+                            <div class="font-bold text-slate-400">v0.9.21.97 - 17.12.2026</div>
                             <div>&#8226; FIX: Top-Teams holten beim Saisonstart den schnellsten Fahrer trotz laufendem oder frisch verlaengertem Vertrag</div>
                             <div>&#8226; FIX: Fahrer mit Vertrag verloren beim Saisonstart ihr Cockpit, weil sie in echt nur Vertreter oder im Vorjahr Aushilfe waren</div>
                             <div>&#8226; NEU: Rauskauf und aufgeloeste Vertraege zum Saisonbeginn stehen mit Grund in der Transfer-Chronik</div>
@@ -23415,7 +23418,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.97';
+        const VERSION = '0.9.21.98';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -28060,6 +28063,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // DER WURF FAELLT EINMAL je Team und Saison (wie _carsRoll, v0.9.16.10) und liegt am Team (_praesenzWurf),
         // damit Startplaene, Grid-Fueller und Gastauftritte dieselbe Liste sehen — auch nach dem Laden.
         const _kalenderJahr = {};
+        // === TEAM STEIGT MITTEN IN DER SAISON EIN (Nutzer 17.12.2026) ===
+        // Tyrrell baute 1970 seinen ersten eigenen Wagen und fuhr ab dem Einstieg jedes Rennen. Halb-fiktional: erstes Rennen
+        // ausgelost ([fruehestens, spaetestens], Rennen 1 = 1), dann faehrt ein starker Fahrer eines anderen Teams bis zum
+        // Saisonende und im Jahr darauf dort (_einsteigerHolen). Vorher besetzte _leereTeamsBesetzen den Wagen mit Gaesten.
+        const TEAM_EINSTIEG = { 1970: { tyrrell: [4, 11] } };
+        function _teamEinstieg(team, year) {
+            const row = team && TEAM_EINSTIEG[year];
+            return row ? row[String(team.histId || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-')] || null : null;
+        }
         function _praesenzWurf(team, year) {
             if (!team) return null;
             if (team._praesenzWurf && team._praesenzWurf.jahr === year) return team._praesenzWurf;
@@ -28073,7 +28085,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const land = r => { const c = r.country; if (!c) return null; const i = c.length === 3 ? c : convertEmojiToIOC(c);
                 return i ? ((typeof HOME_NATION_ALIAS !== 'undefined' && HOME_NATION_ALIAS[i]) || i) : null; };
             let strecken = null;   // null = volle Saison (getTeamPresence liefert dann weiter 1)
-            if (Array.isArray(real)) {
+            const einstieg = _teamEinstieg(team, year);
+            if (einstieg) {
+                const bis = Math.min(einstieg[1], ids.length), ab = Math.min(einstieg[0], bis);
+                strecken = ids.slice(ab + Math.floor(Math.random() * (bis - ab + 1)) - 1);
+            } else if (Array.isArray(real)) {
                 const idSet = new Set(ids);
                 const n = real.filter(c => idSet.has(c)).length;
                 const heim = homeOnlyConstructorNations(team);
@@ -28106,7 +28122,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (tot > 0) sollWagen = { strecken: bestritten.slice(),
                     n3: Math.round(bestritten.length * soll[2] / tot), n2: Math.round(bestritten.length * soll[1] / tot) };
             }
-            team._praesenzWurf = { jahr: year, strecken, wagen: null, sollWagen };
+            team._praesenzWurf = { jahr: year, strecken, wagen: null, sollWagen, einstieg: einstieg ? 'offen' : undefined };
             return team._praesenzWurf;
         }
 
@@ -28242,7 +28258,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (!team || !rennen.every(i => _teamTrittAn(team, year, _streckeVon(i)))) return false;
             const rang = _bewegungsRang();
             const kand = _bewegungsFahrer(S).filter(d => d.team !== v.team && alle.every(i => i < ab || _meldetBei(d, i)) && !_isLockedOwner(d)
-                && !d._vertretung && !d._gridFiller && _teamNationOk(team, d)
+                && !(d._vertretung && d._vertretung.jahr === year) && !d._gridFiller && _teamNationOk(team, d)
                 && rang.t(d.team) <= rang.t(v.team) - 0.15 && !_istTopTeam(d.team));
             if (!kand.length) return false;
             const d = _weightedDraw(kand, kand.map(x => 0.2 + rang.p(x)), 1)[0];
@@ -28345,7 +28361,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         function _bewegungsZiel(d, S, rang, jahr, cid, ausser, gastspiel) {
             const p = rang.p(d), eigen = d.team ? rang.t(d.team) : p;
             const kand = (GAME_STATE.teams || []).filter(t => t.id !== d.team && t.id !== ausser
-                && _keinIndyTeam(t) && _teamTrittAn(t, jahr, cid) && _teamNationOk(t, d)
+                && !_teamEinstieg(t, jahr) && _keinIndyTeam(t) && _teamTrittAn(t, jahr, cid) && _teamNationOk(t, d)
                 && rang.t(t.id) <= Math.max(p, eigen) + 0.15 && rang.t(t.id) >= Math.min(p, eigen) - 0.35
                 && (gastspiel || !_teamVoll(S, t.id, jahr) || !!_verdraengbar(S, t.id, d)));
             if (!kand.length) return null;
@@ -28407,7 +28423,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         function _endgueltigUmziehenVorbereiten(S, d, nach, jahr) {
             return _teamVoll(S, nach, jahr) ? _platzMachen(S, nach, d) : null;
         }
-        function _endgueltigUmziehenAbschliessen(S, d, nach, raus) {
+        function _endgueltigUmziehenAbschliessen(S, d, nach, raus, text) {
             const von = d.team;
             S.eigen[d.id] = true;
             if (raus) S.eigen[raus.id] = true;
@@ -28417,7 +28433,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 d.scheduledRaces = Array.isArray(raus.scheduledRaces) ? raus.scheduledRaces.slice() : null;
             d.team = nach;
             if (GAME_STATE.driverStandings && GAME_STATE.driverStandings[d.id]) GAME_STATE.driverStandings[d.id].team = nach;
-            _bewegungsChronik(d, von, nach, 'midswitch', '🔀', 'Wechsel');
+            _bewegungsChronik(d, von, nach, 'midswitch', '🔀', text || 'Wechsel');
             if (raus) _bewegungsChronik(raus, nach, raus.team, 'released', '💢', 'Cockpit verloren');
         }
 
@@ -28530,7 +28546,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             }
         }
         function _debuetAusfuehren(S, ev, jahr, cid, rang) {
-            const teams = (GAME_STATE.teams || []).filter(t => _keinIndyTeam(t) && _teamTrittAn(t, jahr, cid) && _belegt(t.id) > 0);
+            const teams = (GAME_STATE.teams || []).filter(t => !_teamEinstieg(t, jahr) && _keinIndyTeam(t) && _teamTrittAn(t, jahr, cid) && _belegt(t.id) > 0);
             if (!teams.length) return false;
             // Neulinge steigen eher bei schwachen Teams ein.
             const X = _weightedDraw(teams, teams.map(t => 1 + 2 * (1 - rang.t(t.id))), 1)[0];
@@ -28598,6 +28614,29 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 }
             }
         }
+        // Der erste Fahrer eines Teams aus TEAM_EINSTIEG: einer der sechs schnellsten Stammfahrer der anderen Teams (oberes Fuenftel), hoechstens 35
+        // (er soll das Team aufbauen), egal mit welchem Vertrag. Das alte Team holt Ersatz wie bei jedem Wechsel. _aufbauBis
+        // haelt ihn im ersten Winter aus Markt und Karriereende (processTeamChanges, checkCareerEnds), danach gilt der normale Vertrag.
+        function _einsteigerHolen(S, jahr, cid, rang) {
+            for (const t of (GAME_STATE.teams || [])) {
+                const w = t._praesenzWurf;
+                if (!w || w.jahr !== jahr || w.einstieg !== 'offen' || !w.strecken.includes(cid)) continue;
+                const kand = _bewegungsFahrer(S).filter(x => _teamNationOk(t, x) && !_isLockedOwner(x) && !x._gridFiller && !(x._vertretung && x._vertretung.jahr === jahr)
+                        && x.team !== t.id && !(x.birthYear && jahr - x.birthYear > 35)
+                        && _restRennen(GAME_STATE.currentRace || 0).filter(i => _meldetBei(x, i)).length >= 2)
+                    .sort((a, b) => (b.pace || 0) - (a.pace || 0)).filter((x, i) => i < 3 || (i < 6 && rang.p(x) >= 0.8));
+                const d = kand[Math.floor(Math.random() * kand.length)];
+                if (!d) continue;
+                const von = d.team;
+                const rep = _brauchtErsatz(S, von, jahr) ? acquireSeatDriver(von, jahr, { allowPoach: false, replacedVictim: d }) : null;
+                if (rep && rep.driver) S.eigen[rep.driver.id] = true;
+                _endgueltigUmziehenAbschliessen(S, d, t.id, null, 'Vertrag aufgelöst, Wechsel zum neuen Rennstall');
+                d.scheduledRaces = null; d.isPrivateer = false;
+                d.contractEnd = jahr + 2; d._aufbauBis = jahr;
+                w.einstieg = d.id;
+                logInfo('TRANSFER', `🔀 ${t.name} steigt ein und holt ${d.name}`);
+            }
+        }
         // Führt fällige Ereignisse aus und liefert die Gastspiele für dieses Rennen:
         // Fahrer-Id -> Team-Id. Endgültige Wechsel sind dann schon geschehen.
         function _modelMovesFor(jahr, raceIndex, cid) {
@@ -28609,6 +28648,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const p = S.plan[d._standInFor];
                 if (!p || !p.rennen.some(i => i >= raceIndex)) { d.team = null; d.scheduledRaces = null; d._standInFor = null; }
             }
+            _einsteigerHolen(S, jahr, cid, rang);
             for (const ev of S.events) {
                 if (ev.erledigt) continue;
                 if (ev.fahrerId) {   // Debüt läuft: nach dem letzten Einsatz weiter
@@ -29595,7 +29635,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Kleinstkonstrukteur (v0.9.16.0).
             const pickTeam = (fahrer) => {
                 // Ein-Cockpit-Teams nie (s. Schwanz-Fueller, 03.12.2026): der Wagendeckel wuerde die Meldung kappen.
-                const _ok = t => _teamNationOk(t, fahrer) && _cockpitSoll(t, year) !== 1;
+                const _ok = t => _teamNationOk(t, fahrer) && _cockpitSoll(t, year) > 1;
                 // Top-Teams nur als echte Kundenmarke, nie im Rueckfall „alle Teams" (06.12.2026: Zanardi 1996
                 // als Privatier bei Williams). Teilprogramm erzwingt der Aufrufer.
                 let pool = (custTeams.length ? custTeams : fallbackTeams).filter(t => _ok(t) && (!_istTopTeam(t.id) || _kundenmarkeImJahr(t, year)));
@@ -29789,7 +29829,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const _sdD = (typeof SEASON_DATA !== 'undefined' && SEASON_DATA[year] && SEASON_DATA[year].d) || [];
             const _realesTeam = d => { const row = _sdD.find(r => r[1] === d.name); if (!row) return null;
                 const t = (teams || []).find(x => x.id === row[2]);
-                if (!t || t.isIndyOnly || !_teamNationOk(t, d) || _cockpitSoll(t, year) === 1) return null;
+                if (!t || t.isIndyOnly || !_teamNationOk(t, d) || _cockpitSoll(t, year) <= 1) return null;
                 // Platz nur bis zum Cockpit-Soll — ausser das Team fuhr real auch 3+ Wagen (1950er-Werksteams). Sonst
                 // sass Mass 1975 als dritter McLaren neben zwei Spiel-Werksfahrern (Start 1972: +0,6 statt −0,3).
                 const v = (typeof TEAM_CARS !== 'undefined' && TEAM_CARS[year])
@@ -29820,7 +29860,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Ein-Cockpit-Teams (_cockpitSoll 1) nie: der Wagendeckel kappte den Fueller dort, die Meldung ging
                 // verloren (03.12.2026, 115 von 160 zweiten Fahrern reiner Ein-Wagen-Teams waren Schwanz-Fueller).
                 const passend = teamKand.filter(t => _teamNationOk(t, ersatz)
-                    && _kaderZahl(t) < _fahrerBudget(t) && _cockpitSoll(t, year) !== 1
+                    && _kaderZahl(t) < _fahrerBudget(t) && _cockpitSoll(t, year) > 1
                     && (!_istTopTeam(t.id) || _kundenmarkeImJahr(t, year)));   // Top-Team nur als Kundenmarke der Saison (06.12.2026)
                 const _rtSelbst = selbst ? _realesTeam(selbst) : null;   // reale Person im realen Team: echte Daten, frei
                 const team = _rtSelbst
@@ -30111,6 +30151,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // ab der zweiten Simsaison hatten 78 % der reinen Ein-Wagen-Team-Saisons zwei Werksfahrer (101 von 129,
         // Start 1972, 8 Saisons, 3 Sims); in der Startsaison fast nie, dort kommt der Kader aus den Daten.
         function _cockpitSoll(team, year) {
+            if (_teamEinstieg(team, year)) return 0;   // faehrt erst spaeter mit, _einsteigerHolen besetzt den Wagen
             if (isSingleSeatConstructor(team)) return 1;
             if (typeof TEAM_CARS === 'undefined' || !team || !TEAM_CARS[year]) return 2;
             const key = String(team.histId || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -30366,7 +30407,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (_soll == null && t && circuitId) {
                     const plan = _zweitwagenPlan(t, year);
                     if (plan) _soll = plan.strecken.includes(String(circuitId).toLowerCase()) ? 2 : 1;
-                    else if (_cockpitSoll(t, year) === 1) _soll = 1;
+                    else if (_cockpitSoll(t, year) <= 1) _soll = 1;
                 }
                 const cap = isSingleSeatConstructor(t || tid)
                     ? 1
@@ -31807,7 +31848,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         || (_rank[teamId] != null && _rank[d.team] != null
                             && (_rank[d.team] - _rank[teamId]) >= _need);
                     poachReal = GAME_STATE.drivers.filter(d => !_isGeneratedId(d.id) && d.team && d.team !== teamId && (!d.status || d.status === 'active')
-                        && _compat(d) && _excl(d) && !_isBeginner(d) && _gradientOk(d))
+                        && _compat(d) && _excl(d) && !_isBeginner(d) && _gradientOk(d) && d._aufbauBis !== year)
                         .sort((a, b) => _effPace(b) - _effPace(a));
                     // Zwischen den Saisons (Notnagel): Vertraege schuetzen (Nutzer 17.12.2026). Vorher nahm das Top-Team den
                     // Schnellsten im Feld ohne Blick auf den Vertrag — van Rouven verlaengerte 1972, 1974 und 1975 und fuhr
@@ -45306,6 +45347,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             GAME_STATE.drivers.forEach(driver => {
                 if (driver.status && driver.status !== 'active') return;
                 if (driver._midSeasonDismissed) return; // mid-season entlassen → bleibt Free Agent für processTeamChanges Phase 3
+                if (driver._aufbauBis === GAME_STATE.currentYear) return; // gerade fuer ein neues Team geholt (_einsteigerHolen)
 
                 const standing = GAME_STATE.driverStandings[driver.id] || {};
                 const allTime = GAME_STATE.allTimeStATS.drivers[driver.id] || {};
@@ -46448,7 +46490,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             });
 
             // Offseason-Transfer-Flag zurücksetzen (verhindert Doppel-Transfer eines Fahrers)
-            GAME_STATE.drivers.forEach(d => { delete d._movedThisSeason; }); // _midSeasonDismissed bleibt bis Phase 2
+            // _aufbauBis: im Lauf dieser Saison fuer ein neues Team geholt (_einsteigerHolen) → bleibt diesen Winter
+            GAME_STATE.drivers.forEach(d => { delete d._movedThisSeason; if (d._aufbauBis === currentYear && d.team) d._movedThisSeason = true; }); // _midSeasonDismissed bleibt bis Phase 2
             
             // Team-Ranking erstellen
             const teamRanking = Object.entries(GAME_STATE.teamStandings)
