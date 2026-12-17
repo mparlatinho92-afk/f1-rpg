@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.102</title>
+    <title>F1 RPG v0.9.21.103</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.102 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.103 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; NEU: Weltmeister-Tab mit Detail-Tabellen (Top 3 je Saison, nach Fahrer, Nation und Konstrukteur, Titel in Folge)</div>
+                            <div>&#8226; FIX: Weltmeister-Uebersicht auf dem Handy nicht mehr abgeschnitten</div>
+                            <div class="font-bold text-slate-400">v0.9.21.102 - 17.12.2026</div>
                             <div>&#8226; NEU: Rekorde und All-Time-Tabellen lassen sich auf aktive Fahrer und Teams filtern</div>
                             <div>&#8226; NEU: Rekorde-Ansicht Laufende Serien, laufende Serien sind auch in der Rekordliste gekennzeichnet</div>
                             <div>&#8226; NEU: Rekorde nach positiv und negativ filterbar, Reihenfolge je Karte umkehrbar</div>
@@ -8522,6 +8525,79 @@ const HIST_CONSTRUCTOR_CHAMPIONS = {
 2023:["red-bull",860],
 2024:["mclaren",666],
 2025:["mclaren",833],
+};
+
+// Plaetze 2 und 3 der Konstrukteurs-WM je Jahr, gleiche Quelle und gleiches Format wie oben.
+// F1DB wertet je Chassis UND Motor (Cooper-Climax und Cooper-Maserati getrennt).
+const HIST_CONSTRUCTOR_RUNNERS_UP = {
+1958:[["ferrari",40],["cooper",31]],
+1959:[["ferrari",32],["brm",18]],
+1960:[["lotus",34],["ferrari",26]],
+1961:[["lotus",32],["porsche",22]],
+1962:[["lotus",36],["cooper",29]],
+1963:[["brm",36],["brabham",28]],
+1964:[["brm",42],["lotus",37]],
+1965:[["brm",45],["brabham",27]],
+1966:[["ferrari",31],["cooper",30]],
+1967:[["lotus",44],["cooper",28]],
+1968:[["mclaren",49],["matra",45]],
+1969:[["brabham",49],["lotus",47]],
+1970:[["ferrari",52],["march",48]],
+1971:[["brm",36],["ferrari",33]],
+1972:[["tyrrell",51],["mclaren",47]],
+1973:[["tyrrell",82],["mclaren",58]],
+1974:[["ferrari",65],["tyrrell",52]],
+1975:[["brabham",54],["mclaren",53]],
+1976:[["mclaren",74],["tyrrell",71]],
+1977:[["lotus",62],["mclaren",60]],
+1978:[["ferrari",58],["brabham",53]],
+1979:[["williams",75],["ligier",61]],
+1980:[["ligier",66],["brabham",55]],
+1981:[["brabham",61],["renault",54]],
+1982:[["mclaren",69],["renault",62]],
+1983:[["renault",79],["brabham",72]],
+1984:[["ferrari",57.5],["lotus",47]],
+1985:[["ferrari",82],["williams",71]],
+1986:[["mclaren",96],["lotus",58]],
+1987:[["mclaren",76],["lotus",64]],
+1988:[["ferrari",65],["benetton",39]],
+1989:[["williams",77],["ferrari",59]],
+1990:[["ferrari",110],["benetton",71]],
+1991:[["williams",125],["ferrari",55.5]],
+1992:[["mclaren",99],["benetton",91]],
+1993:[["mclaren",84],["benetton",72]],
+1994:[["benetton",103],["ferrari",71]],
+1995:[["williams",112],["ferrari",73]],
+1996:[["ferrari",70],["benetton",68]],
+1997:[["ferrari",102],["benetton",67]],
+1998:[["ferrari",133],["williams",38]],
+1999:[["mclaren",124],["jordan",61]],
+2000:[["mclaren",152],["williams",36]],
+2001:[["mclaren",102],["williams",80]],
+2002:[["williams",92],["mclaren",65]],
+2003:[["williams",144],["mclaren",142]],
+2004:[["bar",119],["renault",105]],
+2005:[["mclaren",182],["ferrari",100]],
+2006:[["ferrari",201],["mclaren",110]],
+2007:[["bmw-sauber",101],["renault",51]],
+2008:[["mclaren",151],["bmw-sauber",135]],
+2009:[["red-bull",153.5],["mclaren",71]],
+2010:[["mclaren",454],["ferrari",396]],
+2011:[["mclaren",497],["ferrari",375]],
+2012:[["ferrari",400],["mclaren",378]],
+2013:[["mercedes",360],["ferrari",354]],
+2014:[["red-bull",405],["williams",320]],
+2015:[["ferrari",428],["williams",257]],
+2016:[["red-bull",468],["ferrari",398]],
+2017:[["ferrari",522],["red-bull",368]],
+2018:[["ferrari",571],["red-bull",419]],
+2019:[["ferrari",504],["red-bull",417]],
+2020:[["red-bull",319],["mclaren",202]],
+2021:[["red-bull",585.5],["ferrari",323.5]],
+2022:[["ferrari",554],["mercedes",515]],
+2023:[["mercedes",409],["ferrari",406]],
+2024:[["ferrari",652],["red-bull",589]],
+2025:[["mercedes",469],["red-bull",451]],
 };
 
 // Funktion: Lade historische StATS für ein Startjahr
@@ -23487,7 +23563,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.102';
+        const VERSION = '0.9.21.103';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -58057,11 +58133,219 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             return allChampions;
         }
 
+        // ── Weltmeister-Tab: Detail-Tabellen nach dem Vorbild der deutschen Wikipedia ──────────
+        // (Liste der Formel-1-Weltmeister). Echte Jahre vor Spielstart aus F1DB, danach die eigenen
+        // Saisons. Nur leichte Historienfelder, kein Nachladen. Motor und Reifen führt das Spiel nicht.
+        let _wmAnsicht = 'liste';
+        window.setWmAnsicht = v => { _wmAnsicht = v; renderContent(); };
+        const _WM_ANSICHTEN = [['liste', '👑 Übersicht'], ['fahrerwm', '👤 Fahrer-WM Top 3'], ['teamwm', '🏎️ Konstrukteurs-WM Top 3'],
+            ['fahrer', 'Nach Fahrer'], ['fahrernation', 'Nach Fahrernation'], ['team', 'Nach Konstrukteur'],
+            ['teamnation', 'Nach Konstrukteursnation'], ['serien', 'Titel in Folge']];
+
+        // Je Saison (älteste zuerst): { year, gp, entschieden, fahrer: [bis 3], teams: [bis 3] }
+        // Fahrer { key, link, name, nation, teams: [{ link, name }], punkte, siege, alter }, Team { key, link, name, nation, punkte, siege }
+        function _wmSaisons() {
+            const ats = GAME_STATE.allTimeStATS?.drivers || {};
+            const teamNat = _teamNationLookup();
+            const kader = new Map(), nachName = new Map(), geboren = new Map();
+            for (const [k, d] of Object.entries(ats)) if (d?.name && !k.startsWith('_cx_') && !nachName.has(d.name)) nachName.set(d.name, k);
+            for (const d of [...(GAME_STATE.reservePool || []), ...(GAME_STATE.drivers || [])]) {
+                if (!d) continue;
+                kader.set(d.id, d.histId || d.id);
+                if (d.birthYear) geboren.set(d.histId || d.id, d.birthYear);
+            }
+            // Wer nicht mehr im Kader steht: Rücktritte und Todesfälle tragen das Geburtsjahr
+            for (const h of GAME_STATE.history || []) for (const e of [...(h.retirements || []), ...(h.deaths || [])]) {
+                const k = e?.histId || e?.driver;
+                if (k && e.birthYear && !geboren.has(k)) geboren.set(k, e.birthYear);
+            }
+            const alter = (key, year) => { const j = parseInt(_dobLookup(key)) || geboren.get(key); return j ? year - j : null; };
+            const team = (name, link, punkte, siege) => ({ key: teamSlug(name), link, name, nation: teamNat(name), punkte, siege });
+
+            return _championList().slice().reverse().map(c => {
+                const year = c.year;
+                if (c.isHistorical) {
+                    // Siege und Autos aus den Rennen; ein geteilter Sieg zählt für jeden Fahrer, aber nur einmal fürs Team
+                    const rennen = getF1DBYear(year) || [], siege = {}, teamSiege = {}, autos = {};
+                    for (const r of rennen) {
+                        const sieger = new Set();
+                        for (const e of r.entries) {
+                            if (e.posNum === 1) { siege[e.driverId] = (siege[e.driverId] || 0) + 1; sieger.add(e.constrId); }
+                            if (!r.isIndy500 && !/^(DNQ|DNPQ|DNS|DNP)$/i.test(e.posText || '')) {
+                                const a = autos[e.driverId] || (autos[e.driverId] = new Map());
+                                a.set(e.constrId, (a.get(e.constrId) || 0) + (e.points || 0));
+                            }
+                        }
+                        sieger.forEach(t => { teamSiege[t] = (teamSiege[t] || 0) + 1; });
+                    }
+                    // Mehrere Autos in einer Saison: nur die, mit denen gepunktet wurde
+                    const autosVon = id => {
+                        const a = [...(autos[id] || new Map())], mit = a.filter(x => x[1] > 0);
+                        return (mit.length ? mit : a).map(([t]) => ({ link: teamProfilArg(null, formatConstructorName(t)), name: formatConstructorName(t) }));
+                    };
+                    const tc = (typeof TITLE_CLINCH !== 'undefined' && TITLE_CLINCH[year]) || null;
+                    const wertung = (typeof F1DB_STANDINGS !== 'undefined' && F1DB_STANDINGS[year]) || [];
+                    const kon = typeof HIST_CONSTRUCTOR_CHAMPIONS !== 'undefined' && HIST_CONSTRUCTOR_CHAMPIONS[year];
+                    const konWeitere = (typeof HIST_CONSTRUCTOR_RUNNERS_UP !== 'undefined' && HIST_CONSTRUCTOR_RUNNERS_UP[year]) || [];
+                    return { year, gp: rennen.length, entschieden: tc ? [tc[3], tc[4]] : null,
+                        fahrer: wertung.slice(0, 3).map(e => {
+                            const name = HIST_NAMES?.[e[0]] || formatConstructorName(e[0]);
+                            return { key: e[0], link: e[0], name, nation: nationOfDriverKey(e[0], name, ats[e[0]]?.nation), teams: autosVon(e[0]),
+                                     punkte: e[2], siege: siege[e[0]] || 0, alter: alter(e[0], year) };
+                        }),
+                        teams: (kon ? [kon, ...konWeitere] : []).map(e => {
+                            const name = formatConstructorName(e[0]);
+                            return team(name, teamProfilArg(null, name), e[1], teamSiege[e[0]] || 0);
+                        }) };
+                }
+                const nameVon = t => c.teamStandings?.[t]?.name || teamDisplayName(t);
+                const teams = wmRangfolge(c.teamStandings, wmOptVon(c, true)).slice(0, 3).filter(t => t.points > 0)
+                    .map(t => team(nameVon(t.id), teamProfilArg(t.id, nameVon(t.id)), t.points, t.wins || 0));
+                const fahrer = wmRangfolge(c.driverStandings, wmOptVon(c)).slice(0, 3).filter(d => d.points > 0).map(d => {
+                    const key = (d.id === c.championId && c.championHistId) || kader.get(d.id) || (ats[d.id] ? d.id : nachName.get(d.name)) || d.id;
+                    const spannen = c.teamSpans?.[d.id];
+                    const autos = spannen ? [...new Set(spannen.map(s => teamDisplayName(s[0])))].map(n => ({ link: teamProfilArg(null, n), name: n }))
+                        : d.team ? [{ link: teamProfilArg(d.team, nameVon(d.team)), name: nameVon(d.team) }] : [];
+                    return { key, link: key, name: d.name, nation: nationOfDriverKey(key, d.name, ats[key]?.nation), teams: autos,
+                             punkte: d.points, siege: d.wins || 0, alter: alter(key, year) };
+                });
+                const tc = c.titleClinch;
+                return { year, gp: c.raceCount || null, entschieden: tc ? [tc.round, tc.totalRounds] : null, fahrer, teams };
+            });
+        }
+
+        // [1994, 1995, 2000, 2001, 2002] → „1994, 1995, 2000–2002"
+        function _wmJahre(jahre) {
+            const teile = [];
+            for (const y of jahre) {
+                const t = teile[teile.length - 1];
+                if (t && y === t[1] + 1) t[1] = y; else teile.push([y, y]);
+            }
+            return teile.map(([a, b]) => a === b ? a : a + (b === a + 1 ? ', ' : '–') + b).join(', ');
+        }
+        // [{ html, n }] → „Hamilton (7), Stewart (3), Hill, Clark (je 2)"
+        function _wmGruppen(liste) {
+            const nach = new Map();
+            for (const x of liste.slice().sort((a, b) => b.n - a.n)) nach.set(x.n, [...(nach.get(x.n) || []), x.html]);
+            return [...nach].map(([n, h]) => h.join(', ') + ' (' + (h.length > 1 ? 'je ' : '') + n + ')').join(', ');
+        }
+
+        function _wmDetail(ansicht) {
+            const saisons = _wmSaisons(), letzte = saisons[saisons.length - 1].year;
+            const fl = (nation, name, jahr) => nation ? renderFlag(nation, name, jahr) + ' ' : '';
+            const fahrerLink = f => '<span class="driver-link" onclick="openDriverProfile(\'' + String(f.link).replace(/'/g, "\\'") + '\')">' + _escHtml(f.name) + '</span>';
+            const teamLink = t => '<span class="team-link" onclick="openTeamProfile(\'' + t.link + '\')">' + _escHtml(t.name) + '</span>';
+            const punkte = p => (Math.round((p || 0) * 100) / 100).toLocaleString('de-DE');
+            const td = (inhalt, cls, stil) => '<td class="p-2 ' + (cls || 'text-center') + '"' + (stil ? ' style="' + stil + '"' : '') + '>' + inhalt + '</td>';
+            const tabelle = (kopf, zeilen, fuss) => '<div class="card rounded-xl" style="overflow-x:auto"><table class="w-full text-sm"><thead class="bg-secondary"><tr>'
+                + kopf.map(([l, links]) => '<th class="p-2 ' + (links ? 'text-left' : 'text-center') + '" style="white-space:nowrap">' + l + '</th>').join('') + '</tr></thead><tbody>'
+                + (zeilen.length ? zeilen.map(z => '<tr class="border-t border-custom card-hover">' + z + '</tr>').join('')
+                    : '<tr><td class="p-4 text-tertiary" colspan="' + kopf.length + '">Noch keine Einträge.</td></tr>')
+                + '</tbody></table></div>' + (fuss ? '<div class="text-xs text-tertiary mt-2">' + fuss + '</div>' : '');
+            // Gleiche Titelzahl = gleicher Platz; dahinter zuerst, wer die Zahl früher erreicht hat
+            const rangliste = (zeilen, wert) => {
+                zeilen.sort((a, b) => wert(b) - wert(a) || (a.jahre[a.jahre.length - 1] || 9999) - (b.jahre[b.jahre.length - 1] || 9999));
+                zeilen.forEach((z, i) => { z.platz = i && wert(z) === wert(zeilen[i - 1]) ? zeilen[i - 1].platz : i + 1; });
+                return zeilen;
+            };
+            const sammeln = (eintraege) => {          // [{ key, jahr, ...}] → je Schlüssel { jahre, letzter Eintrag, alle }
+                const m = new Map();
+                for (const e of eintraege) {
+                    const z = m.get(e.key) || { key: e.key, jahre: [], alle: [] };
+                    if (z.jahre[z.jahre.length - 1] !== e.jahr) z.jahre.push(e.jahr);
+                    z.alle.push(e); z.e = e; m.set(e.key, z);
+                }
+                return [...m.values()];
+            };
+            const zaehlen = (liste, html) => _wmGruppen(sammeln(liste).map(z => ({ html: html(z.e), n: z.jahre.length })));
+            const weltmeister = saisons.filter(s => s.fahrer[0]).map(s => ({ ...s.fahrer[0], jahr: s.year }));
+            const teamMeister = saisons.filter(s => s.teams[0]).map(s => ({ ...s.teams[0], jahr: s.year }));
+
+            if (ansicht === 'fahrerwm' || ansicht === 'teamwm') {
+                const fahrer = ansicht === 'fahrerwm', feld = fahrer ? 'fahrer' : 'teams';
+                const zeilen = saisons.filter(s => s[feld].length).reverse().map(s => {
+                    const [a, b] = s[feld];
+                    return td('<span class="race-link font-bold" onclick="switchToYear(' + s.year + ')">' + s.year + '</span>', 'text-left') + td(s.gp || '–')
+                        + [0, 1, 2].map(i => {
+                            const x = s[feld][i];
+                            if (!x) return td('–', 'text-left') + td('–') + td('–');
+                            const zusatz = fahrer ? '<div class="text-xs text-tertiary">' + [x.teams.map(teamLink).join(', '), x.alter ? x.alter + ' J.' : ''].filter(Boolean).join(' · ') + '</div>' : '';
+                            return td(fl(x.nation, x.name, s.year) + (fahrer ? fahrerLink(x) : teamLink(x)) + zusatz, 'text-left' + (i ? '' : ' font-bold'), 'white-space:nowrap')
+                                + td(punkte(x.punkte), 'text-center' + (i ? '' : ' accent-gold font-bold')) + td(x.siege || '–');
+                        }).join('')
+                        + td(b ? punkte(a.punkte - b.punkte) : '–')
+                        + (fahrer ? td(s.entschieden ? s.entschieden[0] + '/' + s.entschieden[1] : '–') : '');
+                });
+                return tabelle([['Saison', 1], ['GP'], ['Weltmeister', 1], ['Punkte'], ['Siege'], ['Vizeweltmeister', 1], ['Punkte'], ['Siege'],
+                    ['Dritter', 1], ['Punkte'], ['Siege'], ['Vorsprung'], ...(fahrer ? [['Entschieden']] : [])], zeilen,
+                    fahrer ? 'Alter: im Kalenderjahr erreicht. Entschieden: Rennen, nach dem der Titel rechnerisch feststand.'
+                           : 'Echte Konstrukteurs-WM erst ab 1958, gewertet je Chassis und Motor.');
+            }
+            if (ansicht === 'fahrer') {
+                const zeilen = rangliste(sammeln(weltmeister), z => z.jahre.length).map(z => td(z.platz + '.')
+                    + td(fl(z.e.nation, z.e.name, z.e.jahr) + fahrerLink(z.e), 'text-left font-bold', 'white-space:nowrap')
+                    + td(z.jahre.length, 'text-center accent-gold font-bold') + td(_wmJahre(z.jahre), 'text-left')
+                    + td(zaehlen(z.alle.flatMap(e => e.teams.map(t => ({ ...t, key: teamSlug(t.name), jahr: e.jahr }))), teamLink) || '–', 'text-left'));
+                return tabelle([['Platz'], ['Fahrer', 1], ['Titel'], ['Jahre', 1], ['Konstrukteure', 1]], zeilen,
+                    zeilen.length + ' Weltmeister in ' + weltmeister.length + ' Saisons. Wer in einer Titelsaison für zwei Teams punktete, zählt bei beiden.');
+            }
+            if (ansicht === 'fahrernation' || ansicht === 'teamnation') {
+                const fahrer = ansicht === 'fahrernation';
+                const zeilen = rangliste(sammeln((fahrer ? weltmeister : teamMeister).map(e => ({ ...e, wer: e.key, key: e.nation || '?' }))), z => z.jahre.length).map(z => {
+                    const wer = z.alle.map(e => ({ ...e, key: e.wer }));
+                    return td(z.platz + '.') + td(z.key === '?' ? 'unbekannt' : fl(z.key, null, z.e.jahr) + nationDisplayName(z.key, z.e.jahr), 'text-left font-bold', 'white-space:nowrap')
+                        + td(z.jahre.length, 'text-center accent-gold font-bold') + td(_wmJahre(z.jahre), 'text-left')
+                        + td(new Set(wer.map(e => e.key)).size) + td(zaehlen(wer, fahrer ? fahrerLink : teamLink), 'text-left');
+                });
+                return tabelle([['Platz'], ['Nation', 1], ['Titel'], ['Jahre', 1], ['Anzahl'], [fahrer ? 'Fahrer' : 'Konstrukteure', 1]], zeilen);
+            }
+            if (ansicht === 'team') {
+                const t = new Map();
+                const zeile = e => { const k = teamSlug(e.name); if (!t.has(k)) t.set(k, { jahre: [], fahrerJahre: [] }); const z = t.get(k); z.e = e; return z; };
+                for (const s of saisons) {
+                    if (s.teams[0]) zeile(s.teams[0]).jahre.push(s.year);
+                    for (const a of s.fahrer[0]?.teams || []) zeile(a).fahrerJahre.push(s.year);
+                }
+                const nat = _teamNationLookup();
+                // Ohne Konstrukteurstitel hinten, dort nach Fahrertiteln
+                const zeilen = rangliste([...t.values()], z => z.jahre.length * 1000 + (z.jahre.length ? 0 : z.fahrerJahre.length)).map(z =>
+                    td(z.jahre.length ? z.platz + '.' : '–') + td(fl(nat(z.e.name), z.e.name, Math.max(...z.jahre, ...z.fahrerJahre)) + teamLink(z.e), 'text-left font-bold', 'white-space:nowrap')
+                    + td(z.jahre.length || '–', 'text-center accent-gold font-bold') + td(_wmJahre(z.jahre) || '–', 'text-left')
+                    + td(z.fahrerJahre.length || '–', 'text-center font-bold') + td(_wmJahre(z.fahrerJahre) || '–', 'text-left'));
+                return tabelle([['Platz'], ['Konstrukteur', 1], ['Konstrukteurstitel'], ['Jahre', 1], ['Fahrertitel'], ['Jahre', 1]], zeilen,
+                    'Ein Fahrertitel zählt für jedes Team, für das der Weltmeister in dieser Saison punktete.');
+            }
+            // Titel in Folge + Weltmeister, deren Team den Konstrukteurstitel verpasst hat
+            const serien = (liste, link, titel) => {
+                const s = [];
+                for (const e of liste) {
+                    const l = s[s.length - 1];
+                    if (l && l.e.key === e.key && e.jahr === l.bis + 1) { l.bis = e.jahr; l.n++; l.e = e; } else s.push({ e, von: e.jahr, bis: e.jahr, n: 1 });
+                }
+                return tabelle([['Titel'], [titel, 1], ['Jahre', 1]], s.filter(x => x.n > 1).sort((a, b) => b.n - a.n || a.von - b.von).map(x =>
+                    td(x.n, 'text-center accent-gold font-bold') + td(fl(x.e.nation, x.e.name, x.bis) + link(x.e), 'text-left font-bold', 'white-space:nowrap')
+                    + td(x.von + '–' + x.bis + (x.bis === letzte ? ' <span class="accent-green">läuft</span>' : ''), 'text-left', 'white-space:nowrap')));
+            };
+            const teamVon = new Map(teamMeister.map(t => [t.jahr, t]));
+            const ohne = weltmeister.filter(w => teamVon.has(w.jahr) && !w.teams.some(t => teamSlug(t.name) === teamVon.get(w.jahr).key));
+            const h3 = t => '<h3 class="font-bold mb-2">' + t + '</h3>';
+            return '<div class="grid md:grid-cols-2 gap-4 mb-4"><div>' + h3('Fahrertitel in Folge') + serien(weltmeister, fahrerLink, 'Fahrer') + '</div><div>'
+                + h3('Konstrukteurstitel in Folge') + serien(teamMeister, teamLink, 'Konstrukteur') + '</div></div>'
+                + h3('Weltmeister ohne Konstrukteurstitel des eigenen Teams')
+                + tabelle([['Saison', 1], ['Weltmeister', 1], ['Team', 1], ['Konstrukteursweltmeister', 1]], ohne.reverse().map(w => td(w.jahr, 'text-left font-bold')
+                    + td(fl(w.nation, w.name, w.jahr) + fahrerLink(w), 'text-left', 'white-space:nowrap') + td(w.teams.map(teamLink).join(', ') || '–', 'text-left')
+                    + td(fl(teamVon.get(w.jahr).nation, teamVon.get(w.jahr).name, w.jahr) + teamLink(teamVon.get(w.jahr)), 'text-left', 'white-space:nowrap')),
+                    ohne.length + ' von ' + teamMeister.length + ' Saisons mit Konstrukteurs-WM.');
+        }
+
         function renderChampions() {
             const allChampions = _championList();
             if (allChampions.length === 0) {
                 return '<p class="text-center text-tertiary p-8">Noch keine abgeschlossenen Saisons.</p>';
             }
+            const _wmNavi = '<div class="flex gap-2 mb-3 flex-wrap">' + _WM_ANSICHTEN.map(([v, l]) => '<button onclick="setWmAnsicht(\'' + v + '\')" aria-pressed="'
+                + (v === _wmAnsicht) + '" class="rounded text-sm font-medium transition ' + (v === _wmAnsicht ? 'btn-primary' : 'bg-secondary') + '" style="padding:.25rem .75rem">' + l + '</button>').join('') + '</div>';
+            if (_wmAnsicht !== 'liste') return _wmNavi + _wmDetail(_wmAnsicht);
             
             const _teamNat = _teamNationLookup();
             const _ats = GAME_STATE.allTimeStATS?.drivers || {};
@@ -58070,8 +58354,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 return renderFlag(nationOfDriverKey(id, h.champion, _ats[id]?.nation), h.champion, h.year) + ' ';
             };
             
-            return `
-                <div class="card rounded-xl overflow-hidden">
+            return _wmNavi + `
+                <div class="card rounded-xl" style="overflow-x:auto">
                     <table class="w-full text-sm">
                         <thead class="bg-secondary">
                             <tr>
