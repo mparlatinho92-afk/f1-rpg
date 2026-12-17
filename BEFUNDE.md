@@ -6138,3 +6138,36 @@ Technikverstöße 25, Untergewicht 15; Anschieben und fremde Hilfe (~30) nicht e
 **Wirkung je Fall** (`tests/dsq-bewertung.js`, ein Rennen nachträglich gestrichen): Saison-Score als Ausfall 0,902 → 0,848 (P1, 1995),
 0,658 → 0,619 (P2, 2015), 0,963 → 0,906 (P3, 1975); jetzt unverändert bis auf den Bonus für die schnellste Runde.
 **Messfalle:** `_getAvgDnfPenalty` zählte die DSQ als Ausfall mit und verschob dadurch den Score aller Ausfälle minimal; jetzt ausgenommen.
+
+### 17.12.2026 (3): Verträge beim Saisonstart, Gastauftritte, verlorene Transfer-Chronik
+**Anlass:** Nutzer-Spielstände 1982 (Arie van Rouven) und 2025_R20 (Tsunoda 2024 zwei Rennen bei Haas).
+
+**Vertragsbruch.** Nicht der Markt, sondern zwei Schritte in `startNewSeason`: `fillEmptyTeamSeats` → `acquireSeatDriver` nahm für ein Top-Team mit
+leerem Cockpit den Schnellsten im Feld ohne Blick auf den Vertrag, `releaseGridFillers` setzte fest verpflichtete Aushilfen wieder frei. Jetzt: erst
+freie Fahrer, dann einer der drei Besten schwächerer Teams, frische Unterschrift (`_movedThisSeason`) tabu, gelockert nur ohne andere Kandidaten.
+Größter Posten war ein dritter Schritt: `_vertreterParken` schickte jeden, der in diesem Jahr **real** nur Vertreter war, in den Pool, auch mit
+Vertrag im Spiel (Schumacher 1991, Mansell 1995, Button 2017). Jetzt gilt ab dem zweiten Jahr der Vertrag, im Startjahr weiter die reale Rolle.
+`tests/wechsel-waechter.js 1955,1970,1990,2010 8 6`, Besitzer-Fahrer und Aushilfen ohne Wintervertrag ausgenommen, vorher → jetzt:
+
+| Start | verlängert, dann anderes Team | laufender Vertrag, anderes Team | Vertrag, aber Pool statt Cockpit | davon ohne Chronik-Eintrag |
+|---|---|---|---|---|
+| 1955 | 32 von 518 → 2 von 548 | 27 von 576 → 5 von 613 | 207 → 171 | 243 → 0 |
+| 1970 | 22 von 410 → 0 von 510 | 29 von 545 → 16 von 573 | 151 → 76 | 163 → 0 |
+| 1990 | 7 von 301 → 0 von 379 | 10 von 685 → 1 von 758 | 110 → 2 | 119 → 1 |
+| 2010 | 0 von 324 → 0 von 362 | 0 von 629 → 0 von 668 | 49 → 3 | 49 → 0 |
+
+(Letzte Spalte zählt anderes Team und Pool zusammen.) Was bleibt, ist gewollt: Rauskauf durch ein Top-Team, Privatier ohne Meldung, Landsmann-Regel,
+keine Meldung in der Saison. Jeder Fall steht mit Grund in der Transfer-Chronik (`_vertragsWaechter`, Rauskauf als `buyout`).
+Kader unverändert (`roster-drift.js`, Fahrer je Team 1974–78: 2,81/2,38/2,43/2,32/2,01 → 2,81/2,38/2,38/2,20/1,97; 1995–99 2,00–2,10 → 2,00).
+
+**Gastauftritte ab 1980.** F1DB bis 2026: hin und zurück nur Streiff 1985, Russell 2020, Lawson 2026. Das Los schickte Fahrer ohne Anlass weg und
+ließ beim Gastteam jemanden grundlos aussetzen. Ab 1980 gibt es drei Wege nicht mehr (Los H, `_leereTeamsBesetzen` aus dem Feld, `_sollUmleitung`:
+Prost/McLaren 1982 als Gast bei Theodore). Neu `_leihfahrerHolen`: kurzer Ausfall (≤ 3 Rennen), dem Team fehlt wirklich ein Wagen, Fahrer eines
+schwächeren Teams, Vertreter daheim. `LEIHE_CHANCE` ab 2020 = 0,25, davor 0 — **geschätzt** aus 2 Fällen, nicht geeicht.
+
+**Transfer-Chronik.** `processTeamChanges` leerte `seasonTransfers` vor dem Archivieren: 13 archivierte Saisons mit 0 Einträgen von unterwegs. Jetzt
+`_unterwegs` / `alleSaisonWechsel()`. Alte Saisons bleiben ohne diese Einträge.
+
+**Messfallen:** (0) Die erste Messung zählte nur Fahrer, die noch im Feld standen; wer in den Pool rutschte, fehlte (1990: 110 Fälle). (1) `startNewSeason` kopiert alle Fahrer per JSON — eine Falle auf dem Objekt geht dabei verloren. (2) Moderne Stammfahrer tragen
+einen vollen `scheduledRaces`-Plan, nicht `null`; „kein Plan = Stammfahrer" fand ab 1990 niemanden. (3) `indy-500-vs-gp.js` ist nicht stabil: im
+alten Stand 3 von 12 Läufen rot (1952/1958 30 statt 33 ± 2 Starter).
