@@ -6113,3 +6113,28 @@ Messfallen: (a) r misst gegen die eigene Tabelle — belegt den Einbau, nicht di
 viele Kurse Landstraßen, Spa alt landet bei ~1,4 statt 1,96. Nachgerechnet auf den echten Kalendern: Landstraße 7,6 Tote gegen real 9,
 Rennstrecke 14,2/13, Stadtkurs 2,2/2 — im Rauschen, darum nicht auf 3,0 nachgeeicht. (c) Ein Lauf allein streut (erste Messung 186/218).
 
+### 17.12.2026: Eine WM-Rangfolge für alle Plätze (`wmRangfolge`)
+**Anlass:** 1975 punktgleich van Rouven / Stewart, kein klarer Weltmeister. Der WM-Stand löste Gleichstände nach Einstellung auf
+(Durchschnittsplatz oder Zieleinfahrten), der Titel sortierte nur nach Punkten: Es gewann, wer zuerst in der Tabelle stand.
+**Regel mit Punkten:** Siege, zweite, dritte … Plätze → direkter Vergleich Rennen → Quali → erste Meldung → Name.
+**Regel punktelos (Nutzer 17.12.2026):** höchste erreichte Stufe (Ziel → gestartet → DNS → DNQ → DNPQ) → Durchschnittsplatz →
+erste Meldung der Saison → direkter Vergleich Rennen → Quali → Name. Einstellung „Gleichstand-Regel“ entfernt. Endrang je Zeile im Archiv (`rang`); ältere
+Saisons nur nach den leichten Feldern, gespeicherter Weltmeister unter Punktgleichen oben. Team-Stufen für den Fahrermarkt unverändert nach Punkten.
+**Häufigkeit** (je eine Saison, `tests/wm-gleichstand.js`): punktgleiche Paare mit Punkten 12 (1955), 10 (1975), 15 (1989), 2 (2012);
+Fahrer ohne Punkte 75 / 27 / 22 / 3. Gleichstände unter Punktefahrern sind also normal, nicht selten.
+**Wirkung auf die Bewertung** (`leistungRelativZumAuto` nutzt den WM-Rang; je 10 Saisons, derselbe Endstand mit alter und neuer
+Reihenfolge bewertet), mittlere Änderung der Zufriedenheit in Punkten, mit Punkten / punktelos: 1955 0,18/5,33 · 1965 0,36/4,13 ·
+1975 0,29/5,39 · 1985 0,35/3,06 · 1995 0,24/2,94 · 2015 0,08/0,30; größte Einzeländerung 22. Unter 40 fallen fast gleich viele:
+139 → 153 (1955, n 609), 185 → 183, 128 → 130, 60 → 58, 49 → 48, 30 → 30. Entlassungsquoten über mehrere Saisons nicht gemessen.
+**Messfallen:** (a) Der direkte Vergleich geht bei drei Gleichen im Kreis, als Sortierfunktion liefert er je nach Startreihenfolge
+anderes — darum Duell-Bilanz in der Gruppe. (b) Test immer mit umgedrehter Tabellenreihenfolge, sonst gewinnt der Zufall unbemerkt richtig.
+
+### 17.12.2026 (2): Disqualifikation in der Fahrerbewertung
+**Vorher** zählte eine DSQ in der Bewertung wie ein Ausfall: Abzug im Saison-Score, kein Zielplatz, Teamduell verloren. **Jetzt** (Nutzer) zählt der
+Platz auf der Straße (`strassenPlaetze`, aus `dsqFahrPos`); WM-Stand, Statistik und angezeigte Duelle (rW/rL) bleiben offiziell, die Bewertung
+dreht das Duell über `h2hSeason.dsqPlus`. Verlorene Punkte wirken weiter über den WM-Rang.
+**Begründung aus F1DB:** 161 DSQ-Zeilen, nur rund 25 klare Fahrerfehler (rote Ampel 6, Fehlstart 5, rückwärts in der Box 3, schwarze Flagge 2 …);
+Technikverstöße 25, Untergewicht 15; Anschieben und fremde Hilfe (~30) nicht eindeutig. Im Spiel trifft die DSQ einen Zufälligen im Ziel.
+**Wirkung je Fall** (`tests/dsq-bewertung.js`, ein Rennen nachträglich gestrichen): Saison-Score als Ausfall 0,902 → 0,848 (P1, 1995),
+0,658 → 0,619 (P2, 2015), 0,963 → 0,906 (P3, 1975); jetzt unverändert bis auf den Bonus für die schnellste Runde.
+**Messfalle:** `_getAvgDnfPenalty` zählte die DSQ als Ausfall mit und verschob dadurch den Score aller Ausfälle minimal; jetzt ausgenommen.

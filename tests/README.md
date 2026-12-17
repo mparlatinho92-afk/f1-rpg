@@ -701,3 +701,11 @@ Stammfahrer-Filter zählen Freitags- und Rookie-Fahrer.
 ### `teilzeit-aufstieg.js` — Teilzeitfahrer im Folgejahr (11.12.2026)
 `node tests/teilzeit-aufstieg.js --real` (F1DB je Dekade; `--von=1979` Fenster passend zum Sim-Lauf, 8 Saisons = 7 Übergänge, mit 95-%-Spanne — gegen die Dekade zu vergleichen ist eine Messfalle) und `node tests/teilzeit-aufstieg.js 1960 8 3` (Sim, ≈ 3 min):
 Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: real ab 1980 nur 13–14 Fälle mit Punkten je Dekade.
+
+## WM-Rangfolge-Wächter — `wm-gleichstand.js` (17.12.2026)
+
+`node tests/wm-gleichstand.js [1955,1975,1989,2012]` (Browser): gestellte Gleichstände je Stufe (mit Punkten und punktelos, jeweils mit umgedrehter Tabellenreihenfolge), Archiv mit und ohne `rang`, dann je Jahr eine Saison mit erzwungenem Titel-Gleichstand: WM-Stand, Matrix, Übersicht, Saisonende-Fenster, Titelmeldung und Archiv müssen denselben Weltmeister nennen, alle Plätze nach dem Archivieren gleich bleiben. Nach jeder Änderung an `wmRangfolge`, `applyRaceResults` oder der Archivierung laufen lassen. Zahlen `BEFUNDE.md` 17.12.2026.
+
+## DSQ-Bewertungs-Wächter — `dsq-bewertung.js` (17.12.2026)
+
+`node tests/dsq-bewertung.js [1975,1995,2015]` (Browser): disqualifiziert je Jahr einen Podiumsfahrer nachträglich. Saison-Score und Platz-Anteil müssen bleiben, das Teamduell offiziell verloren (rW/rL), in der Bewertung gewonnen (`dsqPlus`). Zahlen `BEFUNDE.md` 17.12.2026 (2).
