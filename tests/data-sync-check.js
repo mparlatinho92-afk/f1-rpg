@@ -52,7 +52,7 @@ const LEIT = {
     'data/presence.js':        ['TEAM_PRESENCE'],
     'data/driver-starts.js':   ['DRIVER_STARTS'],
     'data/venue-pull.js':      ['VENUE_PULL'],
-    'data/race-grid.js':       ['RACE_GRID'],
+    'data/race-grid.js':       ['RACE_GRID', 'RACE_DNQ'],
     'data/home-only.js':       ['HOME_ONLY_DRIVERS', 'HOME_ONLY_CONSTRUCTORS',
                                 'SINGLE_DRIVER_CONSTRUCTORS', 'HOME_NATION_ALIAS'],
     'data/places.js':          ['CIRCUIT_PLACES'],

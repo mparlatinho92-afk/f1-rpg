@@ -710,6 +710,10 @@ Teilzeitfahrer mit/ohne Punkte → Folgejahr Stamm / Teilzeit / weg. Messfalle: 
 
 `node tests/dsq-bewertung.js [1975,1995,2015]` (Browser): disqualifiziert je Jahr einen Podiumsfahrer nachträglich. Saison-Score und Platz-Anteil müssen bleiben, das Teamduell offiziell verloren (rW/rL), in der Bewertung gewonnen (`dsqPlus`). Zahlen `BEFUNDE.md` 17.12.2026 (2).
 
+## Schein-DNQ und Boykotte — `schein-dnq.js` (17.12.2026)
+
+`node tests/schein-dnq.js [von=1950] [bis=1995] [Läufe=4] [--datei=andere.html]` (Browser, alles ~3 Min.): DNQ je Rennen gegen F1DB; rot, sobald ein Rennen ohne reales DNQ im Mittel ≥ 1 hat. Zeigt auch Starter und die Boykotte (wer fuhr wie oft): `schein-dnq.js 1982 1982 40`. Zahlen `BEFUNDE.md` 17.12.2026 (5).
+
 ## Team-Einstieg — `team-einstieg.js` (17.12.2026)
 
 `node tests/team-einstieg.js [1970,1966] [Läufe=12] [--datei=andere.html]` (Browser, 40 Läufe je Start ~1 Min.): Tyrrell 1970 – ein Wagen ab dem ausgelosten Rennen, starker Fahrer, Eintrag in der Chronik, 1971 noch dort; dazu Auto-Rang und WM-Platz bis 1973. Rot ab mehr als 10 % Ausreißern (Tod, Verletzung). Zahlen `BEFUNDE.md` 17.12.2026 (4).

@@ -83,6 +83,18 @@ for (const r of rennen) {
     else zeile[cid] = S;
 }
 
+// Reale Nichtqualifizierte (DNQ + DNPQ) je Rennen aus F1DB: Melder = Starter + dieser Wert. Nur Werte > 0.
+// Nicht aus der CSV: G − S enthaelt dort auch DNS, die im Spiel ihre eigene Rate haben.
+const lies = f => JSON.parse(fs.readFileSync(path.join(ROOT, 'f1db-json-splitted', f), 'utf8'));
+const rennVon = Object.fromEntries(lies('f1db-races.json').map(r => [r.id, r]));
+const gescheitert = {};
+for (const e of lies('f1db-races-race-results.json')) {
+    const r = rennVon[e.raceId];
+    if (!/^DN(Q|PQ)$/.test(e.positionText) || r.grandPrixId === 'indianapolis' || !(out[r.year] || {})[r.circuitId]) continue;
+    const z = gescheitert[r.year] = gescheitert[r.year] || {};
+    (z[r.circuitId] = z[r.circuitId] || new Set()).add(e.driverId);
+}
+
 const jahre = Object.keys(out).map(Number).sort((a, b) => a - b);
 console.log(`Rennzeilen:            ${rennen.length}  (Summenzeilen aussortiert: ${summen})`);
 console.log(`Uebernommen:           ${jahre.reduce((s, y) => s + Object.keys(out[y]).length, 0)} Rennen in ${jahre.length} Saisons`);
@@ -117,6 +129,11 @@ const block = `        // RACE_GRID — Starterzahl und Vor-Qualifikation JE EIN
         // ${jahre.reduce((s, y) => s + Object.keys(out[y]).length, 0)} Rennen, ${jahre[0]}-${jahre[jahre.length - 1]}, davon ${mitVorQuali} mit Vor-Qualifikation.
         const RACE_GRID = {
             ${body}
+        };
+        // RACE_DNQ — real Nichtqualifizierte (DNQ + DNPQ) je Rennen, aus F1DB. Fehlt ein Rennen aus RACE_GRID hier,
+        // gab es dort KEINE: wer ueber der Starterzahl liegt, hat real gar nicht gemeldet (_meldeAbsagen in index.html).
+        const RACE_DNQ = {
+            ${Object.keys(gescheitert).map(y => y + ':{' + Object.keys(gescheitert[y]).sort().map(c => JSON.stringify(c) + ':' + gescheitert[y][c].size).join(',') + '}').join(',\n            ')}
         };
 `;
 

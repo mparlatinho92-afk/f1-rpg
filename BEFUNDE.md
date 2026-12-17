@@ -289,7 +289,7 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
   −0,3 → −0,3 · 1960 −0,6 → −0,5 · 1975 +0,1 → +0,2 · 1985 −1,1 → −0,9. Ticker-Parität 40/40.
 - **Bekannte Abweichung je Strecke:** Aintree 1955 25,0 → 19,6 (real 26) — britische Teams brachten zum Heimrennen
   MEHR Wagen, das steckt im (ausgeschalteten) Wagen-Soll. Kyalami 1985 19,2 → 24,2 (real 21): der reale Boykott
-  (Ligier, Renault) ist ein Grund, den der Würfel nicht kennt. Streuung über die Strecken ab 1980 kleiner (1985 SD
+  (Ligier, Renault) ist ein Grund, den der Würfel nicht kennt (seit 17.12.2026 eigene Boykott-Regel, s. dort (5)). Streuung über die Strecken ab 1980 kleiner (1985 SD
   1,7 → 0,7), weil `VENUE_PULL` dort bewusst 1,0 ist.
 - **Gast-Umleitung versucht (02.12.2026, AUS; Code bleibt, `WAGEN_SOLL_AKTIV = false`):** `_sollUmleitung` (Ende von `applyGuestMoves`) schickt den
   Überzähligen eines Rennens als Gast zu einem Team mit freiem Soll-Platz; Teams ohne TEAM_CARS-Eintrag mit bekannter
@@ -6185,3 +6185,26 @@ In 3 Läufen war er 1971 weg; in der Vormessung waren solche Fälle Unfalltod, f
 ersten Winter beendeten Rindt und Clark ihre Karriere nach realem Vorbild → `_aufbauBis` sperrt beides für dieses Jahr. (2) `_vertretung` bleibt nach einer
 Vertretung für immer am Fahrer; ohne Jahresprüfung fehlten Stewart, Ickx und Amon in der Auswahl und ein 72er rückte nach (galt auch für
 `_leihfahrerHolen`, dort behoben).
+
+### 17.12.2026 (5): Schein-DNQ – wer real nicht meldete, scheitert nicht an der Quali
+
+**Ursache:** `RACE_GRID` kennt nur die Starter. Blieb das Feld real klein, weil weniger meldeten, machte der Startplatz-Deckel jeden Überzähligen zum DNQ.
+Neu: `RACE_DNQ` (F1DB, DNQ + DNPQ je Rennen, aus `tools/build-race-grid.js`) und `_meldeAbsagen`: über Starter + reale DNQ (bei realen DNQ + 3 Luft) meldet niemand.
+`tests/schein-dnq.js` 1950–95 je 4 Startsaisons, vorher → jetzt:
+
+| | real | vorher | jetzt |
+|---|---|---|---|
+| DNQ je Rennen, 283 Rennen ohne reales DNQ | 0 | 1,71 (64 Rennen ≥ 3) | 0,00 |
+| DNQ je Rennen, 287 Rennen mit realem DNQ | 4,70 | 4,47 | 4,56 |
+| davon 1950er | 6,13 | 4,66 | 3,59 |
+| Starter, Rennen ohne reales DNQ | 21,99 | 20,72 | 20,82 |
+
+Fortgesetzte Spielstände (5 × 10 Saisons ab 1952–79): 0 von 278 Rennen mit Schein-DNQ.
+
+**Boykotte werden ausgelost** (`BOYKOTTE`, Wahrscheinlichkeit je Nation, gesetzt, nicht gemessen). Imola 1982 (real 14 Wagen): 40 Läufe 12–14 Starter, Ferrari, Alfa Romeo, Osella
+immer, ATS 33, Renault 27, Ligier 18, jedes britische Team 4–14. Kyalami 1985 (real 20): 16–20 Starter, Ligier in 4 von 40. Hinweis am Rennergebnis, auch im Archiv.
+Wer real nur das Boykott-Rennen ausließ, hat 15 von 16 Rennen; der Streckenwurf verteilte diese Lücke bisher auf ein beliebiges anderes Rennen (behoben für Team und Fahrer).
+
+**Messfallen:** (1) `team.nation` ist fast immer der Platzhalter 🏁; Teamland nur über `nationOfTeamKey`. Die erste Fassung ließ Ferrari in Imola jedes zweite Mal fehlen.
+Dieselbe Lücke haben `_praesenzWurf` und `_zweitwagenPlan` (Heimsog der Teams wirkt dort nur bei den Sonderfällen) — **nicht geändert**. (2) Britische GPs der 1950er haben schon
+vorher viel zu wenige Starter (1954 real 31, Spiel 16; 1956 real 28, Spiel 13). (3) Rund 3 % der Zielabstände sind negativ („+-7.241“), auch vorher (240 von 8.537).
