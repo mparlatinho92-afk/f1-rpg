@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.103</title>
+    <title>F1 RPG v0.9.21.104</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.103 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.104 (aktuell) - 17.12.2026</div>
+                            <div>&#8226; NEU: Nekrolog zeigt reale tödliche Unfälle vor dem Spielstart (Motorsport Memorial) unter einer Trennlinie, eingeordnet in die vier Filter</div>
+                            <div>&#8226; FIX: Tod durch Spätfolge zeigt Unfallrennen statt Todesrennen</div>
+                            <div>&#8226; FIX: Nachruf von Pool-Toten ohne Karrierebilanz</div>
+                            <div>&#8226; FIX: Anlass 1000 km ... im Nekrolog abgeschnitten</div>
+                            <div class="font-bold text-slate-400">v0.9.21.103 - 17.12.2026</div>
                             <div>&#8226; NEU: Weltmeister-Tab mit Detail-Tabellen (Top 3 je Saison, nach Fahrer, Nation und Konstrukteur, Titel in Folge)</div>
                             <div>&#8226; FIX: Weltmeister-Uebersicht auf dem Handy nicht mehr abgeschnitten</div>
                             <div class="font-bold text-slate-400">v0.9.21.102 - 17.12.2026</div>
@@ -4690,7 +4695,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.103';
+        const VERSION = '0.9.21.104';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -37506,31 +37511,113 @@
         function _necroObit(d, year) {
             if (!d || !d.name || typeof obituaryText !== 'function') return '';
             let drv = null, stats = d.obitStats || null;
-            if (d.histId !== undefined || d.birthYear !== undefined) {
+            if (d.real) {
+                // Realer Fall vor dem Spielstart: Bilanz aus der All-Time-Statistik, die vor
+                // dem Spielstart nur die echte Karriere enthält.
+                drv = { histId: d.histId, birthYear: d.birthYear, debutYear: d.debutYear, id: d.driver };
+                stats = GAME_STATE.allTimeStATS?.drivers?.[d.histId] || null;
+            } else if (d.histId !== undefined || d.birthYear !== undefined) {
                 drv = { histId: d.histId || null, birthYear: d.birthYear || null, id: d.driver };
             } else if (d.driver) {
                 drv = GAME_STATE.drivers.find(x => x.id === d.driver) || null;
                 if (!stats && drv) stats = GAME_STATE.allTimeStATS?.drivers?.[drv.histId || drv.id] || null;
             }
+            // Tote aus dem Reserve-Pool: der Eintrag trägt weder histId noch obitStats, und der
+            // Fahrer ist aus Pool und Kader verschwunden — sonst fehlt die Bilanz im Nachruf
+            // (Spielstand 1982–1998: Boesel, Fabre). Rückfall über den Namen, nur in der Anzeige.
+            if (!stats && d.name && GAME_STATE.allTimeStATS?.drivers) {
+                const nm = d.name.toLowerCase().trim();
+                const hit = Object.entries(GAME_STATE.allTimeStATS.drivers)
+                    .find(([k, x]) => !k.startsWith('_cx_') && String(x?.name || '').toLowerCase().trim() === nm);
+                if (hit) {
+                    stats = hit[1];
+                    if (!drv) {
+                        const dob = _isGeneratedId(hit[0]) ? null : _dobLookup(hit[0]);
+                        drv = { histId: _isGeneratedId(hit[0]) ? null : hit[0], birthYear: dob ? +dob.slice(0, 4) : null, id: d.driver };
+                    }
+                }
+            }
             return obituaryText(d.name, drv, stats, year, 'death');
         }
 
+        // Reale tödliche Unfälle VOR dem Spielstart (data/fatal-accidents.js, Motorsport
+        // Memorial, ≤ 10 Jahre nach der letzten F1-Saison). Dieselbe Grenze wie im
+        // Steckbrief: Unfalljahr < erstes simuliertes Jahr, ab dann entscheidet die Sim.
+        // Einordnung in die Filter wie bei simulierten Fällen:
+        //   wm    – Training/Qualifying/Rennen eines WM-Laufs (Indy 500 bis 1960 zählt mit)
+        //   nonwm – alles andere mit F1-Cockpit im Unfalljahr (Testfahrt, Sportwagen …)
+        //   pool  – kein F1-Cockpit im Unfalljahr
+        // Nichts davon wird gespeichert, die Liste entsteht bei jedem Öffnen neu.
+        function _necroRealSeasons() {
+            if (typeof REAL_FATAL_ACCIDENTS === 'undefined') return [];
+            const spielStart = Math.min(GAME_STATE.currentYear || 9999,
+                ...(GAME_STATE.history || []).map(h => h.year || 9999));
+            const WM_ART = { 'Rennen': 'race', 'Training': 'training', 'Warm-up': 'training', 'Qualifikation': 'qualifying' };
+            const proJahr = {};
+            for (const [slug, r] of Object.entries(REAL_FATAL_ACCIDENTS)) {
+                const uj = +String(r.unfall || r.tod).slice(0, 4);
+                if (!uj || uj >= spielStart) continue;
+                const ctors = (typeof getDriverConstructors === 'function') ? getDriverConstructors(slug) : {};
+                const imJahr = ctors[uj] || [];
+                const indyWm = uj <= 1960 && /500 Mile Sweepstakes|Indianapolis Sweepstakes/.test(r.anlass || '')
+                    && String(r.unfall).slice(5, 7) === '05';
+                const wm = (r.serie === 'Formel-1-WM' || indyWm) && WM_ART[r.art];
+                // Ortsangaben tragen teils die Namensgeschichte der Strecke ("Zeltweg, called
+                // Österreichring from 1969 …") — nur den Ort zeigen.
+                const ortKurz = String(r.ort || '').replace(/,\s*(called|offic?ially)\b.*$/i, '');
+                const ort = (r.anlass && r.anlass !== 'Formel-1-WM' ? r.anlass : '')
+                    + (ortKurz && ortKurz !== r.anlass ? `${r.anlass && r.anlass !== 'Formel-1-WM' ? ' · ' : ''}${ortKurz}` : '');
+                const tj = +String(r.tod).slice(0, 4);
+                const dob = _dobLookup(slug);
+                const jahre = Object.keys(ctors).map(Number);
+                (proJahr[uj] = proJahr[uj] || []).push({
+                    real: true, driver: slug, histId: slug,
+                    name: (typeof HIST_NAMES !== 'undefined' && HIST_NAMES[slug]) || slug,
+                    team: imJahr.length ? imJahr.map(formatConstructorName).join(' / ') : 'ohne Cockpit',
+                    fromPool: !imJahr.length,
+                    fatalSession: wm ? WM_ART[r.art] : 'nonwm',
+                    realArt: wm ? '' : r.art,
+                    raceName: ort,
+                    datum: r.unfall,
+                    todJahr: tj !== uj ? tj : null,
+                    birthYear: dob ? +dob.slice(0, 4) : null,
+                    debutYear: jahre.length ? Math.min(...jahre) : null
+                });
+            }
+            return Object.entries(proJahr).map(([y, deaths]) => ({
+                year: +y, real: true,
+                deaths: deaths.sort((a, b) => String(a.datum).localeCompare(String(b.datum)))
+            }));
+        }
+
         function renderNecrology() {
-            const seasons = _allChronSeasons();
-            const SESS = { training: '🔧 Training', qualifying: '⏱️ Qualifying', quali: '⏱️ Qualifying', race: '🏁 Rennen' };
+            const realSaisons = _necroRealSeasons();
+            const seasons = _allChronSeasons().concat(realSaisons);
+            const SESS = { training: '🔧 Training', qualifying: '⏱️ Qualifying', quali: '⏱️ Qualifying', race: '🏁 Rennen', spaetfolge: '🩹 Spätfolge' };
             const zaehler = { all: 0, wm: 0, nonwm: 0, pool: 0 };
             seasons.forEach(s => (s.deaths || []).forEach(d => { zaehler.all++; zaehler[_necroArt(d)]++; }));
-            let total = 0;
+            let total = 0, totalReal = 0, realTrennerGesetzt = false;
             const blocks = seasons.slice().sort((a, b) => b.year - a.year).map(s => {
                 const deaths = (s.deaths || []).slice()
                     .filter(d => necroFilter === 'all' || _necroArt(d) === necroFilter)
                     .sort((a, b) => (a.race || 0) - (b.race || 0));
                 if (deaths.length === 0) return '';
                 total += deaths.length;
+                if (s.real) totalReal += deaths.length;
                 const rows = deaths.map(d => {
-                    const round = (typeof d.race === 'number') ? ` · Runde ${d.race + 1}` : '';
-                    const sess = SESS[d.fatalSession] || '';
-                    const where = d.raceName ? d.raceName.replace(/^\d{4}\s+/, '') : '';
+                    const round = (typeof d.race === 'number' && d.fatalSession !== 'spaetfolge') ? ` · Runde ${d.race + 1}`
+                        : d.real && d.datum ? ` · ${d.datum.split('-').reverse().join('.')}` : '';
+                    const sess = SESS[d.fatalSession] || d.realArt || '';
+                    const realMarke = d.real
+                        ? ` <span class="text-xs text-tertiary" title="Realer Unfall vor dem Spielstart (Motorsport Memorial)">📜 real${d.todJahr ? ` · † ${d.todJahr}` : ''}</span>` : '';
+                    // Jahr vorn abschneiden nur bei simulierten Namen ("1986 Belgian Grand Prix");
+                    // reale Anlässe beginnen auch mit "1000 km …".
+                    // Spätfolge: raceName/race ist das Rennen, NACH dem der Fahrer starb, nicht der
+                    // Unfallort ("1960 Indianapolis 500" für Cabianca nach Monza 1959). Beides nennen.
+                    const where = !d.raceName ? '' : d.real ? d.raceName
+                        : d.fatalSession === 'spaetfolge' && d.unfallRennen
+                            ? `Unfall ${d.unfallRennen} · verstorben nach ${d.raceName.replace(/^\d{4}\s+/, '')}`
+                        : d.raceName.replace(/^\d{4}\s+/, '');
                     const rep = d.replacement || d.replacementName;
                     const obit = _necroObit(d, s.year);
                     return `
@@ -37538,7 +37625,7 @@
                             <div style="min-width:0;">
                                 <div class="text-sm">💀 ${d.driver
                                     ? `<b class="driver-link cursor-pointer" onclick="openDriverProfile('${d.driver}')">${d.name || '?'}</b>`
-                                    : `<b>${d.name || '?'}</b>`} <span class="text-tertiary">(${d.team || '?'})</span></div>
+                                    : `<b>${d.name || '?'}</b>`} <span class="text-tertiary">(${d.team || '?'})</span>${realMarke}</div>
                                 <div class="text-xs text-tertiary mt-0.5">${[where, sess].filter(Boolean).join(' · ')}${round}</div>
                                 ${rep ? `<div class="text-xs mt-0.5">↳ Sitz übernahm ${d.replacementId
                                     ? `<b class="driver-link cursor-pointer" onclick="openDriverProfile('${d.replacementId}')">${rep}</b>`
@@ -37547,7 +37634,10 @@
                             </div>
                         </div>`;
                 }).join('');
-                return `
+                const trenner = (s.real && !realTrennerGesetzt) ? (realTrennerGesetzt = true, `
+                    <div class="text-xs text-tertiary mb-3 pt-2" style="border-top:1px solid var(--border-color);">
+                        📜 Vor dem Spielstart: reale tödliche Unfälle (Motorsport Memorial; nur bis 10 Jahre nach der letzten F1-Saison)</div>`) : '';
+                return `${trenner}
                     <div class="mb-4">
                         <div class="font-bold text-sm mb-1" style="color:#f87171;">${s.year} <span class="text-xs text-tertiary">(${deaths.length})</span></div>
                         ${rows}
@@ -37567,7 +37657,7 @@
                     ${knopf('nonwm', '🌍 Außerhalb der WM')}
                     ${knopf('pool', '🚫 Ohne Cockpit')}
                 </div>
-                <div class="mb-3 text-sm text-tertiary">💀 <b>${total}</b> tödliche Unfälle${necroFilter !== 'all' ? ` in dieser Kategorie (von ${zaehler.all})` : ''} · neueste Saison oben</div>
+                <div class="mb-3 text-sm text-tertiary">💀 <b>${total}</b> tödliche Unfälle${necroFilter !== 'all' ? ` in dieser Kategorie (von ${zaehler.all})` : ''}${totalReal ? ` · davon ${total - totalReal} simuliert, ${totalReal} real vor dem Spielstart` : ''} · neueste Saison oben</div>
                 ${blocks || `<div class="text-tertiary text-sm p-4">${leer}</div>`}
             `;
         }
