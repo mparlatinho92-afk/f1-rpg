@@ -750,5 +750,6 @@ Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei 
 Geprüft wird:
 - Die Zahl der realen Fälle vor dem Spielstart entspricht dem Soll aus `REAL_FATAL_ACCIDENTS`, und kein realer Fall liegt ab dem Spielstart.
 - Alle vier Filter zeichnen ohne „undefined“, „NaN“ oder „null“, und es gibt keinen pageerror.
+- Seit 18.12.2026: Todesorte außerhalb der WM passen zu Jahr und Fahrertyp (500 Würfe je Fall), der Zeitpunkt steht da und enthält keine Jahreszahl, und der Nachruf mit einem einzigen Start hat das Verb in der Einzahl. Filterreihe F1/Indy: Die Summe aller sechs Kombinationen ergibt die Gesamtzahl, und jede Knopfzahl stimmt mit der Trefferzahl überein. Ausgegeben werden die Namen je Szene.
 
 Ausgegeben werden die simulierten Todesfälle mit Filterart sowie die spätesten realen Fälle samt Nachruf.

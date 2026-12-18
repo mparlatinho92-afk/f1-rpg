@@ -6,7 +6,8 @@
  *
  * Prüft: reale Fälle (data/fatal-accidents.js) erscheinen genau für Unfalljahre VOR dem Spielstart,
  * keiner ab dem Spielstart; Zählersumme der Filter = Gesamtzahl; jeder Filter zeichnet; kein
- * „undefined"/„NaN"/„null" im Text. Gibt die simulierten Fälle und die Verteilung je Filter aus.
+ * „undefined"/„NaN"/„null" im Text. Dazu die Todesorte außerhalb der WM je Jahr und Fahrertyp (500 Würfe),
+ * der Zeitpunkt ohne Jahreszahl und der Nachruf mit genau einem Start in der Einzahl. Gibt die simulierten Fälle und die Verteilung je Filter aus.
  */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
@@ -50,9 +51,34 @@ const START = zahlen[0] || 1982, SAISONS = zahlen[1] ?? 0;
             texte[f] = txt.match(/💀\s*\d+ tödliche Unfälle[^·]*(· davon [^·]*)?/)?.[0];
         }
         setNecroFilter('all');
+        // Szene F1/Indy: Knopfzahlen, Summe über alle Kombinationen, bekannte Fälle
+        const treffer = () => +renderNecrology().match(/💀 <b>(\d+)<\/b>/)[1];
+        const alleFaelle = treffer(); let summe = 0; const kreuz = {};
+        for (const sz of ['f1', 'indy']) for (const f of ['wm', 'nonwm', 'pool']) {
+            setNecroSzene(sz); setNecroFilter(f); const n = treffer(); summe += n; kreuz[sz + '/' + f] = n;
+            const k = [...renderNecrology().matchAll(/btn-primary">\s*[^<]*<span[^>]*>(\d+)/g)].map(m => +m[1]);
+            if (k.length !== 2 || k.some(x => x !== n)) probleme.push(`Knopfzahl ${k} ≠ ${n} bei ${sz}/${f}`);
+        }
+        setNecroSzene('all'); setNecroFilter('all');
+        if (summe !== alleFaelle) probleme.push(`Szenen-Summe ${summe} ≠ ${alleFaelle}`);
+        const gruppe = {};
+        _allChronSeasons().concat(real).forEach(s => (s.deaths || []).forEach(d => {
+            const k = (s.real ? 'real ' : 'sim ') + _necroSzene(d); (gruppe[k] = gruppe[k] || []).push(d.name); }));
+        // Todesorte: kein F1-Lauf außerhalb der WM nach 1983, AAA nur bis 1955, Indy und F1 getrennt
+        for (const [indy, jahr, verboten] of [[false, 1984, /Nicht-WM|Champ-Car|Midget|Sprint/], [true, 1955, /USAC|Testfahrt|Sportwagen|Nicht-WM/],
+            [true, 1956, /AAA|Testfahrt|Sportwagen|Nicht-WM/]])
+            for (let k = 0; k < 500; k++) { const o = _nonWmOrt(indy, jahr); if (verboten.test(o)) { probleme.push(`Todesort ${o} (${indy ? 'Indy' : 'F1'} ${jahr})`); break; } }
+        _allChronSeasons().forEach(s => (s.deaths || []).forEach(d => {
+            if (/^vor dem .*\b(19|20)\d\d\b/.test(_todesZeitpunkt(d.timing))) probleme.push(`Jahreszahl im Zeitpunkt: ${_todesZeitpunkt(d.timing)}`);
+            if (d.timing && !renderNecrology().includes(_todesZeitpunkt(d.timing))) probleme.push(`Zeitpunkt fehlt: ${d.name}`);
+        }));
+        for (const art of ['death', 'retire']) for (let k = 0; k < 200; k++) {
+            const t = obituaryText('Fahrer ' + k, null, { races: 1 }, 1986, art, { age: 30, retireType: 'age' });
+            if (/(bleiben|stehen|sind) 1 /.test(t)) { probleme.push(`Einzahl: ${t}`); break; }
+        }
         currentTab = 'stATS'; setStATSSubTab('necrology');
         const beispiel = real.slice(-3).flatMap(s => s.deaths.map(d => `${s.year} ${d.name} (${d.team}) ${_necroArt(d)} · ${d.raceName} · ${d.fatalSession}${d.realArt ? '/' + d.realArt : ''} · Nachruf: ${_necroObit(d, s.year).slice(0, 90)}`));
-        return { spielStart, nReal, soll, verteilung, sim, texte, beispiel, probleme };
+        return { kreuz, gruppe, spielStart, nReal, soll, verteilung, sim, texte, beispiel, probleme };
     }, { text: STAND ? fs.readFileSync(STAND, 'utf8') : null, START, SAISONS });
     if (BILDER) {
         fs.mkdirSync(BILDER, { recursive: true });
@@ -71,6 +97,8 @@ const START = zahlen[0] || 1982, SAISONS = zahlen[1] ?? 0;
     await browser.close();
     console.log(`Spielstart ${r.spielStart} · real vor Spielstart ${r.nReal} (Soll ${r.soll}) · WM ${r.verteilung.wm} / außerhalb ${r.verteilung.nonwm} / ohne Cockpit ${r.verteilung.pool}`);
     console.log('Simuliert:'); r.sim.forEach(s => console.log('  ' + s));
+    console.log('Szene:', JSON.stringify(r.kreuz));
+    Object.entries(r.gruppe).forEach(([k, v]) => console.log(`  ${k} (${v.length}): ${v.join(', ')}`));
     console.log('Zähler:'); Object.entries(r.texte).forEach(([k, v]) => console.log(`  ${k}: ${v}`));
     console.log('Späteste reale Fälle:'); r.beispiel.forEach(s => console.log('  ' + s));
     if (r.breite390) console.log(`Breite bei 390 px: ${r.breite390}`);

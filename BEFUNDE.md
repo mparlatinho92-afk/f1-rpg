@@ -6322,6 +6322,25 @@ Die 12 Abweichungen:
 ⚠ **Messfalle:** Die Klassen `overflow-x-auto` und `px-3` stehen im Markup, sind im CSS der `index.html` aber nicht definiert und wirken nicht. Für Scrollkarten `style="overflow-x:auto"` nehmen. Handy 390 px: Top-3-Tabelle 1092 px Seitenbreite vorher, 390 nachher.
 Beobachtung, nicht geändert: die All-Time-Tabelle der Teams ist bei 390 px 648 px breit.
 
+### 18.12.2026: Todesfall-Beobachtungen aus den Spielständen 1964 und 1999 behoben
+
+Die Beobachtungen aus „17.12.2026 (12)“ (unten) sind behoben. Raten und Anzahl der Todesfälle sind unverändert, gespeicherte Orte alter Spielstände bleiben stehen.
+- **Unfallort (`_nonWmOrt`):** „Nicht-WM-Rennen“ nur bis 1983 (letzter Lauf: Race of Champions 1983). Reine Indy-Fahrer ohne Cockpit verunglücken bei Champ-Car, Midget oder Sprint-Car. „AAA-Champ-Car“ heißt ab 1956 „USAC-Champ-Car“, weil die AAA den Motorsport nach 1955 aufgab.
+- Gegenprobe mit je 300 Saisonwürfen 1954, 1958 und 1990: kein Indy-Fahrer an einem F1-Ort, kein F1-Fahrer an einem Indy-Ort, 1990 nur Testfahrt und Sportwagen. Der Pool-Anteil ist dabei erheblich: 1954 waren 112 von 178 Pool-Toten reine Indy-Fahrer, 1958 122 von 143. Vorher bekamen sie alle F1-Orte.
+- **Zeitpunkt (`_todesZeitpunkt`):** Der Nekrolog zeigt ihn jetzt bei Toden außerhalb der WM. ⚠ **Messfalle:** Die Jahreszahl steht je nach Rennen vorn („1986 Belgian Grand Prix“) oder hinten („Grosser Preis von Deutschland 1954“).
+- **Nachruf:** Ein einzelner Start, Sieg oder Titel bekommt das Verb in der Einzahl („steht 1 Grand-Prix-Start“).
+- **McGuire:** Zwei Stellen hatten die Namensregel als Kopie im Code und nutzen jetzt `formatConstructorName`.
+- Nicht geändert: die Menge der Toten ohne Cockpit (simuliert 6, real 26). Die reale Zahl ist eine Obergrenze, kein Sollwert.
+- **F1 und Indy getrennt (`_necroSzene`):** Der Nekrolog hat eine zweite Filterreihe und trennt innerhalb eines Jahres. Anlass war der Eindruck, in einzelnen Jahren stürben zu viele US-Fahrer auf einmal. Die Zahlen widerlegen das (Spielstand 1964 gegen Motorsport Memorial, 1952–1962):
+
+  | | simuliert | real | höchstes Jahr simuliert | höchstes Jahr real |
+  |---|---|---|---|---|
+  | F1 | 23 | 34 | 4 (1961) | 6 (1957, 1958) |
+  | Indy | 21 | 31 | 5 (1959) | 6 (1955) |
+
+  ⚠ **Messfalle:** Die reale Liste zählt auch Ehemalige bis 10 Jahre nach ihrer letzten F1-Saison und ist deshalb eine Obergrenze. Im Spiel endet die Indy-Szene 1960.
+  ⚠ **Messfalle:** `seasonDeaths[].driver` ist eine Kurz-ID („SAMHAN“) und `histId` fehlt bei Pool-Toten. Erkannt werden sie über den Namen als Slug.
+
 ### 17.12.2026 (12): Nekrolog mit realen Fällen vor dem Spielstart, Todesfälle im Spielstand 1982–1998
 
 Der Nekrolog zeigt jetzt auch die realen tödlichen Unfälle aus `data/fatal-accidents.js` (Motorsport Memorial, nur bis 10 Jahre nach der letzten F1-Saison), deren Unfalljahr vor dem ersten simulierten Jahr liegt. Es gilt dieselbe Grenze wie im Steckbrief, nichts davon wird gespeichert.
