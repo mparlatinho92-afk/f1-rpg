@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.104</title>
+    <title>F1 RPG v0.9.21.105</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,14 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.104 (aktuell) - 17.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.105 (aktuell) - 18.12.2026</div>
+                            <div>&#8226; NEU: Nekrolog trennt F1 und Indy, mit eigener Filterreihe (kombinierbar mit WM, außerhalb der WM und ohne Cockpit)</div>
+                            <div>&#8226; NEU: Nekrolog zeigt bei Unfällen außerhalb der WM den Zeitpunkt in der Saison</div>
+                            <div>&#8226; FIX: Indy-Fahrer ohne Cockpit verunglücken nicht mehr an F1-Orten</div>
+                            <div>&#8226; FIX: Nicht-WM-Rennen als Unfallort nur noch bis 1983, Champ Car ab 1956 unter USAC statt AAA</div>
+                            <div>&#8226; FIX: Nachruf mit einem einzigen Start, Sieg oder Titel in der Einzahl</div>
+                            <div>&#8226; FIX: Schreibweise McGuire</div>
+                            <div class="font-bold text-slate-400">v0.9.21.104 - 17.12.2026</div>
                             <div>&#8226; NEU: Nekrolog zeigt reale tödliche Unfälle vor dem Spielstart (Motorsport Memorial) unter einer Trennlinie, eingeordnet in die vier Filter</div>
                             <div>&#8226; FIX: Tod durch Spätfolge zeigt Unfallrennen statt Todesrennen</div>
                             <div>&#8226; FIX: Nachruf von Pool-Toten ohne Karrierebilanz</div>
@@ -4695,7 +4702,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.104';
+        const VERSION = '0.9.21.105';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6011,6 +6018,22 @@
         };
         const NONWM_F1_VENUES   = ['Testfahrt', 'Nicht-WM-Rennen', 'Sportwagen-Rennen'];
         const NONWM_INDY_VENUES = ['AAA-Champ-Car', 'Midget-Rennen', 'Sprint-Car-Rennen'];
+        const NONWM_F1_LETZTES_JAHR = 1983;   // letzter F1-Lauf außerhalb der WM: Race of Champions 1983
+        // Ort eines Todes außerhalb der WM, passend zu Fahrertyp und Jahr.
+        // Die AAA gab den Motorsport nach 1955 ab, ab 1956 hieß der Verband USAC.
+        function _nonWmOrt(isIndy, year) {
+            const orte = isIndy
+                ? NONWM_INDY_VENUES.map(o => year >= 1956 ? o.replace('AAA-', 'USAC-') : o)
+                : NONWM_F1_VENUES.filter(o => o !== 'Nicht-WM-Rennen' || year <= NONWM_F1_LETZTES_JAHR);
+            return orte[Math.floor(Math.random() * orte.length)];
+        }
+        // Zeitpunkt lesbar: "vor dem 1986 Belgian Grand Prix" -> "vor dem Belgian Grand Prix".
+        // Wirkt auch auf alte Spielstände, weil nur die Anzeige gekürzt wird.
+        function _todesZeitpunkt(timing) {
+            return String(timing || '').replace(/^vor dem \d{4}\s+/, 'vor dem ')
+                .replace(/^(vor dem .*\S)\s+\d{4}$/, '$1')
+                .replace(/^vor dem Gro(ß|ss)er\s+Preis\b/, 'vor dem Gro$1en Preis');
+        }
 
         // Historische Grid-Größe pro Jahr (Jahresschnitt, aufgerundet), aus F1DB
         // Ausnahmen (Monaco, Nürburgring/Nordschleife) werden in getGridSize() behandelt
@@ -16303,7 +16326,7 @@
                             <div class="text-sm font-bold" style="color:#fca5a5">🕯️ Aus dem Pool verstorben (${tote.length})</div>
                             <div class="mt-1 text-xs" style="display:flex;flex-direction:column;gap:2px">
                                 ${tote.map(d => `<div><span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.driver}')" style="color:var(--text-neg)">${d.name}</span>
-                                    <span class="text-tertiary">${[d.raceName, d.timing].filter(Boolean).join(' · ')}</span></div>`).join('')}
+                                    <span class="text-tertiary">${[d.raceName, _todesZeitpunkt(d.timing)].filter(Boolean).join(' · ')}</span></div>`).join('')}
                             </div>
                         </div>`;
                     })()}
@@ -16665,6 +16688,7 @@
             for (const c of _allChronSeasons()) for (const d of (c.deaths || [])) {
                 liste.push({ jahr: c.year, name: d.name, histId: d.histId || null, team: d.team || null,
                     session: d.fatalSession || null,
+                    szene: _necroSzene(d),  // f1 | indy
                     ebene: _necroArt(d),   // wm | nonwm | pool – dieselbe Einteilung wie der Nekrolog
                     // Messfalle CLAUDE.md: seasonDeaths enthält auch Nicht-WM-Tode – WM-Renntod nur so zählen
                     wmRennTod: d.fatalSession === 'race',
@@ -23664,7 +23688,6 @@
             if (f1Rate <= 0 && indyRate <= 0) return;
             const nRaces = (GAME_STATE.races || []).length;
             if (nRaces === 0) return;
-            const _pick = arr => arr[Math.floor(Math.random() * arr.length)];
             // „Aktiv" heißt VORGESEHEN, nicht „schon gefahren". Wer erst ab Rennen 3
             // gemeldet ist und vorher stirbt, gehört trotzdem zur Nennung — genau der
             // Fall Gary Hocking, der 1962 gemeldet war und vor seinem Einsatz starb.
@@ -23679,7 +23702,7 @@
                     if (rate <= 0 || Math.random() >= rate) return;
                     GAME_STATE.pendingNonWMDeaths.push({
                         driverId: d.id, name: d.name,
-                        venue: _pick(isIndy ? NONWM_INDY_VENUES : NONWM_F1_VENUES),
+                        venue: _nonWmOrt(isIndy, year),
                         nonwmType: isIndy ? 'indy' : 'f1',
                         afterRace: Math.floor(Math.random() * (nRaces + 1))  // 0..nRaces
                     });
@@ -23719,10 +23742,12 @@
                 _hatGefahren(d));
             const poolOpfer = Math.min(poolKand.length, _poissonDraw(f1Rate * cockpitZahl * 0.5));
             for (const d of _weightedDraw(poolKand, poolKand.map(() => 1), poolOpfer)) {
+                // Reine Indy-Fahrer verunglücken in ihrer eigenen Szene, nicht im Sportwagen (Hanks, Keller).
+                const isIndy = !!(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id));
                 GAME_STATE.pendingNonWMDeaths.push({
                     driverId: d.id, name: d.name,
-                    venue: _pick(NONWM_F1_VENUES),
-                    nonwmType: 'f1', fromPool: true,
+                    venue: _nonWmOrt(isIndy, year),
+                    nonwmType: isIndy ? 'indy' : 'f1', fromPool: true,
                     afterRace: Math.floor(Math.random() * (nRaces + 1))
                 });
             }
@@ -26276,7 +26301,15 @@
                 const wpool = (T.peakText && wg.mitZenit.length) ? wg.mitZenit.concat(wg.ohneZenit) : wg.ohneZenit;
                 s.push(cap(_recapFill(_recapPick(rng, wpool), T)));
             }
-            if (T.bilanz) s.push(cap(_recapFill(_recapPick(rng, bank.stats), T)));
+            // Ein einziger Baustein in Einzahl ("1 Grand-Prix-Start") braucht das Verb in Einzahl.
+            if (T.bilanz) {
+                let satz = _recapPick(rng, bank.stats);
+                if (/^1 \S+$/.test(T.bilanz)) satz = satz
+                    .replace('bleiben {bilanz}', 'bleibt {bilanz}')
+                    .replace('stehen {bilanz}', 'steht {bilanz}')
+                    .replace('sind {bilanz}', 'ist {bilanz}');
+                s.push(cap(_recapFill(satz, T)));
+            }
             s.push(cap(_recapFill(_recapPick(rng, bank.close), T)));
             return s.join(' ');
         }
@@ -33590,7 +33623,7 @@
                 
                 // Pretty-print constructor name
                 function prettyTeam(id) {
-                    return id.split('-').map(w => ({'fry':'Fry','red':'Red','mclaren':'McLaren'}[w.toLowerCase()] || (w.length <= 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))).join(' ');
+                    return formatConstructorName(id);
                 }
                 
                 const teamResults = Object.entries(teamMap)
@@ -34419,7 +34452,7 @@
                 <div class="card p-4 rounded-xl mb-4" style="border:1px solid rgba(239,68,68,0.4)">
                     <div class="text-sm font-bold text-red-400 mb-2">💀 Tödliche Unfälle außerhalb der WM (${_nonWMDeaths.length})</div>
                     ${_nonWMDeaths.map(d => `
-                        <div class="text-sm text-secondary pl-2 mb-1">• ${d.driver ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.driver}')">${d.name}</span>` : d.name} <span class="text-tertiary">(${d.raceName})</span>${d.timing ? ` <span class="text-tertiary text-xs">— ${d.timing}</span>` : ''}${d.replacement ? ` <span class="text-tertiary text-xs">→ ersetzt durch ${d.replacementId ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.replacementId}')">${d.replacement}</span>` : d.replacement}</span>` : ''}</div>
+                        <div class="text-sm text-secondary pl-2 mb-1">• ${d.driver ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.driver}')">${d.name}</span>` : d.name} <span class="text-tertiary">(${d.raceName})</span>${d.timing ? ` <span class="text-tertiary text-xs">— ${_todesZeitpunkt(d.timing)}</span>` : ''}${d.replacement ? ` <span class="text-tertiary text-xs">→ ersetzt durch ${d.replacementId ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.replacementId}')">${d.replacement}</span>` : d.replacement}</span>` : ''}</div>
                     `).join('')}
                 </div>`;
 
@@ -34515,7 +34548,7 @@
                                                 const _wo = d.fromPool ? 'ohne Cockpit' : (d.team || '');
                                                 return `<div style="line-height:1.5">
                                                     <span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.driver}')" style="color:var(--text-neg)">${d.name}</span>
-                                                    <span class="text-tertiary"> (${[d.raceName, d.timing, _wo].filter(Boolean).join(', ')})</span>
+                                                    <span class="text-tertiary"> (${[d.raceName, _todesZeitpunkt(d.timing), _wo].filter(Boolean).join(', ')})</span>
                                                 </div>`;
                                             }
                                             const _sess = d.fatalSession === 'training' ? 'Training' : d.fatalSession === 'qualifying' ? 'Qualifying' : 'Rennen';
@@ -34860,10 +34893,7 @@
                         
                         if (constructorId) {
                             // Formatiere ID zu Name
-                            const _so = {'iso-marlboro':'Iso-Marlboro'};
-                            constructorName = _so[constructorId.toLowerCase()] || constructorId.split('-').map(w =>
-                                ({'fry':'Fry','red':'Red','mclaren':'McLaren','osca':'O.S.C.A.','alphatauri':'AlphaTauri','de':'De','del':'Del','roy':'Roy','iso':'Iso','rae':'Rae'}[w.toLowerCase()] || (w.length <= 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
-                            ).join(' ');
+                            constructorName = formatConstructorName(constructorId);
                         }
                         
                         if (!constructorName) constructorName = 'Andere';
@@ -35503,7 +35533,7 @@
         // F1DB-Konstrukteur-Slug → Anzeigename ('march' → 'March', 'brm' → 'BRM').
         // Gleiche Sonderfall-Tabelle wie in buildEntryList/prettyTeam – zentral, weil jetzt
         // auch Matrix und globale Suche echte Namen statt roher Slugs zeigen müssen.
-        const _CONSTR_NAME_FIX = { 'fry':'Fry','red':'Red','mclaren':'McLaren','osca':'O.S.C.A.','alphatauri':'AlphaTauri',
+        const _CONSTR_NAME_FIX = { 'fry':'Fry','red':'Red','mclaren':'McLaren','mcguire':'McGuire','osca':'O.S.C.A.','alphatauri':'AlphaTauri',
                                    'de':'De','del':'Del','roy':'Roy','iso':'Iso','rae':'Rae' };
         function formatConstructorName(id) {
             if (!id) return '';
@@ -37503,6 +37533,21 @@
             if (d.fromPool || d.team === 'ohne Cockpit') return 'pool';
             return d.fatalSession === 'nonwm' ? 'nonwm' : 'wm';
         }
+        // Zweite Filterreihe F1/Indy, kombinierbar mit der ersten. In den 1950ern stellt die
+        // US-Ovalszene (Indy 500, Champ Car, Midget, Sprint-Car) einen großen Teil der Toten;
+        // ungetrennt wirkt ein Jahr mit vielen US-Fahrern wie ein Fehler.
+        let necroSzene = 'all';     // 'all' | 'f1' | 'indy'
+        window.setNecroSzene = function(mode) { necroSzene = mode; renderContent(); };
+        function _necroSzene(d) {
+            // Der Fahrer entscheidet zuerst: alte Einträge nennen bei Indy-Fahrern ohne Cockpit
+            // nonwmType 'f1'. IDs sind Kurz-IDs, deshalb Rückfall auf den Namen als Slug.
+            const slug = String(d.name || '').normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '')
+                .toLowerCase().trim().replace(/\s+/g, '-');
+            if (isIndyOnlyDriver(d.histId) || isIndyOnlyDriver(slug) || d.nonwmType === 'indy') return 'indy';
+            if (d.real && /\b(AAA|USAC|ARDC)\b|midget|sprint car/i.test(d.serie || '')) return 'indy';
+            const wo = d.fatalSession === 'spaetfolge' ? d.unfallRennen : d.raceName;
+            return _necroArt(d) === 'wm' && /Indianapolis (500|Sweepstakes)|500 Mile Sweepstakes/.test(wo || '') ? 'indy' : 'f1';
+        }
 
         // Nachruf-Zeile im Nekrolog (Paket C): gleiche Regeneration wie im Off-Season-
         // Modal — eingefrorene Felder (histId/birthYear/obitStats, ab v0.9.14.42) zuerst,
@@ -37578,6 +37623,7 @@
                     fatalSession: wm ? WM_ART[r.art] : 'nonwm',
                     realArt: wm ? '' : r.art,
                     raceName: ort,
+                    serie: r.serie,
                     datum: r.unfall,
                     todJahr: tj !== uj ? tj : null,
                     birthYear: dob ? +dob.slice(0, 4) : null,
@@ -37594,17 +37640,27 @@
             const realSaisons = _necroRealSeasons();
             const seasons = _allChronSeasons().concat(realSaisons);
             const SESS = { training: '🔧 Training', qualifying: '⏱️ Qualifying', quali: '⏱️ Qualifying', race: '🏁 Rennen', spaetfolge: '🩹 Spätfolge' };
-            const zaehler = { all: 0, wm: 0, nonwm: 0, pool: 0 };
-            seasons.forEach(s => (s.deaths || []).forEach(d => { zaehler.all++; zaehler[_necroArt(d)]++; }));
+            // Jede Reihe zählt innerhalb der Auswahl der anderen: die Zahl am Knopf ist die Zahl nach dem Klick.
+            const zaehler = { all: 0, wm: 0, nonwm: 0, pool: 0 }, zSzene = { all: 0, f1: 0, indy: 0 };
+            let gesamt = 0;
+            seasons.forEach(s => (s.deaths || []).forEach(d => {
+                const art = _necroArt(d), sz = _necroSzene(d);
+                gesamt++;
+                if (necroSzene === 'all' || sz === necroSzene) { zaehler.all++; zaehler[art]++; }
+                if (necroFilter === 'all' || art === necroFilter) { zSzene.all++; zSzene[sz]++; }
+            }));
+            const gefiltert = necroFilter !== 'all' || necroSzene !== 'all';
+            const SZENE = { f1: '🏎️ F1', indy: '⭕ Indy' };
             let total = 0, totalReal = 0, realTrennerGesetzt = false;
             const blocks = seasons.slice().sort((a, b) => b.year - a.year).map(s => {
                 const deaths = (s.deaths || []).slice()
-                    .filter(d => necroFilter === 'all' || _necroArt(d) === necroFilter)
+                    .filter(d => (necroFilter === 'all' || _necroArt(d) === necroFilter)
+                        && (necroSzene === 'all' || _necroSzene(d) === necroSzene))
                     .sort((a, b) => (a.race || 0) - (b.race || 0));
                 if (deaths.length === 0) return '';
                 total += deaths.length;
                 if (s.real) totalReal += deaths.length;
-                const rows = deaths.map(d => {
+                const zeile = d => {
                     const round = (typeof d.race === 'number' && d.fatalSession !== 'spaetfolge') ? ` · Runde ${d.race + 1}`
                         : d.real && d.datum ? ` · ${d.datum.split('-').reverse().join('.')}` : '';
                     const sess = SESS[d.fatalSession] || d.realArt || '';
@@ -37626,20 +37682,26 @@
                                 <div class="text-sm">💀 ${d.driver
                                     ? `<b class="driver-link cursor-pointer" onclick="openDriverProfile('${d.driver}')">${d.name || '?'}</b>`
                                     : `<b>${d.name || '?'}</b>`} <span class="text-tertiary">(${d.team || '?'})</span>${realMarke}</div>
-                                <div class="text-xs text-tertiary mt-0.5">${[where, sess].filter(Boolean).join(' · ')}${round}</div>
+                                <div class="text-xs text-tertiary mt-0.5">${[where, sess, d.real ? '' : _todesZeitpunkt(d.timing)].filter(Boolean).join(' · ')}${round}</div>
                                 ${rep ? `<div class="text-xs mt-0.5">↳ Sitz übernahm ${d.replacementId
                                     ? `<b class="driver-link cursor-pointer" onclick="openDriverProfile('${d.replacementId}')">${rep}</b>`
                                     : `<b>${rep}</b>`} <span>${_originBadge(d.replacementOrigin, d.replacementId)}</span></div>` : ''}
                                 ${obit ? `<div class="text-xs italic mt-1" style="opacity:0.8;">${obit}</div>` : ''}
                             </div>
                         </div>`;
-                }).join('');
+                };
+                // Innerhalb des Jahres F1 und Indy trennen, sobald beides vorkommt.
+                const gruppen = ['f1', 'indy'].map(k => [k, deaths.filter(d => _necroSzene(d) === k)]).filter(g => g[1].length);
+                const rows = gruppen.map(([k, liste]) => (gruppen.length > 1
+                    ? `<div class="text-xs text-secondary font-bold mt-2 mb-1">${SZENE[k]} (${liste.length})</div>` : '')
+                    + liste.map(zeile).join('')).join('');
+                const jahrSzene = gruppen.length === 1 ? ` · ${SZENE[gruppen[0][0]]}` : '';
                 const trenner = (s.real && !realTrennerGesetzt) ? (realTrennerGesetzt = true, `
                     <div class="text-xs text-tertiary mb-3 pt-2" style="border-top:1px solid var(--border-color);">
                         📜 Vor dem Spielstart: reale tödliche Unfälle (Motorsport Memorial; nur bis 10 Jahre nach der letzten F1-Saison)</div>`) : '';
                 return `${trenner}
                     <div class="mb-4">
-                        <div class="font-bold text-sm mb-1" style="color:#f87171;">${s.year} <span class="text-xs text-tertiary">(${deaths.length})</span></div>
+                        <div class="font-bold text-sm mb-1" style="color:#f87171;">${s.year} <span class="text-xs text-tertiary">(${deaths.length}${jahrSzene})</span></div>
                         ${rows}
                     </div>`;
             }).filter(Boolean).join('');
@@ -37647,7 +37709,10 @@
             const knopf = (mode, text) => `<button onclick="setNecroFilter('${mode}')"
                 class="px-3 py-1.5 rounded-lg text-sm transition ${necroFilter === mode ? 'btn-primary' : 'bg-secondary'}">
                 ${text} <span class="text-xs opacity-70">${zaehler[mode]}</span></button>`;
-            const leer = necroFilter === 'all'
+            const knopfSzene = (mode, text) => `<button onclick="setNecroSzene('${mode}')"
+                class="px-3 py-1.5 rounded-lg text-sm transition ${necroSzene === mode ? 'btn-primary' : 'bg-secondary'}">
+                ${text} <span class="text-xs opacity-70">${zSzene[mode]}</span></button>`;
+            const leer = !gefiltert
                 ? 'Keine tödlichen Unfälle – die Sicherheit hält.'
                 : 'Keine Fälle in dieser Kategorie.';
             return `
@@ -37657,7 +37722,13 @@
                     ${knopf('nonwm', '🌍 Außerhalb der WM')}
                     ${knopf('pool', '🚫 Ohne Cockpit')}
                 </div>
-                <div class="mb-3 text-sm text-tertiary">💀 <b>${total}</b> tödliche Unfälle${necroFilter !== 'all' ? ` in dieser Kategorie (von ${zaehler.all})` : ''}${totalReal ? ` · davon ${total - totalReal} simuliert, ${totalReal} real vor dem Spielstart` : ''} · neueste Saison oben</div>
+                <div class="flex gap-2 mb-2 flex-wrap">
+                    ${knopfSzene('all', 'F1 + Indy')}
+                    ${knopfSzene('f1', SZENE.f1)}
+                    ${knopfSzene('indy', SZENE.indy)}
+                </div>
+                ${zSzene.indy && necroSzene !== 'f1' ? `<div class="mb-3 text-xs text-tertiary">Indy = Indy 500 und die US-Ovalszene (Champ Car, Midget, Sprint-Car). Offene Wagen auf US-Ovalen waren in den 1950ern besonders gefährlich.</div>` : ''}
+                <div class="mb-3 text-sm text-tertiary">💀 <b>${total}</b> tödliche Unfälle${gefiltert ? ` in dieser Auswahl (von ${gesamt})` : ''}${totalReal ? ` · davon ${total - totalReal} simuliert, ${totalReal} real vor dem Spielstart` : ''} · neueste Saison oben</div>
                 ${blocks || `<div class="text-tertiary text-sm p-4">${leer}</div>`}
             `;
         }
