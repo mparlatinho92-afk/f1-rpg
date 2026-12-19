@@ -6387,3 +6387,48 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
+
+### 19.12.2026 (2): Erfundene „Erfahrene“ waren jünger als Rookies und unfertig (eingebaut)
+
+`_generateDriverRoh(…, isRookie=false)`, je 3 000 Würfe, alter Stand:
+
+| Jahr | Rookie Alter | Erfahren Alter | Erfahrener jünger als Rookie | Potenzial minus Pace: Rookie / Erfahren |
+|---|---|---|---|---|
+| 1954 | 35 | 29 | 98 % | 1 / 7 |
+| 1970 | 30 | 30 | 46 % | 2 / 6 |
+| 1984 | 27 | 30 | 14 % | 1 / 7 |
+| 2024 | 22 | 29 | 0 % | 2 / 6 |
+
+- **Ursachen:** Alter fest 26 bis 33 in jeder Ära. Als Potenzial zählte die Spitze der ganzen gezogenen Karriere, auch wenn sie vor dem
+  gezogenen Karrierejahr lag. Nur 18 % hatten ihr Potenzial ausgeschöpft.
+- **Neu (Nutzer 19.12.2026: erfahren heißt Potenzial ausgeschöpft):** Alter = Debütalter der Ära plus 2 bis 4 Karrierejahre, Potenzial = Pace.
+  Gegenprobe echte Fahrer, Median Debüt → Karrierejahr 3 bis 5: 1950–57 32 → 35, 1958–69 28 → 30, 1970–84 27 → 30, 1985–99 25 → 28, 2000–20 22 → 26.
+- **Folgestellen:** Im Pool-Nachwuchs (15 % Erfahrene) entfallen Junioren-Reifejahr und Nachwuchs-Potenzial für sie. Im Wintermarkt wurde auch
+  ihr `debutYear` auf die nächste Saison gesetzt, sie galten als Neuling. Bestehende Spielstände bleiben unverändert.
+- **Wirkung nach 2025** (`feld-verteilung-dauerlauf.js`, 10 Läufe × 2 Sims je Stand, ab 2042 6 Läufe, alt → neu): Median Pace 2026–30
+  73,9 → 73,8 · 2031–35 74,7 → 74,4 · 2036–41 72,2 → 72,0 · 2042–47 72,4 → 72,5. Anteil ≥ 90: 16,6 → 17,4 · 16,0 → 16,2 · 10,3 → 6,5 (±1,1) ·
+  8,7 → 8,1. Das Feld wird nicht schwächer, nur um 2036–41 ist die Spitze dünner (knapp über Rauschen), danach gleicht es sich aus.
+- ⚠ Zwei Sims je Stand reichen für die Spitze nicht: der Anteil ≥ 90 schwankt je Lauf und Saison zwischen 0 und 32 %.
+
+### 19.12.2026: Fahrer erstellen — Extremwerte und Namens-Sets
+
+- **Pace 0 zählte als 70.** `simulateRace` las `driver.pace || 70`, eine gewählte 0 fiel auf den Ersatzwert. Jetzt `??`. Gemessen mit
+  zwei Wagen desselben Teams, 1957, 1984, 1999 und 2024 je zweimal 60 Rennen: Pace 100 kam in 223 von 224 Rennen vor Pace 0 an, in denen
+  beide das Ziel sahen. ⚠ Der mittlere Platzabstand taugt nicht als Prüfung, er hängt am Auto (einmal 9,2 gegen 6,7, sonst meist 10 gegen 2).
+  In der Saisonpause heben die Altersregeln die Pace weiterhin auf mindestens 40 bis 50 an. Unter 60 verpflichtet der Markt niemanden von selbst.
+- **45-Jährige verschwanden beim Laden.** `sanitizeReservePool` räumt den Pool ab Kurvenstart + 5 Jahre. Selbst erstellte Fahrer
+  (`userCreated` = Erstellungsjahr) sind in ihrem Erstellungsjahr ausgenommen, ab der nächsten Saison gilt die Altersgrenze wieder.
+- **Namens-Sets:** 118 Länder mit eigenem Pool, 33 davon mit zwei bis vier Sets. Der Anteil hängt am Geburtsjahrgang: Deutsch-Türkisch steht
+  bei Jahrgang 1962 auf 0 %, weil das Set erst ab 1963 zählt. Der Würfel im Fenster geht trotzdem und nennt das Jahr.
+- **Alter nach Ära:** Fahrer-Saisons aus SEASON_DATA ±2 Jahre, ohne reine Indy-Fahrer: 1954 21 bis 57 Jahre (Median 35, 45 von 481 über 45),
+  1965 20 bis 53 (31), 1999 20 bis 39 (28), 2024 19 bis 44 (27). Regler deshalb bis 1965 bis 55, danach bis 45.
+- **Werte-Würfel nutzen die Verteilungen des Spiels:** Rookie und Erfahren laufen über `_generateDriverRoh`, Fahrerfeld zieht eine echte
+  Fahrer-Saison der Ära. 3 000 Würfe je Würfel gegen die Quelle in 8 Startjahren: Mittelwerte je Feld höchstens 1,5 auseinander.
+  Der Abgleich deckte zwei Fehler im Generator auf, siehe Abschnitt „19.12.2026 (2)“.
+- ⚠ **Messfalle Kurz-ID:** `SEASON_DATA[j].d[i][0]` ist oft nicht der Slug. Direkt in `PACE_RATINGS` nachgeschlagen kam Pace im Median 65 und
+  Konstanz 60 heraus (Platzhalter). Über HIST_NAMES aufgelöst: Pace-Median 69 bis 74, Konstanz 71 bis 82.
+- ⚠ **Messfalle gleiches Rennen wiederholen:** `_wochenendAusreisser` merkt sich den schlechten Tag je Jahr und Rennen außerhalb von
+  GAME_STATE. Wer `simulateRace` mit zurückgesetztem Stand wiederholt, behält ihn. Pace 100 gegen 0 ergab so einmal 8 von 14 und 11 von 15.
+  Cache je Lauf leeren und Konstanz auf 100 setzen, dann 12 von 12 Läufen über 90 %.
+- ⚠ **Messfalle Kontrast-Audit:** Hintergründe aus `color-mix()` meldet der Browser als `color(srgb …)`. Das Audit übersprang sie und maß
+  gegen die Fläche dahinter (1,05 statt 7,36 im hellen Theme). Behoben, dazu schließt es jetzt auch nachträglich erzeugte Fenster.

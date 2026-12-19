@@ -744,6 +744,10 @@ Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + ne
 `node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
 Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.
 
+## Fahrer erstellen — `fahrer-erstellen.js` (19.12.2026)
+
+`node tests/fahrer-erstellen.js [--jahr 1984] [--bilder <ordner>]` (Browser, ~15 s): jede Nation mit Landesnamen und Namens-Sets, jedes Set beschriftet (`NAMENS_SETS` gegen `data/names.js`) und nur mit eigenen Nachnamen, Nationensuche, beide Nationen-Würfel, Werte-Würfel gegen Generator und Fahrerfeld der Ära (3 000 Würfe), Grenzen 0–100 und 18–45 (bis 1965: 55), Erstellen, Pool-Aufräumen mit Höchstalter, Pace 0 gegen 100 im Rennen, 390 px. Nach jedem Neubau von `data/names.js` laufen lassen: ein neues oder entfallenes Set braucht eine Beschriftung.
+
 ## Rennmodus-Voreinstellung — `rennmodus.js` (18.12.2026)
 
 `node tests/rennmodus.js [--stand <export.json>] [--bilder <ordner>]` (Browser): Wegklicken des Tickers lässt keinen Rest im Stand, Auswahlfenster, Ein-Klick-Start, Doppelklick-Sperre, Merken-Häkchen, Überspringen im Ticker = geplantes Ergebnis ohne zweite Pole, ZIELFLAGGE rechnet ein exportiertes Rennen nicht neu, Einstellung überlebt das Neuladen.

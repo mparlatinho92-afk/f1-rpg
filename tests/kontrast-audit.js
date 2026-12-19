@@ -42,6 +42,7 @@ const MODALS = [
     ['Teamprofil', "await openTeamProfile(GAME_STATE.teams[0].id)", 'teamProfileModal'],
     ['Renndetail', "showRaceDetail(0)", 'raceDetailModal'],
     ['Rennmodus', "openRaceModeModal()", 'raceModeModal'],
+    ['Fahrer erstellen', "openNewDriverModal(); ndNameWuerfeln(1)", 'newDriverModal'],
     ['Changelog', "openChangelog()", 'changelog-modal'],
     ['Reset-Center', "openResetCenter()", 'resetCenterModal'],
     ['Datensatz-Manager', "openDatasetManager()", 'datasetManagerModal'],
@@ -53,7 +54,11 @@ const MODALS = [
 
 // Laeuft im Browser: sammelt alle Texte unter Kontrastschwelle
 function messe(wurzelId) {
-    const parse = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null;
+    const parse = s => {
+        // color-mix() kommt als „color(srgb r g b / a)" mit Anteilen 0–1 zurueck
+        const k = s.match(/^color\(srgb ([^)]+)\)/);
+        if (k) { const q = k[1].split(/[ \/]+/).filter(Boolean).map(Number); return [q[0] * 255, q[1] * 255, q[2] * 255, q.length > 3 ? q[3] : 1]; }
+        const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null;
         const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
     const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
         return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
@@ -144,7 +149,7 @@ function messe(wurzelId) {
             } };
             for (const [tab, sub, name, zurueck] of ANSICHTEN) {
                 const res = await page.evaluate(({ theme, tab, sub, zurueck, messeSrc }) => {
-                    document.querySelectorAll('.modal-overlay,#changelog-modal').forEach(m => m.style.display = 'none');
+                    document.querySelectorAll('.modal-overlay,#changelog-modal').forEach(m => m.style.display = 'none'); document.getElementById('newDriverModal')?.remove();
                     GAME_STATE.theme = theme; document.documentElement.setAttribute('data-theme', theme);
                     try { switchTab(tab); if (sub) eval(sub); } catch (e) { return { err: e.message }; }
                     const liste = eval('(' + messeSrc + ')')();
@@ -156,7 +161,7 @@ function messe(wurzelId) {
             }
             for (const [name, open, id] of MODALS) {
                 const res = await page.evaluate(async ({ open, id, messeSrc }) => {
-                    document.querySelectorAll('.modal-overlay,#changelog-modal').forEach(m => m.style.display = 'none');
+                    document.querySelectorAll('.modal-overlay,#changelog-modal').forEach(m => m.style.display = 'none'); document.getElementById('newDriverModal')?.remove();
                     try { await eval('(async () => { ' + open + ' })()'); } catch (e) { return { err: e.message }; }
                     await new Promise(r => setTimeout(r, 150));
                     const m = document.getElementById(id); if (!m || m.style.display === 'none') return { err: 'nicht offen' };
