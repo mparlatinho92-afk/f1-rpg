@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.106</title>
+    <title>F1 RPG v0.9.21.107</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,14 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.106 (aktuell) - 19.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.107 (aktuell) - 19.12.2026</div>
+                            <div>&#8226; NEU: Fenster Fahrer erstellen überarbeitet - alle Werte von 0 bis 100, Alter 18 bis 45 (bis 1965 bis 55), alle Spielnationen mit Suche und Top-Nationen zuerst</div>
+                            <div>&#8226; NEU: Namens-Würfel je Namens-Set eines Landes, zwei Nationen-Würfel (nach Häufigkeit der Ära und völlig zufällig)</div>
+                            <div>&#8226; NEU: Würfel Fahrerfeld, Rookie und Erfahren für Alter und Werte mit den Wahrscheinlichkeiten der Ära</div>
+                            <div>&#8226; FIX: Erfundene erfahrene Fahrer waren in frühen Ären jünger als Rookies - Alter folgt jetzt der Ära, Potenzial ist ausgeschöpft</div>
+                            <div>&#8226; FIX: Pace 0 zählte im Rennen als 70</div>
+                            <div>&#8226; FIX: Ältere selbst erstellte Fahrer verschwanden beim nächsten Laden aus dem Reserve-Pool</div>
+                            <div class="font-bold text-slate-400">v0.9.21.106 - 19.12.2026</div>
                             <div>&#8226; NEU: Rennmodus fest voreinstellbar (Einstellungen oder Häkchen im Auswahlfenster), dann startet Nächstes Rennen mit einem Klick</div>
                             <div>&#8226; NEU: Kleiner Knopf neben Nächstes Rennen öffnet bei fester Voreinstellung das Auswahlfenster</div>
                             <div>&#8226; FIX: Live-Ticker wegklicken bricht das Rennen vollständig ab, Todesfälle, Verletzungen und Poles bleiben nicht mehr zurück</div>
@@ -4713,7 +4720,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.106';
+        const VERSION = '0.9.21.107';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -8514,6 +8521,15 @@
             }
         }
 
+        // wBy = Gewicht als Kurve je Geburtsjahr (USA r1: hispanischer Geburtenanteil), linear, Randwerte gehalten
+        function _namensRegionGewicht(r, by) {
+            const k = r.wBy;
+            if (!k || !k.length) return r.w || 0;
+            if (by <= k[0][0]) return k[0][1];
+            for (let i = 1; i < k.length; i++) if (by <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (by - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+            return k[k.length - 1][1];
+        }
+
         // Region gewichtet ziehen: erst nach minYear filtern (Diaspora-Regionen),
         // dann Kumulativ-Pick über die gefilterte Gewichts-Summe (implizite Renormierung).
         // v0.9.18.35: Zeitsperre am GEBURTSjahr (minBirth) statt am Aktivitätsjahr — das Geburtsjahr bestimmt
@@ -8522,14 +8538,7 @@
             const by = birthYear != null ? birthYear : year - 24;
             const avail = regions.filter(r => (!r.minBirth || by >= r.minBirth) && (!r.minYear || year >= r.minYear));
             const list = avail.length ? avail : regions;
-            // wBy = Gewicht als Kurve je Geburtsjahr (USA r1: hispanischer Geburtenanteil), linear, Randwerte gehalten
-            const wOf = r => {
-                const k = r.wBy;
-                if (!k || !k.length) return r.w || 0;
-                if (by <= k[0][0]) return k[0][1];
-                for (let i = 1; i < k.length; i++) if (by <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (by - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
-                return k[k.length - 1][1];
-            };
+            const wOf = r => _namensRegionGewicht(r, by);
             const total = list.reduce((s, r) => s + wOf(r), 0);
             let x = Math.random() * total;
             for (const r of list) { x -= wOf(r); if (x <= 0) return r; }
@@ -8642,7 +8651,8 @@
         // Gibt null zurück, wenn kein Pool existiert → Aufrufer nutzt Flat-Fallback.
         // birthYear (optional, Paket I): Geburtsjahr für die Ära-Vornamen-Kurven; fehlt es,
         // Fallback year−24 (Debütalter-Median-Korridor). Nur Region 0 der 5 Kurven-Nationen.
-        function pickPooledName(nation, year, usedLastNames, birthYear) {
+        // regionIdx (optional): festes Namens-Set statt der gewichteten Ziehung (Fenster „Fahrer erstellen").
+        function pickPooledName(nation, year, usedLastNames, birthYear, regionIdx = null) {
             ensureNamePoolsMerged();
             if (typeof NAME_POOLS_BY_NATION === 'undefined') return null;
             const fb = (typeof NATION_NAME_FALLBACK !== 'undefined' && NATION_NAME_FALLBACK[nation]) || 'INT';
@@ -8651,7 +8661,7 @@
             const nameNat = NAME_POOLS_BY_NATION[nation] ? nation : (NAME_POOLS_BY_NATION[fb] ? fb : 'INT');
             const pool = NAME_POOLS_BY_NATION[nameNat];
             if (!pool || !pool.regions || !pool.regions.length) return null;
-            const region = pickNameRegion(pool.regions, year, birthYear);
+            const region = pool.regions[regionIdx] || pickNameRegion(pool.regions, year, birthYear);
             let firstName = null;
             // Paket I: nationale Region 0 der 5 Kurven-Nationen → Kurven statt Ära-Fenster.
             // Diaspora-Regionen (GBR r1, FRA r1 …) behalten ihre kuratierten Listen.
@@ -8698,7 +8708,7 @@
                     }
                 }
             }
-            return { firstName, lastName };
+            return { firstName, lastName, set: pool.regions.indexOf(region) };
         }
 
         // Wahrscheinlichkeit eines Bindestrich-Doppelnamens (Kulturraum × Ära).
@@ -12233,12 +12243,12 @@
             );
 
             // Geburtsjahr VORAB (Paket I: era-genauer Vorname). Rookie = era-abhängiges
-            // Debütalter (ERA_ROOKIE_AGE, ~28 in den 1950ern → ~22 heute), Erfahren = 26–33.
+            // Debütalter (ERA_ROOKIE_AGE, ~35 um 1950 → ~22 heute), Erfahren = dasselbe Debütalter plus 2–4 Karrierejahre.
+            // Bis 19.12.2026 war Erfahren in jeder Ära 26–33: 1954 zu 98 % jünger als ein Rookie.
             // Wird für den Vornamen UND das birthYear-Feld unten genutzt (konsistent) → der
             // Namensgenerator zieht aus der richtigen Kohorte statt aus dem Fallback year−24.
-            const genAge = isRookie
-                ? Math.round((getEraValue(ERA_ROOKIE_AGE, year) || 25) + (Math.random() - 0.5) * 6)
-                : 26 + Math.floor(Math.random() * 8);   // 26–33 Jahre
+            const _kjErf = isRookie ? 1 : 3 + Math.floor(Math.random() * 3);   // Karrierejahr beim Erzeugen
+            const genAge = Math.round((getEraValue(ERA_ROOKIE_AGE, year) || 25) + (Math.random() - 0.5) * 6) + _kjErf - 1;
             const genBirthYear = year - genAge;
 
             // Namen aus NAME_POOLS_BY_NATION (regionskohärent, ära-sensibel).
@@ -12292,16 +12302,13 @@
                     isIndyOnly: isIndyTeam  // Markierung für Indy-Fahrer
                 };
             } else {
-                // ERFAHRENER FAHRER: Älter, näher am Potenzial (simuliert 2-4 Jahre Entwicklung)
-                // v0.6.4: Pace reduziert um "Instant-Weltmeister" zu verhindern
-                // Potenzial: 72-86 (statt 78-92) - solide, aber nicht dominant
-                // Seit 28.11.2026: Pace im Karrierejahr 3–5 und Karriere-Spitze eines echten Fahrers, der so lange fuhr
-                // (vorher Potenzial 72–86 gleichverteilt). Rückfall ohne PACE_RATINGS: der alte Würfel.
-                const _kjErf = 3 + Math.floor(Math.random() * 3);
+                // ERFAHRENER FAHRER: Potenzial ausgeschöpft (Nutzer 19.12.2026), also Potenzial = Pace, danach nur noch Verfall.
+                // Pace im Karrierejahr 3–5 eines echten Fahrers, der so lange fuhr. Bis dahin zählte dessen Karriere-Spitze als
+                // Potenzial, auch wenn sie schon hinter ihm lag: Abstand im Median 7, größer als bei Rookies (2).
+                // Rückfall ohne PACE_RATINGS: der alte Würfel (Pace 1–4 unter 72–86).
                 const _vorlage = zieheEchteKarriere(_kjErf);
-                const potentialPace = _vorlage ? Math.max(_vorlage.paces[_kjErf - 1], _vorlage.spitze) : 72 + Math.floor(Math.random() * 15);
-                const gap = 1 + Math.floor(Math.random() * 4); // Gap: 1-4 (fast ausgereizt)
-                const currentPace = _vorlage ? _vorlage.paces[_kjErf - 1] : potentialPace - gap;
+                const currentPace = _vorlage ? _vorlage.paces[_kjErf - 1] : 71 + Math.floor(Math.random() * 15) - Math.floor(Math.random() * 4);
+                const potentialPace = currentPace;
 
                 return {
                     id: 'exp-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
@@ -16000,7 +16007,8 @@
                 while (_youngTalentCount() < MIN_KALIBER && _genGuard++ < 40) {
                     // Überwiegend junge Rookies; nationSource='motorsport' = F1-naher Trichter
                     // (sharesF1Blend) statt versiegender DECADE_NATION_POOLS → Nationen-Vielfalt.
-                    const gd = generateDriver(null, year, Math.random() < 0.85, 'motorsport');
+                    const _neuling = Math.random() < 0.85;
+                    const gd = generateDriver(null, year, _neuling, 'motorsport');
                     if (!gd) break;
                     gd.team = null;
                     gd.status = 'active';
@@ -16011,10 +16019,10 @@
                     gd.contractEnd = null;
                     if (Math.random() >= NACHWUCHS_KALIBER) {   // kein F1-Kaliber → Band wie die Junioren ohne Aufstieg
                         gd.pace = gd.currentPace = 50 + Math.floor(Math.random() * 8);
-                        gd.potentialPace = Math.max(gd.pace, 54 + Math.floor(Math.random() * 9));
+                        gd.potentialPace = _neuling ? Math.max(gd.pace, 54 + Math.floor(Math.random() * 9)) : gd.pace;
                         gd.ohneKaliber = true;
                     }
-                    assignJuniorMaturity(gd, year);
+                    if (_neuling) assignJuniorMaturity(gd, year);   // Erfahrene sind ausgereift (19.12.2026)
                     GAME_STATE.reservePool.push(gd);
                     _genCount++;
                 }
@@ -16034,6 +16042,7 @@
             //    im Nutzer-Spielstand fehlte Hamilton nach einer Nicht-Verlängerung 2016 für immer (BEFUNDE 11.10.2026 (5)).
             GAME_STATE.reservePool = GAME_STATE.reservePool.filter(d =>
                 !(d.birthYear && (year - d.birthYear) > eraMaxAge) || _echtImFahrjahr(d, year) || _echtImFahrjahr(d, year + 1) || (d._comeback && d._comeback >= year)
+                || (d.userCreated && d.userCreated >= year)   // vom Nutzer erstellt: im Erstellungsjahr gilt die Altersgrenze nicht
             );
 
             // 2. Veraltete C-Einträge: nextCockpit.year liegt in der Vergangenheit
@@ -17377,85 +17386,337 @@
             logInfo('RESERVE', `${driver.name} aus Reserve-Pool entfernt`);
         }
 
-        // Modal: Neuen Fahrer manuell erstellen
+        // === FAHRER ERSTELLEN (Nutzer 17.12.2026) ===
+        // Alle Werte 0–100, Alter 18–45 (bis 1965: 18–55), jede Spielnation, Namens-Würfel je Namens-Set des Landes.
+        // Anzeigenamen der Namens-Sets in der Reihenfolge von NAME_POOLS_BY_NATION[nat].regions. Länder mit nur
+        // einem Set stehen hier nicht. Wächter: tests/fahrer-erstellen.js prüft die Anzahl gegen data/names.js.
+        const NAMENS_SETS = {
+            GBR: ['Britisch', 'Pakistanisch-muslimisch', 'Sikh', 'Indisch-hinduistisch'],
+            GER: ['Deutsch', 'Deutsch-Türkisch'],
+            FRA: ['Französisch', 'Maghrebinisch-westafrikanisch'],
+            USA: ['Angloamerikanisch', 'Hispanisch', 'Asiatisch'],
+            ESP: ['Spanisch', 'Katalanisch', 'Baskisch'],
+            BEL: ['Wallonisch', 'Flämisch'],
+            SUI: ['Deutschschweiz', 'Romandie', 'Tessin', 'Portugiesisch'],
+            SWE: ['Schwedisch', 'Bosnisch'],
+            FIN: ['Finnisch', 'Finnlandschwedisch'],
+            CAN: ['Englisch', 'Frankokanadisch', 'Südasiatisch', 'Ostasiatisch'],
+            RSA: ['Britisch', 'Afrikaans', 'Zulu, Xhosa, Sotho', 'Cape Coloured'],
+            ZIM: ['Britisch', 'Shona, Ndebele'],
+            MON: ['Französisch', 'Italienisch'],
+            IND: ['Nordindisch', 'Südindisch'],
+            MAS: ['Malaiisch', 'Chinesisch'],
+            EST: ['Estnisch', 'Russisch'],
+            NGR: ['Yoruba', 'Hausa', 'Igbo', 'Süden (Efik, Ibibio)'],
+            GHA: ['Akan', 'Muslimischer Norden'],
+            SGP: ['Chinesisch', 'Malaiisch', 'Indisch'],
+            KAZ: ['Kasachisch', 'Russisch-koreanisch'],
+            BAN: ['Muslimisch', 'Hinduistisch'],
+            IRQ: ['Arabisch', 'Kurdisch'],
+            LBN: ['Muslimisch', 'Christlich'],
+            LUX: ['Luxemburgisch', 'Portugiesisch'],
+            KGZ: ['Kirgisisch', 'Russisch'],
+            UZB: ['Usbekisch', 'Russisch'],
+            BIH: ['Bosniakisch', 'Serbisch', 'Kroatisch'],
+            MKD: ['Mazedonisch', 'Albanisch'],
+            MNE: ['Montenegrinisch', 'Bosniakisch'],
+            KEN: ['Kenianisch', 'Muslimisch'],
+            CIV: ['Akan (Süden)', 'Muslimischer Norden'],
+            LAT: ['Lettisch', 'Russisch'],
+            SRI: ['Singhalesisch', 'Muslimisch']
+        };
+        const ND_TOP_NATIONEN = 24;   // so viele Einträge am Anfang von NATION_OPTIONS gelten als Top-Nationen
+        const ND_WERTE = [['pace', 'Pace'], ['pot', 'Potenzial'], ['rain', 'Regen'], ['cons', 'Konstanz'], ['exp', 'Erfahrung']];
+        const ND_VORLAGEN = {
+            feld: ['Fahrerfeld', 'Alter und Werte wie ein echter Fahrer dieser Ära'],
+            rookie: ['Rookie', 'Alter und Werte wie ein Neuling, den das Spiel in dieser Ära erzeugt'],
+            pro: ['Erfahren', 'Alter und Werte wie ein erfahrener Fahrer, den das Spiel in dieser Ära erzeugt: Potenzial ausgeschöpft']
+        };
+        function ndAlterMax() { return GAME_STATE.currentYear <= 1965 ? 55 : 45; }
+        // Fahrerfeld der Ära: alle Fahrer-Saisons aus SEASON_DATA ±2 Jahre, ohne reine Indy-Fahrer. Nach dem Ende
+        // der echten Daten gelten deren letzte Jahre. Nur Saisons mit echter Bewertung (PACE_RATINGS), die Werte in
+        // SEASON_DATA sind sonst oft Platzhalter (Pace 65, Konstanz 60). Rückgabe [{ jahr, alter, d, slug, pr }]
+        function ndFahrerfeld() {
+            const mitte = Math.min(GAME_STATE.currentYear, Math.max(...Object.keys(SEASON_DATA).map(Number))), feld = [], slugs = {};
+            if (typeof HIST_NAMES !== 'undefined') for (const [s, n] of Object.entries(HIST_NAMES)) slugs[n.toLowerCase().trim()] = s;
+            for (let jahr = mitte - 2; jahr <= mitte + 2; jahr++) for (const d of SEASON_DATA[jahr]?.d || []) {
+                if (!d[0] || !d[1] || !d[4]) continue;
+                const alter = jahr - d[4], slug = slugs[d[1].toLowerCase().trim()] || d[0];   // d[0] ist oft nur eine Kurz-ID
+                const pr = typeof PACE_RATINGS !== 'undefined' ? PACE_RATINGS[slug]?.[jahr] : null;
+                if (pr && alter >= 18 && alter <= ndAlterMax() && !isIndyOnlyDriver(slug)) feld.push({ jahr, alter, d, slug, pr });
+            }
+            return feld;
+        }
+        let _nd = null;   // Zustand des offenen Fensters: { nation, werte, alter }
+
+        // Wählbare Nationen: Top-Nationen in der Reihenfolge von NATION_OPTIONS, danach alphabetisch.
+        // Heißt das Land im Spieljahr anders (Sowjetunion, Rhodesien), steht der damalige Name dabei.
+        function ndNationen() {
+            const jahr = GAME_STATE.currentYear, top = NATION_OPTIONS.slice(0, ND_TOP_NATIONEN).map(n => n[0]);
+            const codes = Object.keys(NAME_POOLS_BY_NATION).filter(c => c !== 'INT');
+            for (const c of ['AND', 'NEP']) if (!codes.includes(c)) codes.push(c);
+            if (jahr >= 1949 && jahr <= 1990) codes.push('DDR');
+            const liste = codes.map(c => {
+                const name = nationDisplayName(c, 9999), damals = nationDisplayName(c, jahr);
+                return { c, name, damals: damals !== name ? damals : '', top: top.indexOf(c) };
+            });
+            const alpha = (a, b) => a.name.localeCompare(b.name, 'de');
+            return [...liste.filter(n => n.top >= 0).sort((a, b) => a.top - b.top), ...liste.filter(n => n.top < 0).sort(alpha)];
+        }
+        // Treffer zur Eingabe: erst Wortanfang, dann Wortinneres, jeweils Top-Nationen zuerst
+        function ndNationSuche(text) {
+            const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const q = norm(text.trim()), alle = ndNationen();
+            if (!q) return alle;
+            const rang = n => {
+                const w = [n.name, n.damals].filter(Boolean).map(norm);
+                if (n.c.toLowerCase() === q || w.some(x => x.startsWith(q))) return 0;
+                return w.some(x => x.includes(q)) ? 1 : 9;
+            };
+            return alle.map(n => [rang(n), n]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+        }
+        // Namens-Sets einer Nation: { geber, sets: [{ i, name, anteil (am Geburtsjahrgang), ab, anzahl }] }
+        function ndNamensSets(nation, geburtsjahr) {
+            ensureNamePoolsMerged();
+            const geber = NAME_POOLS_BY_NATION[nation] ? nation : (NATION_NAME_FALLBACK[nation] || 'INT');
+            const regions = NAME_POOLS_BY_NATION[geber].regions;
+            const g = regions.map(r => r.minBirth && geburtsjahr < r.minBirth ? 0 : _namensRegionGewicht(r, geburtsjahr));
+            const summe = g.reduce((s, x) => s + x, 0) || 1;
+            return { geber, sets: regions.map((r, i) => ({ i, name: (NAMENS_SETS[geber] || [])[i] || 'Landestypisch',
+                anteil: g[i] / summe, ab: r.minBirth || null, anzahl: r.last.length })) };
+        }
+
         function openNewDriverModal() {
-            const nations = ['🇩🇪','🇬🇧','🇫🇷','🇮🇹','🇧🇷','🇦🇷','🇦🇺','🇺🇸','🇳🇱','🇧🇪','🇦🇹','🇫🇮','🇸🇪','🇨🇭','🇪🇸','🇵🇹','🇯🇵','🇨🇦','🇲🇽','🇩🇰','🇵🇱','🇷🇺','🇳🇿','🇿🇦','🇲🇨'];
+            document.getElementById('newDriverModal')?.remove();
+            _nd = { nation: 'GER', alter: 25, werte: {}, starts: 70 };   // Alter und Werte würfelt ndVorlage('feld') unten
+            const feld = 'background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-color);border-radius:6px;';
+            const kopf = t => `<div class="text-sm font-semibold mb-2" style="color:var(--text-primary)">${t}</div>`;
+            const regler = (id, label, min, max) => `
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                    <label for="nd_${id}" style="width:78px;flex-shrink:0;font-size:0.85rem;color:var(--text-secondary)">${label}</label>
+                    <div style="flex:1;min-width:0"><input type="range" min="${min}" max="${max}" data-nd="${id}" aria-label="${label}"
+                        style="width:100%;accent-color:var(--accent-main)" oninput="ndWert('${id}', this.value)"></div>
+                    <input type="number" id="nd_${id}" min="${min}" max="${max}" data-nd="${id}" style="${feld}width:58px;flex-shrink:0;text-align:center;padding:4px"
+                        oninput="if (this.value !== '' && +this.value >= ${min} && +this.value <= ${max}) ndWert('${id}', this.value, true)" onchange="ndWert('${id}', this.value)">
+                </div>`;
             const modal = document.createElement('div');
             modal.id = 'newDriverModal';
-            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center';
+            modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:10px 10px ' + (innerWidth <= 640 ? 64 : 10) + 'px';   // schmal: Platz für die Zurück-Vor-Leiste unten links
             modal.innerHTML = `
-                <div class="card p-6 rounded-xl" style="min-width:300px;max-width:460px;width:90%">
-                    <h3 class="text-lg font-bold mb-4">➕ Neuen Fahrer erstellen</h3>
-                    <div class="space-y-3">
-                        <div>
-                            <label class="text-sm text-secondary block mb-1">Name</label>
-                            <input id="ndName" type="text" placeholder="Vorname Nachname"
-                                class="w-full px-3 py-2 rounded border border-custom text-sm"
-                                style="background:var(--bg-secondary)">
+                <div class="card rounded-xl" role="dialog" aria-modal="true" aria-label="Neuen Fahrer erstellen"
+                     style="width:100%;max-width:560px;max-height:100%;display:flex;flex-direction:column;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-color)">
+                    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border-color)">
+                        <h3 class="text-lg font-bold">Neuen Fahrer erstellen</h3>
+                        <div id="ndVorschau" class="text-sm" style="color:var(--text-secondary);margin-top:2px"></div>
+                    </div>
+                    <div style="padding:16px 20px;overflow-y:auto">
+                        ${kopf('Nation')}
+                        <div style="position:relative">
+                            <input id="ndNationSuche" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ndNationListe" aria-label="Nation"
+                                placeholder="Land eintippen oder auswählen" style="${feld}width:100%;padding:8px 34px 8px 12px"
+                                onfocus="this.select(); ndListe(true, '')" onclick="ndListe(true, '')" oninput="ndListe(true, this.value)" onkeydown="ndTaste(event)" onblur="ndListe(false)">
+                            <span aria-hidden="true" style="position:absolute;right:12px;top:8px;pointer-events:none;color:var(--text-secondary)">▾</span>
+                            <div id="ndNationListe" role="listbox" style="display:none;position:absolute;z-index:2;left:0;right:0;top:100%;margin-top:4px;max-height:250px;overflow-y:auto;background:var(--bg-card);border:1px solid var(--border-color);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,0.45)"></div>
                         </div>
-                        <div>
-                            <label class="text-sm text-secondary block mb-1">Nation</label>
-                            <select id="ndNation" class="w-full px-3 py-2 rounded border border-custom text-sm" style="background:var(--bg-secondary)">
-                                ${nations.map(n => `<option value="${n}">${n}</option>`).join('')}
-                            </select>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+                            <button type="button" class="btn-secondary text-sm" onclick="ndNationWuerfeln(true)" title="Nation nach ihrer Häufigkeit in dieser Ära, dazu ein Name">🎲 Nach Häufigkeit (${Math.floor(GAME_STATE.currentYear / 10) * 10}er)</button>
+                            <button type="button" class="btn-secondary text-sm" onclick="ndNationWuerfeln(false)" title="Jede Nation gleich wahrscheinlich, dazu ein Name">🎲 Völlig zufällig</button>
                         </div>
-                        <div>
-                            <label class="text-sm text-secondary block mb-1">Skill-Level</label>
-                            <select id="ndSkill" class="w-full px-3 py-2 rounded border border-custom text-sm" style="background:var(--bg-secondary)">
-                                <option value="rookie">Rookie (Pace ~65–75)</option>
-                                <option value="mid" selected>Mittelfeld (Pace ~72–82)</option>
-                                <option value="pro">Erfahren (Pace ~80–90)</option>
-                            </select>
+
+                        <div style="margin-top:18px">${kopf('Name')}</div>
+                        <input id="ndName" type="text" placeholder="Vorname Nachname" aria-label="Name" oninput="ndVorschau()" style="${feld}width:100%;padding:8px 12px">
+                        <div id="ndSets" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+                        <div id="ndSetInfo" class="text-xs" style="color:var(--text-secondary);margin-top:6px"></div>
+
+                        <div style="margin-top:18px">${kopf('Alter')}</div>
+                        ${regler('alter', 'Jahre', 18, ndAlterMax())}
+
+                        <div style="margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px">
+                            <span class="text-sm font-semibold" style="margin-right:auto">Alter und Werte würfeln</span>
+                            ${Object.entries(ND_VORLAGEN).map(([k, v]) => `<button type="button" class="btn-secondary text-sm" style="padding:4px 10px" onclick="ndVorlage('${k}')" title="${v[1]}">🎲 ${v[0]}</button>`).join('')}
+                        </div>
+                        ${ND_WERTE.map(([id, label]) => regler(id, label, 0, 100)).join('')}
+                        <div id="ndHinweis" class="text-xs" style="color:var(--text-secondary);min-height:1.2em"></div>
+                    </div>
+                    <div style="padding:12px 20px 16px;border-top:1px solid var(--border-color)">
+                        <div id="ndFehler" role="alert" class="text-sm" style="color:var(--text-neg);display:none;margin-bottom:8px"></div>
+                        <div style="display:flex;gap:12px">
+                            <button type="button" onclick="closeNewDriverModal()" class="btn-secondary flex-1 py-2 rounded">Abbrechen</button>
+                            <button type="button" onclick="createCustomDriver()" class="btn-primary flex-1 py-2 rounded font-semibold" style="background:color-mix(in srgb, var(--accent-main) 78%, black);color:#fff">Erstellen</button>
                         </div>
                     </div>
-                    <div class="flex gap-3 mt-5">
-                        <button onclick="createCustomDriver()" class="btn-primary flex-1 py-2 rounded">Erstellen</button>
-                        <button onclick="document.getElementById('newDriverModal').remove()" class="btn-secondary flex-1 py-2 rounded">Abbrechen</button>
-                    </div>
-                </div>
-            `;
+                </div>`;
+            // Nur schließen, wenn schon der Druck daneben lag (Markieren im Namensfeld endet sonst außerhalb)
+            let daneben = false;
+            modal.addEventListener('mousedown', e => { daneben = e.target === modal; });
+            modal.addEventListener('click', e => { if (daneben && e.target === modal) closeNewDriverModal(); });
             document.body.appendChild(modal);
-            setTimeout(() => document.getElementById('ndName')?.focus(), 50);
+            document.addEventListener('keydown', _ndEscape);
+            ndVorlage('feld');
+            ndSetNation('GER');
+            lockSlidersMobile(modal);
+            document.getElementById('ndName').focus();
+        }
+        function closeNewDriverModal() {
+            document.removeEventListener('keydown', _ndEscape);
+            _nd = null;   // vor dem Entfernen: das blur des Suchfelds läuft sonst noch in ndListe
+            document.getElementById('newDriverModal')?.remove();
+        }
+        function _ndEscape(e) {
+            if (e.key !== 'Escape') return;
+            if (document.getElementById('ndNationListe')?.style.display === 'block') ndListe(false);
+            else closeNewDriverModal();
+        }
+
+        // Auswahlliste der Nationen; beim Schließen steht wieder die gewählte Nation im Feld
+        function ndListe(auf, text = '') {
+            const box = document.getElementById('ndNationListe'), feld = document.getElementById('ndNationSuche');
+            if (!box || !_nd) return;
+            box.style.display = auf ? 'block' : 'none';
+            feld.setAttribute('aria-expanded', String(!!auf));
+            if (!auf) { feld.value = nationDisplayName(_nd.nation, GAME_STATE.currentYear); return; }
+            const sucht = !!text.trim(), treffer = ndNationSuche(text), ersteWeitere = treffer.findIndex(n => n.top < 0);
+            const titel = t => `<div class="text-xs font-semibold" style="padding:8px 12px 4px;color:var(--text-secondary)">${t}</div>`;
+            box.innerHTML = treffer.map((n, i) => (!sucht && i === 0 ? titel('Top-Nationen') : '') + (!sucht && i === ersteWeitere ? titel('Weitere Nationen') : '')
+                + `<div role="option" data-c="${n.c}" aria-selected="${sucht ? i === 0 : n.c === _nd.nation}" onmousedown="event.preventDefault()" onclick="ndSetNation('${n.c}'); ndListe(false)"
+                    onmousemove="ndMarkiere(this)" style="display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;color:var(--text-primary)">
+                    <span>${renderFlag(n.c, null, GAME_STATE.currentYear)}</span><span>${n.name}</span>${n.damals ? `<span class="text-xs" style="color:var(--text-secondary)">${GAME_STATE.currentYear}: ${n.damals}</span>` : ''}</div>`).join('')
+                || `<div class="text-sm" style="padding:10px 12px;color:var(--text-secondary)">Keine Nation gefunden</div>`;
+            const aktiv = box.querySelector('[aria-selected="true"]');
+            if (aktiv) { ndMarkiere(aktiv); box.scrollTop = sucht ? 0 : Math.max(0, aktiv.offsetTop - 80); }
+        }
+        function ndMarkiere(el) {
+            el.parentNode.querySelectorAll('[role="option"]').forEach(o => {
+                o.setAttribute('aria-selected', String(o === el)); o.style.background = o === el ? 'var(--hover-bg)' : '';
+            });
+        }
+        function ndTaste(e) {
+            const box = document.getElementById('ndNationListe'), opts = [...box.querySelectorAll('[role="option"]')];
+            const i = opts.findIndex(o => o.getAttribute('aria-selected') === 'true');
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (box.style.display !== 'block') { ndListe(true, ''); return; }
+                const ziel = opts[Math.max(0, Math.min(opts.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+                if (ziel) { ndMarkiere(ziel); ziel.scrollIntoView({ block: 'nearest' }); }
+            } else if (e.key === 'Enter' && box.style.display === 'block') {
+                e.preventDefault();
+                if (opts[i]) { ndSetNation(opts[i].dataset.c); ndListe(false); }
+            }
+        }
+        function ndSetNation(c) {
+            _nd.nation = c;
+            document.getElementById('ndNationSuche').value = nationDisplayName(c, GAME_STATE.currentYear);
+            document.getElementById('ndSetInfo').textContent = '';
+            ndSetsZeigen(); ndVorschau();
+        }
+        function ndSetsZeigen() {
+            const { geber, sets } = ndNamensSets(_nd.nation, GAME_STATE.currentYear - _nd.alter);
+            const prozent = a => a <= 0 ? '0 %' : a < 0.01 ? '&lt; 1 %' : Math.round(a * 100) + ' %';
+            const knopf = (i, text, titel) => `<button type="button" class="btn-secondary text-sm" style="padding:4px 10px" onclick="ndNameWuerfeln(${i})" title="${titel}">🎲 ${text}</button>`;
+            const von = geber !== _nd.nation ? `Namen aus ${nationDisplayName(geber, 9999)}. ` : '';
+            document.getElementById('ndSets').innerHTML = sets.length < 2 ? knopf(0, 'Landestypisch', `${von}${sets[0].anzahl} Nachnamen`)
+                : knopf(-1, 'Gemischt', `${von}Wie im Spiel: Set nach seinem Anteil am Geburtsjahrgang`)
+                + sets.map(s => knopf(s.i, `${s.name} <span style="color:var(--text-secondary);font-weight:400">${prozent(s.anteil)}</span>`,
+                    `${von}${s.anzahl} Nachnamen${s.ab ? `, im Spiel ab Geburtsjahrgang ${s.ab}` : ''}`)).join('');
+        }
+        // set: Index des Namens-Sets, −1 = wie im Spiel gemischt
+        function ndNameWuerfeln(set) {
+            const geburt = GAME_STATE.currentYear - _nd.alter;
+            const vergeben = new Set((GAME_STATE.drivers || []).filter(d => !d.status || d.status === 'active').map(d => d.name.split(' ').slice(-1)[0]));
+            const p = pickPooledName(_nd.nation, GAME_STATE.currentYear, vergeben, geburt, set >= 0 ? set : null);
+            if (!p) return;
+            document.getElementById('ndName').value = `${p.firstName} ${p.lastName}`;
+            const { sets } = ndNamensSets(_nd.nation, geburt), s = sets[p.set];
+            document.getElementById('ndSetInfo').textContent = sets.length < 2 ? '' : `Namens-Set: ${s.name}${s.ab && geburt < s.ab ? ` (im Spiel erst ab Geburtsjahrgang ${s.ab})` : ''}`;
+            ndVorschau();
+        }
+        function ndNationWuerfeln(gewichtet) {
+            const alle = ndNationen();
+            ndSetNation(gewichtet ? pickNationByDecade(GAME_STATE.currentYear) : alle[Math.floor(Math.random() * alle.length)].c);
+            ndNameWuerfeln(-1);
+        }
+
+        // Ein Wert aus Regler oder Zahlenfeld. tippt = Zahlenfeld nicht überschreiben, während getippt wird.
+        function ndWert(id, wert, tippt = false) {
+            if (!_nd) return;
+            const min = id === 'alter' ? 18 : 0, max = id === 'alter' ? ndAlterMax() : 100;
+            const alt = id === 'alter' ? _nd.alter : _nd.werte[id];
+            const v = wert === '' || isNaN(+wert) ? alt : Math.max(min, Math.min(max, Math.round(+wert)));
+            const setze = (k, x, feldLassen) => {
+                if (k === 'alter') _nd.alter = x; else _nd.werte[k] = x;
+                document.querySelectorAll(`#newDriverModal [data-nd="${k}"]`).forEach(el => { if (!(feldLassen && el.type === 'number')) el.value = x; });
+            };
+            setze(id, v, tippt);
+            // Das Potenzial liegt nie unter der Pace. Beim Tippen („9“ auf dem Weg zu „90“) erst mit dem Verlassen des Felds angleichen.
+            if (!tippt && id === 'pace' && _nd.werte.pot < v) setze('pot', v);
+            if (!tippt && id === 'pot' && _nd.werte.pace > v) setze('pace', v);
+            if (id === 'alter') ndSetsZeigen();
+            ndVorschau();
+        }
+        function ndVorlage(k) {
+            // Keine eigenen Wahrscheinlichkeiten: entweder ein echter Fahrer der Ära als Vorlage oder der Generator des Spiels
+            const jahr = GAME_STATE.currentYear, feld = ndFahrerfeld(), zieh = l => l[Math.floor(Math.random() * l.length)];
+            let alter, w;
+            if (k === 'feld' && feld.length) {
+                const f = zieh(feld), [pace, pot, prCons] = f.pr, [, , , , , , rain, cons, exp, starts] = f.d;
+                alter = f.alter; _nd.starts = starts || 70;
+                w = { pace, pot: pot || pace, rain: rain || 70,
+                    cons: konstanzFuer(f.slug, f.jahr, prCons > 0 ? prCons : (cons || 70)), exp: exp || 70 };
+            } else {
+                const g = _generateDriverRoh(null, jahr, k === 'rookie', 'decade', _nd.nation);
+                alter = jahr - g.birthYear; _nd.starts = g.starts;
+                w = { pace: g.pace, pot: g.potentialPace, rain: g.rain, cons: g.consistency, exp: g.experience };
+            }
+            w.pot = Math.max(w.pot, w.pace);
+            _nd.werte = w;
+            for (const [id] of ND_WERTE) ndWert(id, w[id]);
+            ndWert('alter', alter);
+        }
+        function ndVorschau() {
+            const w = _nd.werte, jahr = GAME_STATE.currentYear, name = document.getElementById('ndName').value.trim();
+            document.getElementById('ndVorschau').innerHTML = `${renderFlag(_nd.nation, null, jahr)} ${_escHtml(name || 'Noch ohne Namen')}, ${_nd.alter} Jahre (Jahrgang ${jahr - _nd.alter})`;
+            document.getElementById('ndHinweis').textContent = w.cons < 30 ? 'Konstanz unter 30: in über 70 % der Rennen schwächere Leistung.'
+                : w.pace < 60 ? 'Pace unter 60: Teams verpflichten ihn normalerweise nicht von selbst.' : '';
+            document.getElementById('ndFehler').style.display = 'none';
         }
 
         function createCustomDriver() {
-            const name = document.getElementById('ndName')?.value?.trim();
-            const nation = document.getElementById('ndNation')?.value || '🏁';
-            const skill = document.getElementById('ndSkill')?.value || 'mid';
-            if (!name) { alert('Bitte einen Namen eingeben.'); return; }
-
-            let pace, potential;
-            if (skill === 'rookie') { pace = 65 + Math.floor(Math.random() * 11); potential = pace + 10 + Math.floor(Math.random() * 8); }
-            else if (skill === 'pro') { pace = 80 + Math.floor(Math.random() * 11); potential = pace + 2 + Math.floor(Math.random() * 5); }
-            else { pace = 72 + Math.floor(Math.random() * 11); potential = pace + 5 + Math.floor(Math.random() * 8); }
-
-            // v0.9.15.79: einmal ziehen statt inline – birthDate muss auf DASSELBE Jahr zeigen.
-            const _customBirthYear = GAME_STATE.currentYear - (22 + Math.floor(Math.random() * 8));
+            const name = document.getElementById('ndName')?.value?.trim().replace(/\s+/g, ' ');
+            const gleich = name && [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].some(d => d.name && d.name.toLowerCase() === name.toLowerCase());
+            if (!name || gleich) {
+                const f = document.getElementById('ndFehler');
+                f.textContent = !name ? 'Bitte einen Namen eingeben oder würfeln.' : `Einen Fahrer namens ${name} gibt es schon.`;
+                f.style.display = 'block';
+                document.getElementById('ndName').focus();
+                return;
+            }
+            const w = _nd.werte, geburt = GAME_STATE.currentYear - _nd.alter;
 
             const driver = {
                 id: 'custom-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
                 name,
                 team: null,
-                nation,
+                nation: _nd.nation,
                 number: null,   // fillCarNumbers vergibt nach Ära (vorher Zufall 20–99, kollidierte mit echten Nummern)
-                pace,
-                currentPace: pace,
-                potentialPace: Math.min(99, potential),
-                rain: 65 + Math.floor(Math.random() * 21),
-                consistency: 65 + Math.floor(Math.random() * 21),
-                experience: 60 + Math.floor(Math.random() * 21),
-                starts: 60 + Math.floor(Math.random() * 21),
-                birthYear: _customBirthYear,
-                birthDate: _synthBirthDate(name, _customBirthYear),   // v0.9.15.79
+                pace: w.pace,
+                currentPace: w.pace,
+                potentialPace: Math.max(w.pace, w.pot),
+                rain: w.rain,
+                consistency: w.cons,
+                experience: w.exp,
+                starts: _nd.starts,
+                birthYear: geburt,
+                birthDate: _synthBirthDate(name, geburt),   // v0.9.15.79
                 debutYear: null,
                 contractEnd: null,
                 status: 'active',
-                isReserve: true
+                isReserve: true,
+                userCreated: GAME_STATE.currentYear   // im Erstellungsjahr räumt sanitizeReservePool ihn nicht wegen des Alters weg
             };
 
             if (!GAME_STATE.reservePool) GAME_STATE.reservePool = [];
             GAME_STATE.reservePool.push(driver);
-            document.getElementById('newDriverModal')?.remove();
+            closeNewDriverModal();
             saveGame();
             renderContent();
             logSuccess('RESERVE', `${driver.name} in Reserve-Pool erstellt`);
@@ -17636,6 +17897,7 @@
         window.removeFromPool        = removeFromPool;
         window.openNewDriverModal    = openNewDriverModal;
         window.createCustomDriver    = createCustomDriver;
+        Object.assign(window, { closeNewDriverModal, ndListe, ndTaste, ndMarkiere, ndSetNation, ndNameWuerfeln, ndNationWuerfeln, ndWert, ndVorlage, ndVorschau });
         window.confirmAddToPool      = confirmAddToPool;
 
         // === INITIALISIERUNG ===
@@ -18541,7 +18803,7 @@
                 const _prData = (typeof PACE_RATINGS !== 'undefined') && driver.histId
                     ? (PACE_RATINGS[driver.histId]?.[_prYear] ?? null)
                     : null;
-                const _effPace     = (_prData && _prData[0] > 0) ? _prData[0] - folgeschadenAbzug(driver) : (driver.pace || 70);
+                const _effPace     = (_prData && _prData[0] > 0) ? _prData[0] - folgeschadenAbzug(driver) : (driver.pace ?? 70);   // ?? statt ||: Pace 0 ist wählbar
                 const _effCon      = driver.consistency ?? 75; // immer aus driver-Objekt – editierbar im Editor
                 // carSpeed = Eigenschaft des TEAMS/Autos, NICHT des Fahrers. PACE_RATINGS[3] (reale
                 // Karriere-carSpeed) nur als Fallback, wenn das Team keinen Wert hat – sonst würde ein
@@ -28868,7 +29130,7 @@
                         const rookieChance = teamIsIndy ? 0.5 : isMidTeam ? 0.25 : 0.75;
                         const isRookie = Math.random() < rookieChance;
                         const newDriver = generateDriver(team.id, currentYear, isRookie);
-                        newDriver.debutYear = currentYear + 1; // Debüt in der kommenden Saison, nicht der abgeschlossenen
+                        if (isRookie) newDriver.debutYear = currentYear + 1; // Debüt in der kommenden Saison, nicht der abgeschlossenen (Erfahrene behalten ihres)
                         if (teamIsIndy) { newDriver.isIndyOnly = true; newDriver.nation = '🇺🇸'; }
                         if (!_realDriverAvailable(team.id)) newDriver._genReason = 'pool-empty';   // wirklich keiner da
                         GAME_STATE.drivers.push(newDriver);
