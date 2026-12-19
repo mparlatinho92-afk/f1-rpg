@@ -744,6 +744,14 @@ Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + ne
 `node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
 Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.
 
+## Off-Season-Fenster gegen das Feld — `offseason-abgleich.js` (20.12.2026)
+
+`node tests/offseason-abgleich.js <Jahr|Spielstand.json> [Saisons=6] [--voll]` (Browser, ~1 Min.): liest Saisonende, Bestätigung und Saisonstart, startet die Saison und meldet, wer in einem Fenster fehlt oder falsch steht. „erst beim Start“ können die Fenster nicht kennen. „kommt · Markt“ ist meist Fehlalarm: der Fahrer fehlte nur im letzten Rennen. Ernst nehmen: „wechselt · Markt“ und „geht · Markt“. `--voll` schreibt die Fenstertexte nach `tests/output/`.
+
+## Verlängerung gegen Cockpit — `verlaengerung-widerspruch.js` (19.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/verlaengerung-widerspruch.js [1984] [20]` (unter 1 Min.): „widerspruch“ (verlängert, aber anderes oder kein Team) und „gleichRaus“ (im selben Winter geholt und verdrängt) müssen 0 sein, „realesTeam“ = „realMoeglich“. Seltene Fälle: mehrere Läufe parallel, ab 1950 (gestrichene Cockpits), 1984 (Rückkehr nach Pause), 2026 (Sonderdebüts).
+
 ## Abgänge erfundener Fahrer — `generierte-abgaenge.js` (19.12.2026)
 
 `SIMCORE_FROM_INDEX=1 node tests/generierte-abgaenge.js [2025] [10] [1]` (~1 Min. bei 16 Saisons): wohin Fahrer gehen, die das Feld verlassen (Pool, Karriereende mit Grund, tot, spurlos), wie viele zurückkommen und wann der Pool sie verliert, erfunden gegen echt. „spurlos“ darf nur Fahrer über der Altersgrenze des Pools zeigen. Dazu die Rückkehrquote aus anderen Serien; „gegen ihren Willen“ muss 0 sein. Mehrere Läufe parallel starten. Rückkehrwahrscheinlichkeit nach Alter, Pace und Jahr: `andere-serie-rueckkehr.js` (Läufe parallel, dann `--summe`). Realer Maßstab: `node tests/rueckkehr-normal-real.js` (F1DB, Sekunden).

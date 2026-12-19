@@ -6389,6 +6389,33 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026: Drei Off-Season-Fenster gegen das echte Feld (`offseason-abgleich.js`)
+- **Anlass:** Nutzer: Mansell „cockpitlos → Lotus“ statt McLaren → Lotus, und ob die drei Fenster noch Fehler haben. Verglichen mit dem Feld nach
+  „Saison starten“ (Nutzer-Spielstand 2003, dazu ab 1953, 1966, 1970, 1985, 1986, 2025/26, je 3–5 Saisons).
+- **Ursache der meisten Fehler:** Jedes Fenster las die Transferliste Zeile für Zeile. Folge: ein Fahrer doppelt (→ Free Agent, → Red Bull),
+  „verlässt F1“ bei Fahrern im Reserve-Pool, Opfer eines Teamausstiegs nur in Fenster 1, Verletzungsende als „❓“.
+- **Fix:** `winterBewegungen()` liefert einen Endstand je Fahrer, Ziel ist sein tatsächliches Team nach dem Markt. Fenster 2 und 3 zeigen dieselben
+  Gruppen, Fenster 1 eine Zeile je Fahrer mit dem gespeicherten Grund. Stichprobe Fenster 2: 395 Zeilen, 0 Fahrer doppelt.
+- **Messfalle `starts`:** Bei Pool-Fahrern ein Vorgabewert (60), auch ohne einen F1-Start. Debüt/Rückkehr daher über `allTimeStATS.races` und `f1DebutYear`.
+- **Grenze, kein Fehler:** Feldfüller, Privatiers, Fahrer neuer Teams und einzelne Wechsel trotz Vertrag entstehen erst in `startNewSeason`.
+- **Nutzer-Spielstand repariert** (auf Wunsch, als Kopie, nur `transfers` archivierter Saisons, Einträge tragen `nachgetragen`): 11 Verlängerungen,
+  die nie galten, 24 Verpflichtungen ohne Start, 83 fehlende Bewegungen, 53 fehlende Herkunftsteams. Sitze und Ergebnisse unverändert.
+
+### 19.12.2026 (4): Verlängert, aber woanders gefahren (`verlaengerung-widerspruch.js`)
+- **Anlass:** Nutzer-Spielstand 2003: Kumar Reddy „verlängert bei Ferrari bis 2003“, fährt für Jordan. Kein Sonderfall erstellter Fahrer:
+  im selben Stand Mansell 1993 (McLaren → Lotus) und Wurz 2000 (BAR → Jordan).
+- **Ursache:** Feste Einplanungen (`pendingAssignments`: Rückkehr nach realer Pause, von Hand, Sonderdebüt) werden erst nach allen
+  Verlängerungen besetzt; das Team stellte dann still den Schwächsten frei, der Vermerk `renewal` blieb stehen. Dasselbe beim gestrichenen
+  Cockpit (Team meldet nur einen Wagen), dort der weit größere Anteil.
+- **Fix:** Vermerk wird gestrichen, der Verdrängte bekommt `released` mit `platzFuer` („Nicht verlängert“ bzw. bei laufendem Vertrag
+  „Vertrag aufgelöst“, Platz für …). `findTeamWithSpace` zählt den eingeplanten Platz als belegt: vorher flogen eben Geholte gleich wieder raus.
+- **Team der Rückkehr:** `_pauseCockpitEinplanen` verglich nur IDs. Die Team-ID überlebt Umbenennungen (Toleman → Renault: TOL, SEASON_DATA: REN),
+  daher kam Alonso 2003 als Ersatz zum stärksten Top-Team Ferrari statt zu Renault. Jetzt zuerst über den Namen.
+- **Zahlen** (je 5 Läufe × 20 Saisons ab 1950 / 1984 / 2026, alt → neu): Widersprüche 49 / 15 / 4 → 0 / 0 / 0 · eben geholt und verdrängt
+  0 / 4 / 4 → 0 · Rückkehrer beim realen Team, wenn es das Team gibt, ab 1984 27 von 31 → 30 von 30.
+- **Markt** (`markt-abgang.js 2018 18 3 --ab=2026`, 4 Läufe, vorher → nachher): weg stark 3,9 → 4,7 · mittel 15,4 → 17,0 · schwach 35,8 → 33,2 %
+  · Wechselquote 25,2 → 24,6 %, alles im Bereich der Streuung zwischen den Läufen.
+
 ### 19.12.2026 (3): Wechsel in eine andere Serie war ein Abschied für immer (eingebaut)
 
 Gemeldet vom Nutzer: erfundene Fahrer, die das Feld verlassen, kommen nicht in den Reserve-Pool. Gemessen mit `generierte-abgaenge.js`
