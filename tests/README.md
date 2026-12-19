@@ -744,6 +744,10 @@ Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + ne
 `node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
 Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.
 
+## Abgänge erfundener Fahrer — `generierte-abgaenge.js` (19.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/generierte-abgaenge.js [2025] [10] [1]` (~1 Min. bei 16 Saisons): wohin Fahrer gehen, die das Feld verlassen (Pool, Karriereende mit Grund, tot, spurlos), wie viele zurückkommen und wann der Pool sie verliert, erfunden gegen echt. „spurlos“ darf nur Fahrer über der Altersgrenze des Pools zeigen. Dazu die Rückkehrquote aus anderen Serien; „gegen ihren Willen“ muss 0 sein. Mehrere Läufe parallel starten. Rückkehrwahrscheinlichkeit nach Alter, Pace und Jahr: `andere-serie-rueckkehr.js` (Läufe parallel, dann `--summe`). Realer Maßstab: `node tests/rueckkehr-normal-real.js` (F1DB, Sekunden).
+
 ## Fahrer erstellen — `fahrer-erstellen.js` (19.12.2026)
 
 `node tests/fahrer-erstellen.js [--jahr 1984] [--bilder <ordner>]` (Browser, ~15 s): jede Nation mit Landesnamen und Namens-Sets, jedes Set beschriftet (`NAMENS_SETS` gegen `data/names.js`) und nur mit eigenen Nachnamen, Nationensuche, beide Nationen-Würfel, Werte-Würfel gegen Generator und Fahrerfeld der Ära (3 000 Würfe), Grenzen 0–100 und 18–45 (bis 1965: 55), Erstellen, Pool-Aufräumen mit Höchstalter, Pace 0 gegen 100 im Rennen, 390 px. Nach jedem Neubau von `data/names.js` laufen lassen: ein neues oder entfallenes Set braucht eine Beschriftung.

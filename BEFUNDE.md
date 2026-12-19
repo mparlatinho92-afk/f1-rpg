@@ -4480,6 +4480,7 @@ bleibt gleich, denn die Sitze sind fest: Abgänge = Zugänge. Real verlassen ~19
 Karriereende, unter anderem Wechsel in WEC, IndyCar oder Formel E. Ein Verteiler im Feld hilft nicht.
 
 ### 11.10.2026 (3): Abwanderung in andere Serien nach dem Datenende (eingebaut, `ABWANDERUNG_CHANCE` = 0,5)
+▶ Seit 19.12.2026 (3) kommen Abgewanderte danach in den Reserve-Pool statt für immer zu verschwinden.
 Mechanik, Phase 2 von `processTeamChanges`, ab `_echteDatenBis()`: Läuft bei einem Nicht-Topteam der Vertrag eines Fahrers
 mit „average“ oder „poor“ aus, ohne Sieg und ohne Podium (kein Rohdiamant, kein Besitzer-Fahrer), verlässt er mit
 ABWANDERUNG_CHANCE die F1 ganz. Er bekommt `status 'retired'` und `retirementReason 'other_series'` und wird in der
@@ -6388,6 +6389,34 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 19.12.2026 (3): Wechsel in eine andere Serie war ein Abschied für immer (eingebaut)
+
+Gemeldet vom Nutzer: erfundene Fahrer, die das Feld verlassen, kommen nicht in den Reserve-Pool. Gemessen mit `generierte-abgaenge.js`
+(6 × 2025 + 15 Saisons): 89 von 118 erfundenen Abgängen landeten außerhalb des Pools, **alle 89 über `other_series`** (WEC, IndyCar, Formel E),
+dazu 133 echte. Entlassene kamen schon immer in den Pool.
+- **Ursache:** Die Abwanderung (11.10.2026 (3)) setzt `status 'retired'`. Damit galt sie überall als Karriereende: Ruhestandsliste (Comeback
+  nur für Ex-Top-Fahrer) und Sperre über `karriereVorbeiSets`.
+- **Eingebaut:** `andereSerieInPool` legt sie als Free Agent in den Pool, echte wie erfundene, und zwar NACH allen Sitzvergaben des neuen Jahres.
+  Im selben Winter kann sie also niemand zurückholen, als Ersatz in der Saison oder im nächsten Winter schon.
+- **Erster Versuch ohne Hürde:** kein spurloser Abgang mehr, aber 47 von 106 erfundenen kamen zurück ins Feld, Rückkehrer je Saison 0,79 → 1,66.
+  Nutzer: wer in eine andere Serie wechselt, will seltener zurück.
+- **Maßstab** (`rueckkehr-normal-real.js`, Stammfahrer ohne Podium, Folgejahr kein Start): zurück 1950er 4 von 17, 60er 4 von 13, 70er 4 von 18,
+  80er 4 von 31, 90er 15 von 46, 2000er 10 von 36, 2010er 8 von 39. 1990–2019 zusammen 27 %, davon 55 % nach einem Jahr Pause. Enthält auch
+  alle, die nur ihr Cockpit verloren; F1DB trennt die Gründe nicht.
+- **Eingebaut: Interesse an der Rückkehr** (`ANDERE_SERIE_OFFEN` 20 / 10 / 5 / 3 % je Jahr, einmal offen bleibt offen). Wer nicht offen ist
+  (`andereSerieGebunden`), wird von keinem Team und keinem Feldfüller geholt; von Hand zuweisen geht immer.
+- **Ergebnis** (8 × 2025 + 17 Saisons): 40 von 350 zurück (11 %), 0 gegen ihren Willen. ⚠ Zu niedrig gezählt: späte Weggänge
+  hatten kaum Zeit zurückzukehren. Mit mindestens 6 Saisons Nachlauf (`andere-serie-rueckkehr.js`, 20 Läufe × 2025 + 20 Saisons, 708 Weggänge):
+  offen 42 %, **zurück 16 %** (115), also 39 % der Offenen. Offen im 1. Jahr (140): 49 % zurück. Offene nach Alter beim Weggang: bis 24 58 %,
+  bis 27 34 %, bis 31 22 %, darüber 30 % (n 30). Nach Pace: unter 60 16 %, darüber 52–59 %. Meist ein Jahr nach dem Offenwerden (64 von 115).
+- **Markt** (`markt-abgang.js 2018 18 3 --ab=2026`, 4 Läufe je Stand, alt → neu): weg stark 3,0 → 3,9 · mittel 15,7 → 15,4 · schwach
+  35,4 → 35,8 % · Wechselquote 26,1 → 25,2 %. Je Saison (6 Läufe × 2 × 17 Saisons): Debütanten 4,95 → 4,63 (real ~3,3), Rückkehrer
+  0,79 → 0,98, Median-Pace 73,7 → 73,5, Pool 149 → 166 Fahrer.
+- **Bestehende Spielstände:** Wer vor höchstens 4 Saisons abwanderte, liegt noch in `GAME_STATE.ruhestand` und kommt beim Laden in den Pool.
+  Früher Abgewanderte sind nicht mehr gespeichert. Zu alte Fahrer räumt `sanitizeReservePool` weiter aus dem Pool (Hülkenberg 41, Alonso 47).
+- ⚠ **Falle:** `karriereVorbeiSets` kennt den alten Wechsel für immer. `_andereSerie` bleibt deshalb nach der Rückkehr am Fahrer (`zurueck`),
+  sonst würfe `initReservePool` ihn nach einer späteren Entlassung aus dem Pool.
+
 ### 19.12.2026 (2): Erfundene „Erfahrene“ waren jünger als Rookies und unfertig (eingebaut)
 
 `_generateDriverRoh(…, isRookie=false)`, je 3 000 Würfe, alter Stand:
@@ -6417,7 +6446,8 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
   beide das Ziel sahen. ⚠ Der mittlere Platzabstand taugt nicht als Prüfung, er hängt am Auto (einmal 9,2 gegen 6,7, sonst meist 10 gegen 2).
   In der Saisonpause heben die Altersregeln die Pace weiterhin auf mindestens 40 bis 50 an. Unter 60 verpflichtet der Markt niemanden von selbst.
 - **45-Jährige verschwanden beim Laden.** `sanitizeReservePool` räumt den Pool ab Kurvenstart + 5 Jahre. Selbst erstellte Fahrer
-  (`userCreated` = Erstellungsjahr) sind in ihrem Erstellungsjahr ausgenommen, ab der nächsten Saison gilt die Altersgrenze wieder.
+  (id `custom-…`) sind seit 19.12.2026 dauerhaft ausgenommen. v0.9.21.107 schützte nur das Erstellungsjahr: im Nutzer-Spielstand 2001 verlor
+  Kumar Reddy (46, Pace 91, Bewertung 96) Ende 2000 sein Cockpit, kam in den Pool und flog beim selben Saisonstart wegen der Altersgrenze heraus.
 - **Namens-Sets:** 118 Länder mit eigenem Pool, 33 davon mit zwei bis vier Sets. Der Anteil hängt am Geburtsjahrgang: Deutsch-Türkisch steht
   bei Jahrgang 1962 auf 0 %, weil das Set erst ab 1963 zählt. Der Würfel im Fenster geht trotzdem und nennt das Jahr.
 - **Alter nach Ära:** Fahrer-Saisons aus SEASON_DATA ±2 Jahre, ohne reine Indy-Fahrer: 1954 21 bis 57 Jahre (Median 35, 45 von 481 über 45),

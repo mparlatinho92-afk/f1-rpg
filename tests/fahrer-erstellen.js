@@ -72,6 +72,8 @@ const JAHR = +(arg('--jahr') || 1984), BILDER = arg('--bilder');
     await page.locator('#ndSets button', { hasText: 'Türkisch' }).click();
     const name = await page.locator('#ndName').inputValue();
     pruefe(await page.evaluate(n => NAME_POOLS_BY_NATION.GER.regions[1].last.some(e => n.endsWith(' ' + e[0])), name), 'deutsch-türkischer Würfel: ' + name);
+    const zuf = await page.evaluate(() => { ndSetNation('GER'); let t = 0; for (let i = 0; i < 1000; i++) { ndNameWuerfeln(-2); if (/Türkisch/.test(document.getElementById('ndSetInfo').textContent)) t++; } return t; });
+    pruefe(zuf > 430 && zuf < 570 && await page.locator('#ndSets button', { hasText: 'Zufälliges Set' }).count() === 1, `zufälliges Set, Deutschland: ${zuf} von 1000 deutsch-türkisch`);
     const gez = await page.evaluate(() => { const r = [new Set(), new Set()]; for (let i = 0; i < 400; i++) for (const g of [0, 1]) { ndNationWuerfeln(!!g); r[g].add(_nd.nation); } return r.map(x => x.size); });
     pruefe(gez[0] > 90 && gez[1] < gez[0], `Nationen-Würfel, 400 Würfe: völlig zufällig ${gez[0]}, gewichtet ${gez[1]} verschiedene`);
 
@@ -110,7 +112,7 @@ const JAHR = +(arg('--jahr') || 1984), BILDER = arg('--bilder');
     await page.evaluate(() => ndSetNation('TUR')); await page.fill('#ndName', 'Test Null'); await knopf.click();
     const f = await page.evaluate(() => { const d = GAME_STATE.reservePool.find(x => x.name === 'Test Null'); return d && { n: d.nation, p: d.pace, r: d.rain, a: GAME_STATE.currentYear - d.birthYear }; });
     pruefe(f && f.n === 'TUR' && f.p === 0 && f.r === 0 && f.a === GRENZE && await page.locator('#newDriverModal').count() === 0, 'erstellt: ' + JSON.stringify(f));
-    pruefe(await page.evaluate(() => { sanitizeReservePool(GAME_STATE.currentYear); return GAME_STATE.reservePool.some(d => d.name === 'Test Null'); }), GRENZE + '-Jähriger übersteht das Aufräumen beim Laden');
+    pruefe(await page.evaluate(() => { sanitizeReservePool(GAME_STATE.currentYear); sanitizeReservePool(GAME_STATE.currentYear + 2); return GAME_STATE.reservePool.some(d => d.name === 'Test Null'); }), GRENZE + '-Jähriger übersteht das Aufräumen, auch zwei Jahre später');
     await page.evaluate(() => openNewDriverModal()); await page.fill('#ndName', 'test null'); await knopf.click();
     pruefe(await page.locator('#ndFehler').isVisible(), 'doppelter Name abgelehnt');
     await page.keyboard.press('Escape');
