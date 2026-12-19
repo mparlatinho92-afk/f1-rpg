@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.105</title>
+    <title>F1 RPG v0.9.21.106</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,14 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.105 (aktuell) - 18.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.106 (aktuell) - 19.12.2026</div>
+                            <div>&#8226; NEU: Rennmodus fest voreinstellbar (Einstellungen oder Häkchen im Auswahlfenster), dann startet Nächstes Rennen mit einem Klick</div>
+                            <div>&#8226; NEU: Kleiner Knopf neben Nächstes Rennen öffnet bei fester Voreinstellung das Auswahlfenster</div>
+                            <div>&#8226; FIX: Live-Ticker wegklicken bricht das Rennen vollständig ab, Todesfälle, Verletzungen und Poles bleiben nicht mehr zurück</div>
+                            <div>&#8226; FIX: Überspringen im Live-Ticker wertet das geplante Ergebnis statt das Rennen neu zu rechnen</div>
+                            <div>&#8226; FIX: Fahrerprofil aus dem Live-Ticker beendet das Rennen nicht mehr</div>
+                            <div>&#8226; FIX: Knopfreihe oben bricht auf dem Handy um</div>
+                            <div class="font-bold text-slate-400">v0.9.21.105 - 18.12.2026</div>
                             <div>&#8226; NEU: Nekrolog trennt F1 und Indy, mit eigener Filterreihe (kombinierbar mit WM, außerhalb der WM und ohne Cockpit)</div>
                             <div>&#8226; NEU: Nekrolog zeigt bei Unfällen außerhalb der WM den Zeitpunkt in der Saison</div>
                             <div>&#8226; FIX: Indy-Fahrer ohne Cockpit verunglücken nicht mehr an F1-Orten</div>
@@ -3873,10 +3880,11 @@
             </div>
             
             <!-- HAUPT-AKTIONS-BUTTONS (oben für schnellen Zugriff) -->
-            <div class="flex items-center justify-center gap-3 mt-4">
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-4">
                 <button onclick="simulateNextRace()" class="btn-primary px-6 py-3 rounded-lg font-bold transition text-lg">
                     ▶ Nächstes Rennen
                 </button>
+                <button id="raceModeBtn" onclick="openRaceModeModal()" class="btn-secondary px-3 py-3 rounded-lg font-bold transition text-lg" style="display: none;"></button>
                 <button onclick="simulateFullSeason()" class="px-6 py-3 rounded-lg font-bold transition text-lg" style="background-color: var(--accent-blue); color: white;">
                     ⚡ Komplette Saison
                 </button>
@@ -4195,7 +4203,10 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <label class="text-sm" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                        <input type="checkbox" id="raceModeMerken"> <span id="raceModeMerkenText"></span>
+                    </label>
                     <button onclick="closeRaceModeModal()" class="btn-secondary">Abbrechen</button>
                 </div>
             </div>
@@ -4216,7 +4227,7 @@
                             🏁 Rennen starten
                         </button>
                         <button id="liveCloseButton" onclick="closeLiveRace()" class="btn-secondary px-6 py-2" style="display: none;">
-                            ✓ Schließen
+                            ✓ Ergebnis übernehmen
                         </button>
                     </div>
                 </div>
@@ -4702,7 +4713,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.105';
+        const VERSION = '0.9.21.106';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -21538,13 +21549,12 @@
         };
         
         window.skipLiveRace = function() {
-            if (confirm('Rennen überspringen und klassisch simulieren?')) {
+            if (confirm('Rennen überspringen und direkt zum Ergebnis?')) {
                 stopLiveRace();
-                document.getElementById('liveTickerModal').style.display = 'none';
-                // Klassische Simulation
-                GAME_STATE.liveTickerMode = false;
-                simulateNextRace();
-                GAME_STATE.liveTickerMode = true; // Zurücksetzen
+                // Das Ergebnis steht seit startLiveRace fest (inkl. Todesfall, Pole, Ersatzfahrer):
+                // werten statt ein zweites Mal rechnen.
+                liveRaceState.finished = true;
+                closeLiveRace();
             }
         };
         
@@ -23031,7 +23041,7 @@
                 const posColor = (isDNQ || isDNPQ) ? 'color:#8A8A8A' : 'color:var(--text-tertiary)';
                 return sep + `<tr class="border-t border-custom" ${rowStyle}>
                     <td class="p-2 font-bold ${istPole ? 'accent-gold' : ''}" style="${istPole ? '' : posColor}">${_qualiPos}</td>
-                    <td class="p-2"><span class="driver-link" onclick="document.getElementById('liveTickerModal').style.display='none'; openDriverProfile('${r.driver}')">${istPole ? '🏁 ' : ''}${r.name || r.driver}</span>${badge}${strafeBadge(r)}</td>
+                    <td class="p-2"><span class="driver-link" onclick="openDriverProfile('${r.driver}')">${istPole ? '🏁 ' : ''}${r.name || r.driver}</span>${badge}${strafeBadge(r)}</td>
                     <td class="p-2 text-right font-mono text-xs ${istPole ? 'accent-gold font-bold' : 'text-secondary'}">${zeit}</td>
                     <td class="p-2 text-right font-mono text-xs text-tertiary">${gap}</td>
                 </tr>`;
@@ -23380,11 +23390,8 @@
         
         window.closeLiveRace = function() {
             _liveResetBags();   // Session vorbei → Kommentar-Beutel freigeben
-            if (!liveRaceState || !liveRaceState.finished) {
-                // Nur wenn Rennen beendet ist
-                document.getElementById('liveTickerModal').style.display = 'none';
-                return;
-            }
+            if (!liveRaceState || !liveRaceState.finished) { abbrechenLiveRace(); return; }
+            _vorLiveRennen = null;   // ab hier wird gewertet
             
             // ════════════════════════════════════════════════════════════════
             // Das Ergebnis wird NICHT mehr hier gebaut. Es entstand in
@@ -23420,9 +23427,35 @@
             }
         };
         
+        // === ABBRUCH: WEGKLICKEN HEISST, DAS RENNEN HAT NICHT STATTGEFUNDEN ===
+        // startLiveRace rechnet das Rennen sofort, samt Todesfall, Verletzung, Ersatzfahrer und Pole.
+        // Escape oder Klick neben das Fenster holt deshalb den Stand von vor dem Rennstart zurück, auch
+        // nach der Zielflagge. Gewertet wird nur über „Ergebnis übernehmen" und „Überspringen".
+        let _vorLiveRennen = null;
+
+        // Die Historie bleibt draußen: sie ist groß, und vor applyRaceResults schreibt niemand hinein.
+        function _standOhneHistorie() {
+            const { history, ...rest } = GAME_STATE;
+            return structuredClone(rest);
+        }
+
+        function abbrechenLiveRace() {
+            stopLiveRace();
+            _liveResetBags();
+            document.getElementById('liveTickerModal').style.display = 'none';
+            if (!_vorLiveRennen) return;
+            for (const k of Object.keys(GAME_STATE)) if (k !== 'history' && !(k in _vorLiveRennen)) delete GAME_STATE[k];
+            Object.assign(GAME_STATE, _vorLiveRennen);
+            _vorLiveRennen = null;
+            logInfo('RACE', 'Live-Rennen abgebrochen — nichts gewertet, Stand von vor dem Rennstart.');
+            renderAll();
+        }
+
         window.startLiveRace = function(raceIndex, isRain) {
             const race = GAME_STATE.races[raceIndex];
             if (!race) return;
+            stopLiveRace();
+            _vorLiveRennen = _standOhneHistorie();   // für abbrechenLiveRace
             
             // [SYNC Rennwochenende] Gastauftritte VOR der Meldeliste (v0.9.15.89) —
             // muss in allen drei Modi identisch stehen, sonst meldet der Live-Ticker
@@ -23601,8 +23634,59 @@
                 return;
             }
             
-            // v0.8.0: Modus-Auswahl vor jedem Rennen anzeigen
-            bringModalToFront(document.getElementById('raceModeModal')); document.getElementById('raceModeModal').style.display = 'flex';
+            // Fest eingestellter Modus: ein Klick startet das Rennen. Doppelklick-Sperre, weil kein
+            // Auswahlfenster mehr dazwischenliegt und sonst zwei Rennen liefen.
+            const modus = getRaceModePref();
+            if (modus !== 'ask' && Date.now() - _rennstartEnde < 500) return;
+            // Schon für ZIELFLAGGE exportiert: nicht noch einmal rechnen, sondern fragen (Einlesen oder werten).
+            const p = GAME_STATE.pendingRaceResult;
+            const wartet = modus === 'zielflagge' && p && p.raceIndex === GAME_STATE.currentRace;
+            if (modus === 'ask' || wartet) { openRaceModeModal(); return; }
+            selectRaceMode(modus);
+            _rennstartEnde = Date.now();
+        };
+
+        // === RENNMODUS-VOREINSTELLUNG === Anzeige-Einstellung des Browsers, kein Teil des Spielstands.
+        const RACE_MODES = {
+            ask:        { icon: '❔',  label: 'Jedes Mal fragen', desc: 'Vor jedem Rennen erscheint das Auswahlfenster' },
+            classic:    { icon: '⚡',  label: 'Klassische Simulation', desc: 'Ein Klick, das Ergebnis steht sofort da' },
+            live:       { icon: '🏎️', label: 'Live-Ticker', desc: 'Ein Klick öffnet den Ticker' },
+            zielflagge: { icon: '🕹️', label: 'Selbst fahren (ZIELFLAGGE)', desc: 'Ein Klick lädt die Renndatei herunter, der nächste öffnet das Fenster zum Einlesen' }
+        };
+        let _rennstartEnde = 0;
+
+        function getRaceModePref() {
+            const m = localStorage.getItem('f1rpg_race_mode');
+            return Object.hasOwn(RACE_MODES, m) ? m : 'ask';
+        }
+
+        window.setRaceModePref = function(modus) {
+            localStorage.setItem('f1rpg_race_mode', modus);
+            updateRaceModeBtn();
+        };
+
+        // Knopf neben „Nächstes Rennen": zeigt den festen Modus und öffnet das Auswahlfenster
+        function updateRaceModeBtn() {
+            const btn = document.getElementById('raceModeBtn');
+            if (!btn) return;
+            const modus = getRaceModePref(), m = RACE_MODES[modus];
+            btn.style.display = modus === 'ask' ? 'none' : '';
+            btn.textContent = m.icon + ' ▾';
+            btn.title = 'Voreinstellung: ' + m.label + ' – anderen Modus wählen';
+            btn.setAttribute('aria-label', btn.title);
+        }
+
+        window.openRaceModeModal = function() {
+            if (GAME_STATE.currentRace >= GAME_STATE.races.length) {
+                alert('Saison beendet! Starte eine neue Saison.');
+                return;
+            }
+            const modus = getRaceModePref();
+            document.getElementById('raceModeMerken').checked = false;
+            document.getElementById('raceModeMerkenText').textContent = modus === 'ask'
+                ? 'Als Voreinstellung merken' : 'Als neue Voreinstellung merken (jetzt: ' + RACE_MODES[modus].label + ')';
+            const modal = document.getElementById('raceModeModal');
+            bringModalToFront(modal); modal.style.display = 'flex';
         };
         
         window.closeRaceModeModal = function() {
@@ -23611,6 +23695,11 @@
         
         window.selectRaceMode = function(mode) {
             closeRaceModeModal();
+            const merken = document.getElementById('raceModeMerken');
+            if (merken && merken.checked) {
+                merken.checked = false;
+                if (Object.hasOwn(RACE_MODES, mode)) setRaceModePref(mode);   // Einlesen ist kein Modus
+            }
             
             const raceIndex = GAME_STATE.currentRace;
             const _curRace = GAME_STATE.races[raceIndex];
@@ -40284,6 +40373,28 @@
                         </div>
                     </div>
                     
+                    <!-- RENNMODUS -->
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-xl font-bold mb-1">🏁 Rennmodus</h3>
+                        <p class="text-sm text-tertiary mb-4">Was passiert beim Klick auf „Nächstes Rennen"? Das Ergebnis hängt nicht vom Modus ab. Der kleine Knopf daneben öffnet weiterhin das Auswahlfenster.</p>
+                        <div class="space-y-2">
+                            ${Object.entries(RACE_MODES).map(([val, opt]) => {
+                                const active = getRaceModePref() === val;
+                                return `
+                                    <button onclick="setRaceModePref('${val}'); renderContent();"
+                                            class="w-full text-left p-3 rounded-lg transition"
+                                            style="border:2px solid ${active ? 'var(--accent-main)' : 'var(--border-color)'}; background:${active ? 'var(--accent-muted)' : 'var(--bg-secondary)'}; cursor:pointer;">
+                                        <div class="flex items-center gap-2">
+                                            <span style="width:12px;height:12px;border-radius:50%;border:2px solid ${active ? 'var(--accent-main)' : 'var(--text-muted)'};background:${active ? 'var(--accent-main)' : 'transparent'};flex-shrink:0;display:inline-block;"></span>
+                                            <span class="font-bold text-sm">${opt.icon} ${opt.label}</span>
+                                        </div>
+                                        <div class="text-xs text-tertiary mt-1 pl-5">${opt.desc}</div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
                     <!-- ZEITANZEIGE -->
                     <div class="card p-6 rounded-xl">
                         <h3 class="text-xl font-bold mb-1">⏱ Zeitanzeige (Qualifying & Rennen)</h3>
@@ -47978,18 +48089,20 @@ Empfohlene Wertebereiche:
             // Klick auf Hintergrund schließt Modal
             modals.forEach(modal => {
                 modal.addEventListener('click', (e) => {
-                    if (e.target === modal) {
-                        modal.style.display = 'none';
-                    }
+                    if (e.target !== modal) return;
+                    if (modal.id === 'liveTickerModal') abbrechenLiveRace();
+                    else modal.style.display = 'none';
                 });
             });
             
             // Escape-Taste schließt alle Modals
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    modals.forEach(modal => {
-                        modal.style.display = 'none';
-                    });
+                    // Liegt ein Profil über dem Ticker, schließt Escape zuerst nur das Profil
+                    const offen = [...modals].filter(m => getComputedStyle(m).display !== 'none');
+                    const davor = offen.filter(m => m.id !== 'liveTickerModal');
+                    davor.forEach(modal => { modal.style.display = 'none'; });
+                    if (offen.length && !davor.length) abbrechenLiveRace();
                 }
             });
         }
@@ -48001,6 +48114,7 @@ Empfohlene Wertebereiche:
             // Versionsanzeige im Header dynamisch befüllen
             const vd = document.getElementById('versionDisplay');
             if (vd) vd.textContent = 'v' + VERSION;
+            updateRaceModeBtn();
 
             // Theme laden
             const savedTheme = localStorage.getItem('f1rpg_theme') || 'slate';
