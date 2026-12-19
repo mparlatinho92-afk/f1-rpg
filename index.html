@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.107</title>
+    <title>F1 RPG v0.9.21.108</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.107 (aktuell) - 19.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.108 (aktuell) - 19.12.2026</div>
+                            <div>&#8226; FIX: Wer in eine andere Serie wechselt (Langstrecke, IndyCar, Formel E), kommt in den Reserve-Pool statt für immer zu verschwinden - auch in bestehenden Spielständen, wenn der Wechsel höchstens vier Saisons her ist</div>
+                            <div>&#8226; NEU: Abgewanderte wollen meist nicht zurück - die Chance sinkt mit jedem Jahr, der Pool zeigt es an, von Hand zuweisen geht immer</div>
+                            <div>&#8226; FIX: Selbst erstellte Fahrer verschwinden nicht mehr wegen ihres Alters aus dem Reserve-Pool</div>
+                            <div>&#8226; NEU: Würfel Zufälliges Set im Fenster Fahrer erstellen - jedes Namens-Set eines Landes gleich wahrscheinlich</div>
+                            <div class="font-bold text-slate-400">v0.9.21.107 - 19.12.2026</div>
                             <div>&#8226; NEU: Fenster Fahrer erstellen überarbeitet - alle Werte von 0 bis 100, Alter 18 bis 45 (bis 1965 bis 55), alle Spielnationen mit Suche und Top-Nationen zuerst</div>
                             <div>&#8226; NEU: Namens-Würfel je Namens-Set eines Landes, zwei Nationen-Würfel (nach Häufigkeit der Ära und völlig zufällig)</div>
                             <div>&#8226; NEU: Würfel Fahrerfeld, Rookie und Erfahren für Alter und Werte mit den Wahrscheinlichkeiten der Ära</div>
@@ -4720,7 +4725,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.107';
+        const VERSION = '0.9.21.108';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -7586,6 +7591,7 @@
         // ueber Free-Agent-Zugriff noch per Abwerbung. poolAgeGateOk deckt nur die Obergrenze ab.
         const JUNIOR_MIN_AGE = 19;
         function poolMinAgeOk(driver, year) {
+            if (andereSerieGebunden(driver)) return false;      // fährt woanders und will nicht zurück (19.12.2026)
             if (!driver || !driver.birthYear) return true;      // Alter unbekannt → durchlassen
             return (year - driver.birthYear) >= JUNIOR_MIN_AGE;
         }
@@ -11066,7 +11072,7 @@
             };
 
             const reserve = (GAME_STATE.reservePool || []).filter(d =>
-                (!d.status || d.status === 'active') && !d.team && (d.pace || 0) >= 50);
+                (!d.status || d.status === 'active') && !d.team && (d.pace || 0) >= 50 && !andereSerieGebunden(d));
             let ri = 0, guard = 0;
             // Greedy: solange irgendwo ein Defizit klafft, einen Füller ziehen und
             // ihn auf die aktuell knappsten Rennen setzen.
@@ -11206,7 +11212,7 @@
             const feldPace = aktiv.map(d => d.pace || 0).sort((a, b) => a - b);
             const median = feldPace.length ? feldPace[Math.floor(feldPace.length / 2)] : 70;
             const pool = (GAME_STATE.reservePool || []).filter(d =>
-                (!d.status || d.status === 'active') && !d.team &&
+                (!d.status || d.status === 'active') && !d.team && !andereSerieGebunden(d) &&
                 (d.pace || 0) >= 40 && (d.pace || 0) <= median);
             if (!pool.length && !_poolSelbst.size) return 0;
 
@@ -14469,6 +14475,19 @@
             sanitized._recentlyRetiredNames = sanitized._recentlyRetiredNames || []; // v0.9.3
             // Comeback (06.12.2026): Alt-Stände ohne die Felder starten mit leerer Liste
             if (!Array.isArray(sanitized.ruhestand)) sanitized.ruhestand = [];
+            // Bis v0.9.21.107 landete ein Wechsel in eine andere Serie im Ruhestand (4 Jahre aufbewahrt) → nachträglich in den Pool
+            {
+                const _as = sanitized.ruhestand.filter(d => d && d.retirementReason === 'other_series');
+                if (_as.length) {
+                    for (const d of _as) if (!d._serieZiel) {
+                        const h = (sanitized.history || []).find(x => x.year === d.retirementYear);
+                        const r = ((h && h.retirements) || []).find(x => x.driver === d.id && x.type === 'other_series');
+                        d._serieZiel = r && r.reason ? r.reason.replace(/^Wechsel in /, '') : null;
+                    }
+                    andereSerieInPool(_as, sanitized.currentYear, sanitized);
+                    sanitized.ruhestand = sanitized.ruhestand.filter(d => !_as.includes(d));
+                }
+            }
             if (!Array.isArray(sanitized.comebacks)) sanitized.comebacks = [];
             if (!Array.isArray(sanitized.erfundeneFahrer)) sanitized.erfundeneFahrer = [];   // v0.9.21.76
             if (!Array.isArray(sanitized.topLockerungen)) sanitized.topLockerungen = [];     // v0.9.21.77
@@ -15748,7 +15767,7 @@
             // Pool liegt (bis v0.9.21.44 legte initReservePool ihn neu an), wird entfernt. Vergangene Saisons bleiben.
             {
                 const _kv = karriereVorbeiSets();
-                const _weg = GAME_STATE.reservePool.filter(d => d && (d.histId ? _kv.ids.has(d.histId) : _kv.ids.has(d.id)));
+                const _weg = GAME_STATE.reservePool.filter(d => d && !d._andereSerie && (d.histId ? _kv.ids.has(d.histId) : _kv.ids.has(d.id)));
                 if (_weg.length) {
                     GAME_STATE.reservePool = GAME_STATE.reservePool.filter(d => !_weg.includes(d));
                     logWarning('POOL', `${_weg.length} zurückgetretene Fahrer aus dem Reserve-Pool entfernt: ${_weg.map(d => d.name).join(', ')}`);
@@ -16042,7 +16061,7 @@
             //    im Nutzer-Spielstand fehlte Hamilton nach einer Nicht-Verlängerung 2016 für immer (BEFUNDE 11.10.2026 (5)).
             GAME_STATE.reservePool = GAME_STATE.reservePool.filter(d =>
                 !(d.birthYear && (year - d.birthYear) > eraMaxAge) || _echtImFahrjahr(d, year) || _echtImFahrjahr(d, year + 1) || (d._comeback && d._comeback >= year)
-                || (d.userCreated && d.userCreated >= year)   // vom Nutzer erstellt: im Erstellungsjahr gilt die Altersgrenze nicht
+                || String(d.id).startsWith('custom-')   // vom Nutzer erstellt: nie wegen des Alters löschen (bis v0.9.21.107 nur im Erstellungsjahr)
             );
 
             // 2. Veraltete C-Einträge: nextCockpit.year liegt in der Vergangenheit
@@ -16149,7 +16168,7 @@
                         return (p.pace || 0) * gm * (1 - dp);
                     };
                     const cand = (GAME_STATE.reservePool || [])
-                        .filter(p => p.poolGroup !== 'C' && !GAME_STATE.drivers.some(d =>
+                        .filter(p => p.poolGroup !== 'C' && !andereSerieGebunden(p) && !GAME_STATE.drivers.some(d =>
                             d.id === p.id || (p.histId && d.histId === p.histId)))
                         .sort((a, b) => _poolWeight(b) - _poolWeight(a))[0];
                     if (!cand) break;
@@ -16223,6 +16242,7 @@
             //   'retired'   = career_end / gaveup  -> Karriere vorbei, kein Pool
             //   'dismissed' = nur den Sitz verloren -> Free Agent, gehört in den Pool
             if (driver.status === 'retired') return;
+            if (driver._andereSerie) driver._andereSerie.zurueck = true;
             if (GAME_STATE.reservePool.some(p => p.id === driver.id)) return;
             GAME_STATE.reservePool.push({
                 ...JSON.parse(JSON.stringify(driver)),
@@ -16233,6 +16253,42 @@
                 lastRacedYear: driver.dismissedYear || GAME_STATE.currentYear,
                 dismissedFromSim: true
             });
+        }
+
+        // Wechsel in eine andere Serie (ABWANDERUNG_CHANCE) → Reserve-Pool als Free Agent (Nutzer 19.12.2026). Vorher galt er wie ein
+        // Karriereende, der Fahrer war für immer fort: 2025 + 15 Saisons alle erfundenen Abgänge außerhalb des Pools (89 von 89).
+        // Erst NACH allen Sitzvergaben des neuen Jahres, sonst holt ihn derselbe Winter zurück und die geeichte Abgangsquote
+        // (BEFUNDE 11.10.2026 (3), (4)) kippt. Ersatz in der laufenden Saison oder Rückkehr im nächsten Winter sind möglich.
+        // Rückkehr ist selten (Nutzer 19.12.2026): jedes Jahr ein Wurf, ob er für die F1 offen ist, mit sinkender Chance; einmal offen,
+        // bleibt er es. Real kehrten 1990–2019 27 % aller gewöhnlichen Stammfahrer zurück, 55 % davon nach einem Jahr
+        // (tests/rueckkehr-normal-real.js) — inklusive derer, die nur ihr Cockpit verloren. Von Hand zuweisen geht immer.
+        const ANDERE_SERIE_OFFEN = [0.20, 0.10, 0.05, 0.03];   // nach 1, 2, 3, ≥ 4 Jahren
+        function andereSerieWurf(d, jahr) {
+            const a = d._andereSerie;
+            if (a && !a.zurueck && !a.offen) a.offen = Math.random() < ANDERE_SERIE_OFFEN[Math.max(0, Math.min(ANDERE_SERIE_OFFEN.length - 1, jahr - a.seit))];
+        }
+        // Fährt in einer anderen Serie und will nicht zurück → kein Team und kein Feldfüller darf ihn von selbst holen
+        function andereSerieGebunden(d) { return !!(d && d._andereSerie && !d._andereSerie.offen && !d._andereSerie.zurueck); }
+        function andereSerieEintrag(d, seit, jahr) {
+            const k = JSON.parse(JSON.stringify(d));
+            for (const f of ['retirementYear', 'retirementReason', '_ruhestandSeit', '_serieZiel']) delete k[f];
+            Object.assign(k, { team: null, status: 'active', isPrivateer: false, isReserve: true, poolGroup: 'A', scheduledRaces: null,
+                contractEnd: null, lastRacedYear: seit - 1, dismissedFromSim: true, _movedThisSeason: false,
+                _andereSerie: { seit, ziel: d._serieZiel || null, offen: false } });
+            andereSerieWurf(k, jahr);
+            return k;
+        }
+        function andereSerieInPool(abgaenge, newYear, gs = GAME_STATE) {
+            const pool = gs.reservePool || (gs.reservePool = []);
+            const gleich = (a, b) => a.id === b.id || (a.histId && a.histId === b.histId);
+            let n = 0;
+            for (const d of abgaenge || []) {
+                if (_istTot(d) || (gs.drivers || []).some(x => gleich(x, d) && x.status !== 'retired') || pool.some(x => gleich(x, d))) continue;
+                pool.push(andereSerieEintrag(d, (d._ruhestandSeit || newYear - 1) + 1, newYear));
+                n++;
+            }
+            if (n) logInfo('POOL', `${n} Fahrer aus anderen Serien im Reserve-Pool (${newYear})`);
+            return n;
         }
 
         // Talent = Fahrer der NOCH NIE in der F1 gestartet ist (Nachwuchs). Free Agent =
@@ -16387,6 +16443,7 @@
                                         </div>
                                         ${groupBadge(driver)}
                                         ${driver.lastRacedYear ? `<span class="text-xs text-tertiary">zuletzt ${driver.lastRacedYear}</span>` : ''}
+                                        ${driver._andereSerie && !driver._andereSerie.zurueck ? `<span class="text-xs text-tertiary" title="Von Hand zuweisen geht immer">🛫 ${driver._andereSerie.ziel ? 'Wechsel in ' + driver._andereSerie.ziel : 'andere Serie'}, ${driver._andereSerie.offen ? 'offen für eine Rückkehr' : 'will nicht zurück'}</span>` : ''}
                                         ${driver.poolGroup === 'C' && driver.nextCockpit ? `<span class="text-xs text-tertiary">→ ${driver.nextCockpit.teamName} ${driver.nextCockpit.year}</span>` : ''}
                                         ${pending ? `<span class="text-xs text-tertiary italic">📅 ${pending.teamName} ${pending.fromYear}</span>` : ''}
                                         <div class="flex gap-2 ml-auto flex-shrink-0">
@@ -17616,12 +17673,14 @@
             const von = geber !== _nd.nation ? `Namen aus ${nationDisplayName(geber, 9999)}. ` : '';
             document.getElementById('ndSets').innerHTML = sets.length < 2 ? knopf(0, 'Landestypisch', `${von}${sets[0].anzahl} Nachnamen`)
                 : knopf(-1, 'Gemischt', `${von}Wie im Spiel: Set nach seinem Anteil am Geburtsjahrgang`)
+                + knopf(-2, 'Zufälliges Set', `${von}Jedes Set gleich wahrscheinlich, unabhängig vom Anteil`)
                 + sets.map(s => knopf(s.i, `${s.name} <span style="color:var(--text-secondary);font-weight:400">${prozent(s.anteil)}</span>`,
                     `${von}${s.anzahl} Nachnamen${s.ab ? `, im Spiel ab Geburtsjahrgang ${s.ab}` : ''}`)).join('');
         }
-        // set: Index des Namens-Sets, −1 = wie im Spiel gemischt
+        // set: Index des Namens-Sets, −1 = wie im Spiel gemischt, −2 = irgendein Set, alle gleich wahrscheinlich
         function ndNameWuerfeln(set) {
             const geburt = GAME_STATE.currentYear - _nd.alter;
+            if (set === -2) set = Math.floor(Math.random() * ndNamensSets(_nd.nation, geburt).sets.length);
             const vergeben = new Set((GAME_STATE.drivers || []).filter(d => !d.status || d.status === 'active').map(d => d.name.split(' ').slice(-1)[0]));
             const p = pickPooledName(_nd.nation, GAME_STATE.currentYear, vergeben, geburt, set >= 0 ? set : null);
             if (!p) return;
@@ -28239,6 +28298,7 @@
             const currentYear = GAME_STATE.currentYear;
             _unterwegsSichern();
             GAME_STATE.seasonTransfers = [];
+            for (const d of GAME_STATE.drivers) if (d.team && d._andereSerie) d._andereSerie.zurueck = true;   // fährt wieder F1
 
             // === AUFSTIEG PRIVATEER → WERK (v0.9.15.6) ===
             // Läuft VOR den Transferphasen, solange Grid-Füller und Privateers noch im
@@ -28676,6 +28736,7 @@
                         driver.status = 'retired';
                         driver.retirementYear = currentYear;
                         driver.retirementReason = 'other_series';
+                        driver._serieZiel = _ziel;
                         driver._movedThisSeason = true;
                         changes.push({ driverId: driver.id, driverName: driver.name, type: 'released', typeEmoji: '🛫',
                             typeText: `Wechsel in ${_ziel}`, contractSource: 'expired',
@@ -28911,7 +28972,7 @@
                     // 5 Starts) als einzigen sichtbaren Free Agent, während Prost (95) frei war.
                     if (isTopTeam) {
                         (GAME_STATE.reservePool || [])
-                            .filter(d => d.dismissedFromSim && (d.poolGroup || 'A') === 'A' &&
+                            .filter(d => d.dismissedFromSim && (d.poolGroup || 'A') === 'A' && !andereSerieGebunden(d) &&
                                          (!d.status || d.status === 'active') &&
                                          // Ausnahme für Ex-Top-Fahrer (06.12.2026): Comeback nach Rücktritt oder
                                          // höchstens 3 Jahre Pause — sonst nur frisch Entlassene
@@ -31072,7 +31133,9 @@
             });
 
             // Zurückgetretene in die Ruhestandsliste, bevor sie aus dem Feld fallen (Comeback, 06.12.2026)
-            _ruhestandAktualisieren(GAME_STATE.drivers.filter(d => d.status === 'retired'), newYear);
+            // Wechsel in eine andere Serie ist kein Karriereende: diese Fahrer gehen am Ende der Funktion in den Pool
+            const _andereSerie = GAME_STATE.drivers.filter(d => d.status === 'retired' && d.retirementReason === 'other_series');
+            _ruhestandAktualisieren(GAME_STATE.drivers.filter(d => d.status === 'retired' && !_andereSerie.includes(d)), newYear);
             GAME_STATE.drivers = GAME_STATE.drivers
                 .filter(d => !d.status || d.status === 'active')
                 .map(d => JSON.parse(JSON.stringify(d)));
@@ -31638,6 +31701,9 @@
             }
             stabilizeConstructorPresence(newYear);
             pruneZeroEntryDrivers(newYear);
+            for (const d of GAME_STATE.reservePool || []) andereSerieWurf(d, newYear);
+            for (const d of GAME_STATE.drivers) if (d.team && d._andereSerie) d._andereSerie.zurueck = true;
+            andereSerieInPool(_andereSerie, newYear);
             _vw.pruefen('keine Meldung in dieser Saison');
             _vw.eintragen();
             rollSeasonNonWMDeaths();       // HOCH#4: Tode außerhalb WM für die neue Saison terminieren
