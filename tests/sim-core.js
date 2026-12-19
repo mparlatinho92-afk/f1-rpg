@@ -84,7 +84,7 @@ function createBrowserStubs() {
         Promise,
         IntersectionObserver: class { observe(){} unobserve(){} disconnect(){} },
         MutationObserver:     class { observe(){} disconnect(){} },
-        performance: { now: ()=> Date.now() },
+        structuredClone, performance: { now: ()=> Date.now() },
         navigator: { userAgent: 'Node.js', platform: 'Win32', language: 'de', onLine: true },
         location:  { href: '', search: '', hash: '', pathname: '/', hostname: 'localhost', protocol: 'http:', assign: ()=>{}, replace: ()=>{} },
         // Wird vom Skript befüllt:

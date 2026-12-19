@@ -6370,3 +6370,20 @@ Spielstand `F1RPG_1999_R0_2026-12-12.json` (Start 1982, 17 Saisons): 5 Todesfäl
 - Beobachtungen, nicht geändert:
   - Pool-Tote bekommen immer F1-Orte (`NONWM_F1_VENUES`), auch reine Indy-Fahrer: Sam Hanks und Al Keller im „Sportwagen-Rennen“, Jim Rigsby im „Nicht-WM-Rennen“.
   - Früh gestorben sind mehrere spätere Weltmeister und Teamgründer: Ascari 1953, Surtees und G. Hill 1959, Brabham und McLaren 1961. Das Team Brabham steigt 1962 trotzdem ein, gewollt, denn `CONSTRUCTOR_DIES_WITH_FOUNDER` gilt nur für kleine Eigenbauten.
+
+### 18.12.2026: „Überspringen" im Live-Ticker rechnete das Rennen ein zweites Mal (behoben)
+
+`skipLiveRace` verwarf das geplante Ergebnis und rief `simulateNextRace` auf. `simulateRace` lief damit zweimal für
+dasselbe Rennen, samt Nebenwirkungen: Todesfall, Ersatzfahrer und Pole konnten doppelt zählen. Jetzt wird das geplante
+Ergebnis gewertet. `tests/rennmodus.js` vergleicht Plan und Wertung (1984, Reihenfolge gleich, Polsumme unverändert),
+`ticker-paritaet.js --alle 40`: 40 von 40 identisch. Alte Spielstände bleiben, wie sie sind.
+
+**Wegklicken = Abbruch (Nutzer 19.12.2026, behoben):** Escape oder Klick neben den Ticker wertete das Rennen nie, ließ aber
+die Nebenwirkungen stehen. Gemessen 1957, 40 Abbrüche vor Rennen 1: 40 überzählige Poles, 4-mal geänderte Verletzungen,
+1-mal neue Todesfälle. Jetzt sichert `startLiveRace` den Stand ohne Historie (höchstens 5 ms, auch in den Ständen 1964 und 1999),
+und `abbrechenLiveRace` holt ihn zurück. Nach der Änderung: 150 Abbrüche 1957 ohne Rest, einer davon mit Todesfall; je 40 Abbrüche
+1984 und in beiden Ständen byteweise gleich. Das gilt auch nach der Zielflagge. Gewertet wird nur über „Ergebnis übernehmen"
+und „Überspringen". Ein neuer Versuch würfelt neu.
+
+**Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
+„PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).

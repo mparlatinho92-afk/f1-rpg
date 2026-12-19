@@ -744,6 +744,10 @@ Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + ne
 `node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
 Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.
 
+## Rennmodus-Voreinstellung — `rennmodus.js` (18.12.2026)
+
+`node tests/rennmodus.js [--stand <export.json>] [--bilder <ordner>]` (Browser): Wegklicken des Tickers lässt keinen Rest im Stand, Auswahlfenster, Ein-Klick-Start, Doppelklick-Sperre, Merken-Häkchen, Überspringen im Ticker = geplantes Ergebnis ohne zweite Pole, ZIELFLAGGE rechnet ein exportiertes Rennen nicht neu, Einstellung überlebt das Neuladen.
+
 ## Nekrolog — `nekrolog.js` (17.12.2026)
 
 `node tests/nekrolog.js [startjahr=1982] [saisons=0]` oder `--stand <export.json>`, dazu `--bilder <ordner>` (Browser, Screenshots oben, an der Trennlinie und bei 390 px).

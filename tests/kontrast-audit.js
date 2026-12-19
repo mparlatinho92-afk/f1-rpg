@@ -41,7 +41,7 @@ const MODALS = [
     ['Fahrerprofil', "await openDriverProfile(GAME_STATE.drivers[0].id)", 'driverProfileModal'],
     ['Teamprofil', "await openTeamProfile(GAME_STATE.teams[0].id)", 'teamProfileModal'],
     ['Renndetail', "showRaceDetail(0)", 'raceDetailModal'],
-    ['Rennmodus', "simulateNextRace()", 'raceModeModal'],
+    ['Rennmodus', "openRaceModeModal()", 'raceModeModal'],
     ['Changelog', "openChangelog()", 'changelog-modal'],
     ['Reset-Center', "openResetCenter()", 'resetCenterModal'],
     ['Datensatz-Manager', "openDatasetManager()", 'datasetManagerModal'],
