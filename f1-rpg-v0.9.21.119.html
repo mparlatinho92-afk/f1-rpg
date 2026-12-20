@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.118</title>
+    <title>F1 RPG v0.9.21.119</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.118 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.119 (aktuell) - 21.12.2026</div>
+                            <div>&#8226; NEU: Konstrukteurs-Matrix im Saisonverlauf, je Rennen das beste Team-Ergebnis, mit Hinweis</div>
+                            <div>&#8226; FIX: Fahrer mit nur DNS/DNQ in einer Saison fehlten in der Fahrer-Matrix</div>
+                            <div>&#8226; FIX: Team-Steckbrief nach dem letzten Rennen: ausgestiegene Teams wie March 1978 hießen 'Ehemaliges Team' und zeigten ihre Saison nicht</div>
+                            <div>&#8226; FIX: Simulierte, nicht mehr aktive Teams wie Brawn und Toleman erschienen im Steckbrief als laufendes Team mit Nullwerten</div>
+                            <div class="font-bold text-slate-400">v0.9.21.118 - 20.12.2026</div>
                             <div>&#8226; FIX: umbenannte Teams (z. B. Leyton House, Spyker) setzten Privatiers und Vertreter ohne laufenden Vertrag frei, normale Teams behalten sie, jetzt gilt für beide dieselbe Regel</div>
                             <div class="font-bold text-slate-400">v0.9.21.117 - 20.12.2026</div>
                             <div>&#8226; FIX: Besitzer-Fahrer (Brabham, Surtees, Fittipaldi, Stroll u. a.) wurden mitten in der Saison entlassen, abgeworben oder wechselten zu anderen Teams (Surtees 1974 zu Lola) und bleiben jetzt bei ihrem eigenen Team</div>
@@ -23654,7 +23659,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.118';
+        const VERSION = '0.9.21.119';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -33221,6 +33226,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         
         let currentTab = 'overview';
         let standingsSubTab = 'drivers';
+        let matrixArt = 'fahrer';   // Saisonverlauf: 'fahrer' oder 'teams' (Konstrukteurs-Matrix, bestes Ergebnis je Rennen)
         let _pendingNewDrivers = []; // temporär für showNewDriversModal
         let _poolGroupFilter = 'all'; // aktiver Filter-Tab im Reserve-Pool
         // v0.9.15.25: Reserve-Pool ein/ausgeklappt ist jetzt PER SAVE (GAME_STATE.reservePoolCollapsed),
@@ -56017,6 +56023,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     }
                 });
             });
+            // Auch wer die ganze Saison nur DNS/DNQ/DNPQ hatte, bekommt seine Zeile (Eppie Wietzes, 1968 Kanada DNS fuer
+            // Matra, fehlte im Archiv; die Konstrukteurs-Ansicht zeigte ihn, BEFUNDE 21.12.2026 (1))
+            results.forEach(r => {
+                for (const did of [...(r.dnq || []), ...(r.dns || []), ...(r.dnpq || []), ...Object.keys(r.tms || {})]) {
+                    activeInResults.add(did); activeInResults.add(_mxCanon(did));
+                }
+            });
 
             // Team(s) je Fahrer aus den Rennergebnissen – deckt Mid-Season-Wechsel ab.
             // Simuliert: res.teamName + res.team (ID). Historisch (F1DB): res.tmn = Konstrukteur-Slug.
@@ -56089,14 +56102,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 || (r.ri !== undefined ? r.ri : idx) + 1);
             const _mxRennTitel = results.map((r, i) => `Rennen ${_mxRunden[i]} · ${r.rn || r.raceName || ''}`);
 
-            return `
-                <div class="mx-kopf" aria-hidden="true"></div>
-                <div class="card rounded-xl overflow-x-auto mx-rumpf">
-                    <table class="w-full text-xs">
-                        <thead class="bg-secondary">
-                            <tr>
-                                <th class="p-2 text-left sticky left-0 bg-secondary z-10 matrix-drv-cell">Fahrer</th>
-                                ${results.map((r, idx) => {
+            const _mxKopfZellen = results.map((r, idx) => {
                                     // Komprimierte oder normale Daten
                                     const raceName = r.rn || r.raceName || `R${idx + 1}`;
                                     const raceIdx2 = r.ri !== undefined ? r.ri : idx;
@@ -56146,7 +56152,106 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                             ${raceFlag}${_badges ? `<div style="font-size:0.55em;line-height:1">${_badges}</div>` : ''}
                                         </th>
                                     `;
-                                }).join('')}
+                                }).join('');
+
+            // Umschalter Fahrer / Konstrukteure (Vorgabe Google-Doc 29.07.2026: Konstrukteurs-Matrix als Ergaenzung,
+            // je Rennen nur das beste Team-Ergebnis, damit die Tabelle flach bleibt, Warnhinweis oben)
+            const _mxSchalter = `
+                <div class="flex gap-2 mb-3 flex-wrap text-sm">
+                    <button onclick="matrixArt='fahrer'; renderContent()" class="px-3 py-1 rounded-lg transition ${matrixArt !== 'teams' ? 'btn-primary' : 'bg-secondary'}">👤 Fahrer</button>
+                    <button onclick="matrixArt='teams'; renderContent()" class="px-3 py-1 rounded-lg transition ${matrixArt === 'teams' ? 'btn-primary' : 'bg-secondary'}">🏎️ Konstrukteure</button>
+                </div>`;
+            if (matrixArt === 'teams') return _mxSchalter + _mxKonstrukteure();
+
+            function _mxKonstrukteure() {
+                // Rang eines Eintrags: Zielankunft vor Ausfall vor DSQ/DNS vor DNQ vor DNPQ
+                const _rang = (pos, dnf, label) => label === 'DNPQ' ? 900 : label === 'DNQ' ? 850 : (label === 'DNS' || label === 'WD' || label === 'EX') ? 800
+                    : label === 'DSQ' ? 700 : dnf ? 500 + (pos || 99) : (pos && pos < 90 ? pos : 600);
+                const _namen = {};   // Fahrer-ID → Name (fuer den Tooltip)
+                (driversList || []).forEach(dr => { if (dr && dr.id) _namen[dr.id] = dr.name; });
+                const _fahrerName = did => _namen[did] || (typeof HIST_NAMES !== 'undefined' && HIST_NAMES[did]) || String(did || '');
+                const zeilen = new Map();   // Teamname klein → { name, id, zellen[], wagen }
+                const _zeile = (name, id) => {
+                    const k = String(name).toLowerCase();
+                    if (!zeilen.has(k)) zeilen.set(k, { name, id: id || null, zellen: new Array(results.length).fill(null) });
+                    return zeilen.get(k);
+                };
+                results.forEach((race, rIdx) => {
+                    const nimm = (name, id, e) => {
+                        if (!name) return;
+                        const z = _zeile(name, id), alt = z.zellen[rIdx];
+                        if (!alt) { z.zellen[rIdx] = { ...e, wagen: 1 }; return; }
+                        alt.wagen++;
+                        if (e.rang < alt.rang) Object.assign(alt, e, { wagen: alt.wagen });
+                    };
+                    const gesehen = new Set();
+                    (race.res || race.results || []).forEach(res => {
+                        const did = res.d || res.driver;
+                        if (gesehen.has(did)) return; gesehen.add(did);
+                        const pos = res.p || res.position, dnf = res.dnf === 1 || res.dnf === true;
+                        const pt = (res.posText || '').toUpperCase();
+                        const spezial = (res.dnpq === 1 || res.dnpq === true) ? 'DNPQ' : (['DNQ','DNPQ','DSQ','DNS','WD','EX'].includes(pt) ? pt : null);
+                        nimm(_mxTeamNameVon(res), res.team || res.tmn || null,
+                            { rang: _rang(pos, dnf, spezial), pos, dnf, spezial, pt, did });
+                    });
+                    for (const [did, tName] of Object.entries(race.tms || {})) {
+                        if (gesehen.has(did)) continue;
+                        const art = (race.dnpq || []).includes(did) ? 'DNPQ' : (race.dnq || []).includes(did) ? 'DNQ' : (race.dns || []).includes(did) ? 'DNS' : null;
+                        if (art) nimm(tName, null, { rang: _rang(null, false, art), pos: 99, dnf: false, spezial: art, pt: art, did });
+                    }
+                });
+                // Reihenfolge wie in der Konstrukteurswertung; Teams ohne Wertungszeile (z. B. vor 1958) nach bestem Ergebnis
+                const tStand = isHistorical ? historicalViewData.teamStandings : GAME_STATE.teamStandings;
+                const tRang = wmRangfolge(tStand || {}, isHistorical ? wmOptVon(historicalViewData, true) : { team: true });
+                const punkte = {}, ordnung = [];
+                tRang.forEach(t => { const k = String(t.name || '').toLowerCase(); punkte[k] = t.points; if (zeilen.has(k)) ordnung.push(k); });
+                const _best = z => Math.min(...z.zellen.map(c => c ? c.rang : 999));
+                const rest = [...zeilen.keys()].filter(k => !ordnung.includes(k)).sort((a, b) => _best(zeilen.get(a)) - _best(zeilen.get(b)));
+                const reihen = [...ordnung, ...rest].map(k => zeilen.get(k));
+                return `
+                <div class="card rounded-lg p-3 mb-3 text-sm" style="border-left:4px solid var(--accent-main);color:var(--text-secondary)">
+                    ⚠️ Je Rennen steht nur das <b style="color:var(--text-primary)">beste Ergebnis</b> des Teams, egal welcher Wagen es eingefahren hat.
+                    Alle Wagen einzeln zeigt die Fahrer-Ansicht; der Tooltip einer Zelle nennt Fahrer und Zahl der Wagen.
+                </div>
+                <div class="mx-kopf" aria-hidden="true"></div>
+                <div class="card rounded-xl overflow-x-auto mx-rumpf">
+                    <table class="w-full text-xs">
+                        <thead class="bg-secondary">
+                            <tr>
+                                <th class="p-2 text-left sticky left-0 bg-secondary z-10 matrix-drv-cell">Konstrukteur</th>
+                                ${_mxKopfZellen}
+                                <th class="p-2 text-center font-bold">Pkt</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${reihen.map((z, i) => `
+                                <tr class="border-t border-custom">
+                                    <td class="p-2 sticky left-0 bg-primary z-10 matrix-drv-cell">
+                                        <div class="matrix-drv"><span class="matrix-pos">${i + 1}</span>
+                                            <span class="matrix-drv-txt">${renderTeamNameColored(z.name, z.id, matrixYear, null)}</span></div>
+                                    </td>
+                                    ${z.zellen.map((c, rIdx) => {
+                                        if (!c) return '<td class="p-2 text-center"></td>';
+                                        const label = c.spezial || (c.dnf ? 'Ret' : c.pos);
+                                        const was = c.spezial || `P${c.pos}${c.dnf ? ' (DNF)' : ''}`;
+                                        const titel = `${_mxRennTitel[rIdx]}: ${was} · ${_fahrerName(c.did)}${c.wagen > 1 ? ` (bestes von ${c.wagen} Wagen)` : ''}`;
+                                        return `<td class="p-2 text-center font-bold" style="${getPosColor(c.pos, c.dnf, c.spezial || c.pt)}" title="${titel}">${label}</td>`;
+                                    }).join('')}
+                                    <td class="p-2 text-center font-bold">${punkte[String(z.name).toLowerCase()] ?? ''}</td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+            }
+
+            return _mxSchalter + `
+                <div class="mx-kopf" aria-hidden="true"></div>
+                <div class="card rounded-xl overflow-x-auto mx-rumpf">
+                    <table class="w-full text-xs">
+                        <thead class="bg-secondary">
+                            <tr>
+                                <th class="p-2 text-left sticky left-0 bg-secondary z-10 matrix-drv-cell">Fahrer</th>
+                                ${_mxKopfZellen}
                                 <th class="p-2 text-center font-bold">Pkt</th>
                             </tr>
                         </thead>
@@ -64937,9 +65042,14 @@ Empfohlene Wertebereiche:
             // Suche per id ODER per histId ODER per Name (inkl. Slug-Konvertierung "red-bull" → "red bull")
             const teamIdLower = String(teamId).toLowerCase();
             const teamIdSlug = teamIdLower.replace(/-/g, ' ');
-            let team = GAME_STATE.teams.find(t => t.id === teamId || t.histId === teamId
+            const _passt = t => t.id === teamId || t.histId === teamId
                 || t.name.toLowerCase() === teamIdLower
-                || t.name.toLowerCase() === teamIdSlug);
+                || t.name.toLowerCase() === teamIdSlug;
+            // Nach dem letzten Rennen sind ausgestiegene Teams schon aus GAME_STATE.teams entfernt, angezeigt wird aber bis
+            // „Saison starten“ noch ihre Saison: dann gilt der Kader zur Rennzeit (March 1978 hiess sonst „Ehemaliges Team“
+            // ohne sein Ergebnis aus Silverstone, Spielstand des Nutzers 21.12.2026).
+            let team = GAME_STATE.teams.find(_passt) || saisonKader().teams.find(_passt);
+            const _nachSaisonAusgestiegen = !!team && !GAME_STATE.teams.some(_passt);
             let isHistorical = false;
             
             // Falls nicht in aktuellen Teams, suche in allTimeStATS
@@ -65047,7 +65157,7 @@ Empfohlene Wertebereiche:
             const _wmTitel = _teamTitel().get(teamSlug(allTimeTeam.name || team.name)) || 0;
             
             // Titel ohne "(Historisch)" wenn Team aktuell aktiv ist
-            const isCurrentlyActive = GAME_STATE.teams.some(t => t.id === team.id || t.histId === stATSId);
+            const isCurrentlyActive = saisonKader().teams.some(t => t.id === team.id || t.histId === stATSId);
             // === ZEITRAUM NOTFALLS AUS DER HISTORIE (v0.9.16.8) ===
             // `allTimeStATS.teams[…]` fuehrt firstYear/lastYear nur fuer die 43 Teams, die
             // TEAM_HIST kennt — von 178. Alle uebrigen standen im Steckbrief als
@@ -65071,10 +65181,14 @@ Empfohlene Wertebereiche:
             // Team behaelt die Flagge seines Landes von damals. Dieselbe Kette benutzt das
             // Team-LOGO schon laenger (renderTeamLogoHtml) — nur die Flagge blieb aktuell.
             const teamFlagYear = viewingHistoricalYear || (!isCurrentlyActive && _lastYear) || GAME_STATE.currentYear;
-            document.getElementById('teamProfileTitle').innerHTML = `${renderFlag(team.nation, team.name, teamFlagYear)} ${team.name}${isHistorical && !isCurrentlyActive ? ' (Ehemaliges Team)' : ''}`;
+            // Ehemalig = nicht im Feld der angezeigten Saison. Simulierte Teams fuehrt allTimeStATS mit isHistorical: false,
+            // sie liefen deshalb als laufendes Team mit Nullwerten (Brawn, Toleman im Spielstand 2025, Nutzer 21.12.2026).
+            // Ausnahme: Archivjahr, in dem das Team fuhr — dort zeigt das normale Layout die Fahrer jener Saison (_archiv).
+            const _ehemalig = !isCurrentlyActive && (isHistorical || !_archiv);
+            document.getElementById('teamProfileTitle').innerHTML = `${renderFlag(team.nation, team.name, teamFlagYear)} ${team.name}${_ehemalig ? ' (Ehemaliges Team)' : ''}${_nachSaisonAusgestiegen ? ` <span class="text-tertiary" style="font-size:0.6em;font-weight:600">steigt nach ${GAME_STATE.currentYear} aus</span>` : ''}`;
             
             // Historische Teams zeigen andere Infos
-            if (isHistorical && !isCurrentlyActive) {
+            if (_ehemalig) {
                 document.getElementById('teamProfileBody').innerHTML = `
                     <div class="mb-4 p-3 rounded-lg text-sm" style="background-color: #1E3A5F; border: 1px solid #3B82F6;">
                         📜 Historisches Team (${_firstYear || '?'} - ${_lastYear || '?'})
@@ -65169,6 +65283,7 @@ Empfohlene Wertebereiche:
                                 <div style="display:none;position:absolute;right:0;top:2.5rem;z-index:10;width:min(340px,85vw)">${panelHtml}</div>`;
                             })()}
                         </div>
+                        ${!isCurrentlyActive ? `<div class="text-sm text-secondary mb-1">${GAME_STATE.currentYear} nicht mehr am Start</div>` : `
                         <div class="text-sm text-secondary mb-1">
                             ${_archiv ? GAME_STATE.currentYear + ': ' : ''}WM-Position: <span class="font-bold ${wmPosition <= 3 ? 'accent-gold' : ''}">${wmPosition || '-'}</span>
                             • Punkte: <span class="font-bold">${standing.points || 0}</span>
@@ -65181,12 +65296,12 @@ Empfohlene Wertebereiche:
                                     ${tierInfo.emoji} ${tierInfo.label}
                                 </div>
                             `;
-                        })()}
+                        })()}`}
                     </div>
                 </div>
                 
-                <!-- Team StATS -->
-                <div class="card p-4 rounded-lg mb-4">
+                <!-- Team StATS (Archivjahr eines Teams, das heute nicht mehr faehrt: keine heutigen Werte, waren alle 0) -->
+                ${!isCurrentlyActive ? '' : `<div class="card p-4 rounded-lg mb-4">
                     <h4 class="font-bold mb-3">📊 Team-Werte</h4>
                     <div class="grid grid-cols-3 gap-4 text-center">
                         <div class="p-4 bg-secondary rounded-lg">
@@ -65202,7 +65317,7 @@ Empfohlene Wertebereiche:
                             <div class="text-sm text-tertiary">Strategie</div>
                         </div>
                     </div>
-                </div>
+                </div>`}
                 
                 ${_archiv ? teamSaisonArchivHtml(_archiv) : `
                 <!-- Fahrer -->
@@ -65242,7 +65357,13 @@ Empfohlene Wertebereiche:
                                                 // Kleiner nur im inneren span: das div behält die Zeilenhöhe der Nachbarn (18 px),
                                                 // sonst rutscht „Vertrag bis“ 2 px nach oben.
                                                 return _fi ? `<div class="font-bold"><span style="font-size:0.65rem">für immer</span></div>`
-                                                           : `<div class="font-bold">${driver.contractEnd || '–'}</div>`;
+                                                           : (() => {
+                                                               // Off-Season: der Kader zeigt den Stand zur Rennzeit. Ist der Fahrer inzwischen nicht mehr im Team
+                                                               // (Team steigt aus, Entlassung), gilt der alte Vertrag nicht weiter (Scheckter bei March 1978: „bis 1979“).
+                                                               const _jetzt = GAME_STATE._seasonEndEventsProcessed && GAME_STATE.drivers.find(x => x.id === driver.id);
+                                                               const _vorbei = _jetzt && _jetzt.team !== team.id && (driver.contractEnd || 0) > GAME_STATE.currentYear;
+                                                               return _vorbei ? `<div class="font-bold" title="nicht mehr im Team">–</div>` : `<div class="font-bold">${driver.contractEnd || '–'}</div>`;
+                                                           })();
                                             })()}
                                             <div class="text-tertiary">Vertrag bis</div>
                                         </div>
@@ -65261,6 +65382,7 @@ Empfohlene Wertebereiche:
                     ${(() => {
                         // Off-Season-Zusatz (v0.9.21.31): neuer Kader nach dem Markt, alte Saison bleibt oben
                         if (!GAME_STATE._seasonEndEventsProcessed) return '';
+                        if (_nachSaisonAusgestiegen) return `<div class="text-sm text-secondary mt-3">ab ${GAME_STATE.currentYear + 1} nicht mehr am Start</div>`;
                         const neu = GAME_STATE.drivers.filter(d => d.team === team.id);
                         const alt = new Set(drivers.map(d => d.id));
                         if (neu.length === alt.size && neu.every(d => alt.has(d.id))) return '';
