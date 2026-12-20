@@ -769,6 +769,14 @@ Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückke
 
 `SIMCORE_FROM_INDEX=1 node tests/teilsaison-block.js [Jahre] [Läufe]`: Teams mit realer Teilsaison fahren ab 1980 nur innerhalb der realen Spanne, nach einem Ausstieg hängt kein Fahrer mehr am Team.
 
+## Team-Steckbrief — `team-steckbrief.js` (21.12.2026)
+
+`node tests/team-steckbrief.js <Spielstand.json> <Team> [Team …]` (Browser, ~40 s), `BILD=Datei.png` für ein Bild des ersten Teams: öffnet die Steckbriefe, gibt Titel („Ehemaliges Team“, „steigt nach JJJJ aus“), Textlänge und bei kurzen Steckbriefen den Text aus, zählt pageerror. Prüffall: Spielstand nach dem letzten Rennen, ausgestiegenes Team (March 1978).
+
+## Konstrukteurs-Matrix — `konstrukteurs-matrix.js` (21.12.2026)
+
+`node tests/konstrukteurs-matrix.js <Startjahr|Spielstand.json> [Jahr …] [--bild=Datei.png]` (Browser, ~1 Min. je Spielstand): Konstrukteurs-Ansicht im Saisonverlauf gegen die Fahrer-Matrix — jede Zelle ein echtes Ergebnis derselben Spalte, bester Platz je Rennen gleich, Punkte = Konstrukteurswertung, Hinweis oben. Zellen von Fahrern, die die Fahrer-Matrix ausblendet (nur DNS/DNQ in der Saison), zählt er getrennt, nicht als Fehler.
+
 ## Saisonverlauf-Matrix — `saisonverlauf-matrix.js` (20.12.2026)
 
 `node tests/saisonverlauf-matrix.js <Startjahr|Spielstand.json> [Jahr …] [--bild=Ordner]` (Browser, unter 1 Min.): je Fahrer mit mehreren Teams ergeben die Teamzeilen genau die Sammelzeile, Umschalten hin und zurück, Rundennummern lückenlos (mit Indy 500), mitwandernder Kopf spaltengleich. Ohne Jahr alle Archivsaisons, das laufende Jahr eigens angeben. `--bild` speichert Desktop und 390 px.
