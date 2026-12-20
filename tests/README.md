@@ -744,6 +744,10 @@ Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + ne
 `node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
 Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.
 
+## Saisonverlauf-Matrix — `saisonverlauf-matrix.js` (20.12.2026)
+
+`node tests/saisonverlauf-matrix.js <Startjahr|Spielstand.json> [Jahr …] [--bild=Ordner]` (Browser, unter 1 Min.): je Fahrer mit mehreren Teams ergeben die Teamzeilen genau die Sammelzeile, Umschalten hin und zurück, Rundennummern aufsteigend. Ohne Jahr alle Archivsaisons, das laufende Jahr eigens angeben. `--bild` speichert Desktop und 390 px.
+
 ## Off-Season-Fenster gegen das Feld — `offseason-abgleich.js` (20.12.2026)
 
 `node tests/offseason-abgleich.js <Jahr|Spielstand.json> [Saisons=6] [--voll]` (Browser, ~1 Min.): liest Saisonende, Bestätigung und Saisonstart, startet die Saison und meldet, wer in einem Fenster fehlt oder falsch steht. „erst beim Start“ können die Fenster nicht kennen. „kommt · Markt“ ist meist Fehlalarm: der Fahrer fehlte nur im letzten Rennen. Ernst nehmen: „wechselt · Markt“ und „geht · Markt“. `--voll` schreibt die Fenstertexte nach `tests/output/`.

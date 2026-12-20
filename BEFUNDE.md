@@ -6389,6 +6389,14 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (2): Saisonverlauf-Matrix mit Teamzeilen und Rundennummern (`saisonverlauf-matrix.js`)
+- **Umbau:** Fahrer mit mehreren Teams lassen sich aufklappen wie im Steckbrief. Das Team je Rennen kommt aus dem Ergebnis, bei DNQ/DNPQ/DNS aus `race.tms`.
+  Schlüssel ist der kleingeschriebene Teamname: `tms` kennt nur Namen, archivierte Ergebnisse tragen keine Team-ID.
+- **Geprüft:** Archive dreier Nutzer-Spielstände (1964, 2003, 2008) mit 2291 Fahrerzeilen, davon 157 mit mehreren Teams, dazu laufende Saisons 1953, 1974, 1992, 2008 und 2026: 0 Fehler.
+- **Runde = Platz im Kalender,** nicht laufende Nummer. 1953 fehlt Runde 2 zu Recht, weil das Indy 500 in der Matrix ausgeblendet ist.
+- **Messfalle:** `simulateNextRace()` öffnet ohne gespeicherten Rennmodus nur das Auswahlfenster und fährt kein Rennen („keine Matrix“). Im Test `simulateSeasonRaces()` nehmen.
+- **Nicht vom Umbau:** Bei 390 px ragt die Tabelle aus ihrem Kasten (1974: Seite 883 px breit vorher, 867 px nachher).
+
 ### 20.12.2026: Drei Off-Season-Fenster gegen das echte Feld (`offseason-abgleich.js`)
 - **Anlass:** Nutzer: Mansell „cockpitlos → Lotus“ statt McLaren → Lotus, und ob die drei Fenster noch Fehler haben. Verglichen mit dem Feld nach
   „Saison starten“ (Nutzer-Spielstand 2003, dazu ab 1953, 1966, 1970, 1985, 1986, 2025/26, je 3–5 Saisons).
