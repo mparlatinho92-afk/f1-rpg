@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.114</title>
+    <title>F1 RPG v0.9.21.115</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.114 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.115 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; ÄNDERUNG: Nach langer Pause verlieren erfahrene Fahrer genauso viel Pace wie Neulinge (bisher ab 31 Starts weniger, ab 101 Starts die Hälfte)</div>
+                            <div>&#8226; NEU: Pace-Verlauf im Steckbrief zeigt den Rost in der Saison der Rückkehr, in der laufenden Saison mit dem Rest bis zur alten Form</div>
+                            <div class="font-bold text-slate-400">v0.9.21.114 - 20.12.2026</div>
                             <div>&#8226; FIX: Tschechische Fahrer bekommen keine weiblichen Nachnamen mehr (Svobodova, Dvorakova …)</div>
                             <div class="font-bold text-slate-400">v0.9.21.113 - 20.12.2026</div>
                             <div>&#8226; NEU: Off-Season-Fenster zeigt unten die Meldeliste der neuen Saison mit Herkunft je Fahrer (verlängert, bleibt, altes Team, Debüt, Rückkehr)</div>
@@ -23638,7 +23641,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.114';
+        const VERSION = '0.9.21.115';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -48898,7 +48901,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Biologie setzt an (Monate seit dem letzten Rennen, Kalender sind verschieden lang), Routine baut ab
         // (gefahrene Rennen — in den 1950ern mit 7–8 Rennen je Jahr also langsamer). Real: bis ~12 Monate kein
         // messbarer Rost; 18–30 Mon. Jahreswert −1,2, 30–54 Mon. −2,6, im Quali nach ~12–16 Rennen weg;
-        // mit > 100 Starts kaum Rost. Startwert ≈ doppelter Jahreswert, weil der Jahreswert die Abbau-Rennen
+        // unabhängig von der Erfahrung (bis v0.9.21.114 ab 31 / 101 Starts × 0,75 / 0,5, nicht belegbar). Startwert ≈ doppelter Jahreswert, weil der Jahreswert die Abbau-Rennen
         // mittelt (linear über 14 Rennen ≈ 0,47 × Start bei 16 Rennen). Konstanz-Anteil 0,6 = alte Raten 1,5/2,5,
         // nicht gemessen. Wirkt auf pace/consistency im Fahrerobjekt → Quali, Rennen, Ticker erben es.
         // Vorher: −2,5 Pace je Jahr Abstand am Saisonstart, dauerhaft, generierte Fahrer gar nicht.
@@ -48920,15 +48923,14 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (letzte == null || (d._rost && d._rost.seit === letzte)) return;
             const mon = (datum - letzte) * 12;
             if (mon <= ROST.abMonate) return;
-            const starts = GAME_STATE.allTimeStATS?.drivers?.[d.histId || d.id]?.races || 0;
-            const erf = starts <= 30 ? 1 : starts <= 100 ? 0.75 : 0.5;
-            const r = Math.min(ROST.max, ROST.jeJahr * (mon - ROST.abMonate) / 12) * erf;
+            const r = Math.min(ROST.max, ROST.jeJahr * (mon - ROST.abMonate) / 12);
             if (r < 0.5) return;
             const rk = d.consistency > 0 ? r * ROST.konstanz : 0;
             d.pace = Math.max(40, (d.currentPace || d.pace || 70) - r);
             d.currentPace = d.pace;
             if (rk) d.consistency = Math.max(30, d.consistency - rk);
             d._rost = { pace: r, kon: rk, rest: ROST.rennen, seit: letzte };
+            (d.rostJahre = d.rostJahre || {})[Math.floor(datum)] = [Math.round(r * 10) / 10, Math.round(mon)];   // nur Anzeige im Pace-Verlauf
         }
         // Nach jedem gefahrenen Rennen (applyRaceResults): Rückkehr mitten in der Saison erkennen, ein
         // Vierzehntel zurückgeben (nie über das Potenzial), letztes Renndatum merken.
@@ -63325,12 +63327,12 @@ Empfohlene Wertebereiche:
                         seenY.add(season.year);
                         const pace = hd.currentPace || hd.pace || 0;
                         const pot  = hd.potentialPace || null;
-                        paceHist.push({ year: season.year, pace, pot: Math.max(pace, pot || 0), con: hd.consistency ?? null, isPlayed: true });
+                        paceHist.push({ year: season.year, pace, pot: Math.max(pace, pot || 0), con: hd.consistency ?? null, isPlayed: true, drv: hd });
                     }
                     if (isCurrentlyActive && !seenY.has(GAME_STATE.currentYear)) {
                         const pace = driver.currentPace || driver.pace || 0;
                         const pot  = driver.potentialPace || null;
-                        paceHist.push({ year: GAME_STATE.currentYear, pace, pot: Math.max(pace, pot || 0), con: driver.consistency ?? null, isPlayed: true, isCurrent: true });
+                        paceHist.push({ year: GAME_STATE.currentYear, pace, pot: Math.max(pace, pot || 0), con: driver.consistency ?? null, isPlayed: true, isCurrent: true, drv: driver });
                     }
                     paceHist.sort((a, b) => a.year - b.year);
                     if (paceHist.length < 2) return '';
@@ -63346,6 +63348,16 @@ Empfohlene Wertebereiche:
                         + lesbareTextfarbe('#DC2626') + '">🩹 −' + v.folgeschaden.pace + '</span>').join('');
                     // Potenzial immer als Zahl: ✓ = erreicht, ↘ = war schon einmal erreicht, Pace seitdem gesunken (keine Reserve nach oben)
                     let _best = { pace: 0, year: 0 };
+                    // Rost nach langer Pause: kleiner Hinweis in der Saison der Rückkehr, in der laufenden mit dem Rest bis zur alten Form.
+                    // Protokoll seit v0.9.21.115; ältere Stände kennen nur den noch offenen Rost (d._rost).
+                    const _rostInfo = e => {
+                        const p = (e.drv.rostJahre || {})[e.year] || (driver.rostJahre || {})[e.year], o = e.isCurrent && e.drv._rost;
+                        if (!p && !o) return '';
+                        const zahl = x => x.toFixed(1).replace('.', ',');
+                        const tip = (p ? 'Nach ' + p[1] + ' Monaten Pause ' + zahl(p[0]) + ' Pace verloren' : 'Nach langer Pause')
+                            + (o ? ', noch ' + zahl(o.pace * o.rest / ROST.rennen) + ' offen: in ' + o.rest + ' Rennen wieder weg' : ', nach ' + ROST.rennen + ' Rennen wieder weg');
+                        return '<span title="' + tip + '" style="margin-left:6px;font-weight:400;font-size:0.9em;color:var(--text-secondary)">Rost −' + zahl(o ? o.pace * o.rest / ROST.rennen : p[0]) + '</span>';
+                    };
                     const rows2 = paceHist.map((e, i) => {
                         const rp    = Math.round(e.pace);
                         const rpot  = Math.round(e.pot);
@@ -63370,7 +63382,7 @@ Empfohlene Wertebereiche:
                             '<td style="padding:4px;min-width:130px"><div style="position:relative;border-radius:3px;overflow:hidden;height:1.4rem;background:rgba(128,128,128,0.12);border:1px solid rgba(128,128,128,0.25)">' +
                             (_stufe !== 'erreicht' ? '<div style="position:absolute;top:0;bottom:0;left:0;width:' + potw + '%;background:' + (_stufe === 'abbau' ? 'rgba(249,115,22,0.25)' : 'rgba(139,92,246,0.3)') + '"></div>' : '') +
                             '<div style="position:absolute;top:0;bottom:0;left:0;width:' + pw + '%;background:rgba(128,128,128,0.35)"></div>' +
-                            '<div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 4px;font-weight:bold">' + rp + trendStr + totalStr + _fsMarke(e.year) + '</div>' +
+                            '<div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 4px;font-weight:bold">' + rp + trendStr + totalStr + _fsMarke(e.year) + (e.drv ? _rostInfo(e) : '') + '</div>' +
                             '</div></td>' +
                             '<td class="p-1 text-center text-tertiary whitespace-nowrap" title="' + _potTip + '">' + rpot + (_stufe === 'erreicht' ? ' ✓' : _stufe === 'abbau' ? ' ↘' : ' +' + (rpot - rp)) + '</td>' +
                             '<td class="p-1 text-center text-tertiary">' + (rcon !== null ? rcon : '–') + '</td>' +
