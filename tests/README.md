@@ -109,14 +109,15 @@ node tests/pace-kurve-real.js                          Zielkurve aus PACE_RATING
 node tests/pace-alter-real.js                          Pace-Δ desselben Fahrers zum Folgejahr, nach Alter/Karrierejahr
 node tests/rost-real.js                                Rost real: Pace nach Pausen (Monate), Quali-Rückstand auf den Teamkollegen je Rennen nach der Rückkehr, (C) nach Erfahrung alle Jahre
 node tests/rost-konstanz.js                            Rost real an der Konstanz: Ausreißerquote (wie build-consistency.js) nach der Rückkehr, Verhältnis zum Pace-Rost
-node tests/rost-nascar.js <Ordner>                     Rost real in der NASCAR nach Erfahrung (Daten nicht im Repo, Quelle und Umwandlung im Dateikopf), Gegenprobe zu rost-real.js (C)
+node tests/rost-nascar.js <Ordner>                     Rost real in der NASCAR nach Erfahrung, dazu Ausreißer/Unfälle (Konstanz) (Daten nicht im Repo, Quelle und Umwandlung im Dateikopf), Gegenprobe zu rost-real.js (C)
+node tests/rost-km.js                                  Rost real: Abbau nach Rennen oder nach Kilometern? Dazu km je Wochenende nach Jahrzehnt
 SIMCORE_FROM_INDEX=1 node tests/vor-start-beendet.js 1972 10   Wächter: vor dem Start Verstorbene/Zurückgetretene später im Spiel? Soll 0
 node tests/nationen-soll.js [maki …]                 SOLL: Fahrer-Nationen je Konstrukteur und Saison in % (F1DB) → tests/output/nationen-soll.json, Abgleich Landsmann-Liste
 SIMCORE_FROM_INDEX=1 node tests/notnagel-waechter.js 1950,1972 20 5   Wächter: erfundene Fahrer bis 2025 trotz Echt-Anteil 100 % — Pfad, Team, Landsmann-Regel, echt frei mit/ohne Nation; fortsetzbar → tests/output/notnagel/, Auswertung --auswertung. Soll 0
 node tests/team-heimrennen.js                        Heim-/Kontinent-Vorliebe von Teams in Teilsaisons (F1DB, Odds gegen Zufall, nach Ära/Größe/Region) — Gewichte fürs Wagen-Soll
 SIMCORE_FROM_INDEX=1 node tests/wagen-je-rennen.js 1950 2   Wagen je Konstrukteur und Rennen gegen F1DB (gleich/mehr/weniger; real 1 Wagen → Spiel ≥ 2). ⚠ „weniger" = Kundenwagen-Messfalle
 node tests/build-team-cars.js --write                 erzeugt data/team-cars.js (Wagen-Soll [1/2/3+] je Konstrukteur und Saison)
-SIMCORE_FROM_INDEX=1 node tests/rost-spiel.js 1975 8 1  Rost im Spiel: Ereignisse je Saison, Pause, Rost real/generiert (~2 Min.)
+SIMCORE_FROM_INDEX=1 node tests/rost-spiel.js 1975 8 1  Rost im Spiel: Ereignisse je Saison, Pause, Rost real/generiert, Wochenenden bis zum Abbau, offener Rost im Feld (Sekunden)
 SIMCORE_FROM_INDEX=1 node tests/pace-dauerlauf.js 2025 11 2   Pace realer Fahrer nach dem Datenende (~4 Min.)
 SIMCORE_FROM_INDEX=1 node tests/feld-verteilung-dauerlauf.js 2025 16 3   Pace-Verteilung im Feld je Saison (~5 Min.)
 ```

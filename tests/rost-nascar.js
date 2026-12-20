@@ -38,6 +38,9 @@ for (const [ziel, rest] of [['pStart', 'mStart'], ['pFinish', 'mFinish']]) {
     }
     for (const r of x) r[rest] = r[ziel] - 50 - (F.get(norm(r.Driver)) || 0) - (A.get(ka(r)) || 0);
 }
+// Ausreißer wie rost-konstanz.js: Unfall-Ausfall = 1, im Ziel ≥ 25 Perzentilpunkte schlechter als Fahrer + Auto erwarten lassen = 1, Technik-Ausfall zählt nicht
+for (const r of cup) r.aus = /accident|crash|spin|spun|collision/i.test(r.Status || '') ? 100 : r.mFinish != null ? (r.mFinish > 25 ? 100 : 0) : null;
+for (const r of cup) r.unf = /accident|crash|spin|spun|collision/i.test(r.Status || '') ? 100 : r.mFinish != null ? 0 : null;   // nur Unfälle: vom Pace-Rost unabhängig
 const faelle = [];
 for (const [name, l] of fahrer) {
     l.sort((a, b) => a.t - b.t); const pr = praxis.get(name);
@@ -54,7 +57,7 @@ for (const [name, l] of fahrer) {
             if (b != null) f.d[m + ' nachher'] = a - b; if (c != null) f.d[m + ' vorher'] = a - c;
             if (b != null) f.d[m + ' R9-16'] = (mittel(l.slice(i + 8, i + 16).filter(r => m === 'tStart' || gleich(r)), m, 3) ?? NaN) - b;
         }
-        for (const m of ['mStart', 'mFinish']) {   // Modellmaße: Basis Rennen 15–60 nach der Rückkehr bzw. 30 Rennen davor, Team egal
+        for (const m of ['mStart', 'mFinish', 'aus', 'unf']) {   // Modellmaße: Basis Rennen 15–60 nach der Rückkehr bzw. 30 Rennen davor, Team egal
             const a = mittel(frueh, m, 2), b = mittel(l.slice(i + 14, i + 60).filter(r => r.t < l[i].t + 4), m, 4), c = mittel(l.slice(Math.max(0, i - 30), i), m, 4);
             if (a != null && b != null) f.d[m + ' nachher'] = a - b; if (a != null && c != null) f.d[m + ' vorher'] = a - c;
         }
@@ -79,8 +82,8 @@ for (const [m, txt] of MASS) {
 // Altersverlauf herausrechnen: gleich erfahrene Fahrer, die im selben Zeitraum ohne Pause (nie > 6 Monate) durchfuhren.
 // Rost = Verlust des Rückkehrers (Basis 30 Rennen vor der Pause) minus Verlust der Durchfahrer über gleich viele Jahre.
 console.log('\nOHNE ALTERSVERLAUF: Basis vor der Pause, minus Durchfahrer gleicher Erfahrung über gleich lange Zeit (n Rückkehrer)');
-console.log('  Starts davor  Startplatz            Ergebnis im Ziel');
-const GRK = GR.slice(0, 4), grp = n => GRK.findIndex(([, lo, hi]) => n >= lo && n <= hi), ver = { mStart: {}, mFinish: {} };
+console.log('  Starts davor  Startplatz            Ergebnis im Ziel      Ausreißer (%-Punkte)  davon nur Unfälle');
+const GRK = GR.slice(0, 4), grp = n => GRK.findIndex(([, lo, hi]) => n >= lo && n <= hi), ver = { mStart: {}, mFinish: {}, aus: {}, unf: {} };
 for (const l of fahrer.values()) for (let j = 1; j < l.length; j++) {
     if (l[j].Season < AB || l[j].Season === l[j - 1].Season) continue;   // je Saisonbeginn
     for (let g = 1; g <= 5; g++) {
@@ -88,10 +91,10 @@ for (const l of fahrer.values()) for (let j = 1; j < l.length; j++) {
         if (e < 4 || (l[j].t - l[e - 1].t) > g + 0.5) continue;
         let frei = true; for (let k = e; k <= j; k++) if (l[k].t - l[k - 1].t > 0.5) { frei = false; break; }
         if (!frei) continue;
-        for (const m of ['mStart', 'mFinish']) { const x = mittel(l.slice(j, j + 8), m, 2), y = mittel(l.slice(Math.max(0, e - 30), e), m, 4); if (x != null && y != null) { const k = grp(e) + '/' + g; (ver[m][k] = ver[m][k] || []).push(x - y); } }
+        for (const m of ['mStart', 'mFinish', 'aus', 'unf']) { const x = mittel(l.slice(j, j + 8), m, 2), y = mittel(l.slice(Math.max(0, e - 30), e), m, 4); if (x != null && y != null) { const k = grp(e) + '/' + g; (ver[m][k] = ver[m][k] || []).push(x - y); } }
     }
 }
-for (const [g, lo, hi] of GR) console.log('  ' + g.padEnd(14) + ['mStart', 'mFinish'].map(m => {
+for (const [g, lo, hi] of GR) console.log('  ' + g.padEnd(14) + ['mStart', 'mFinish', 'aus', 'unf'].map(m => {
     const x = faelle.filter(f => f.starts >= lo && f.starts <= hi && f.mon > 12 && Number.isFinite(f.d[m + ' vorher'])).map(f => { const k = ver[m][grp(f.starts) + '/' + Math.min(5, Math.max(1, Math.round(f.mon / 12)))]; return k && k.length >= 10 ? f.d[m + ' vorher'] - mw(k) : null; }).filter(x => x != null);
     return (x.length < 3 ? `– (${x.length})` : `${mw(x) >= 0 ? '+' : ''}${mw(x).toFixed(1)} ±${se(x).toFixed(1)} (${x.length})`).padEnd(22); }).join(''));
 console.log('  Durchfahrer, Verlust Startplatz nach 1/2/3/4/5 Jahren: ' + GRK.map(([g], i) => g + ': ' + [1, 2, 3, 4, 5].map(y => { const k = ver.mStart[i + '/' + y]; return k ? mw(k).toFixed(1) : '–'; }).join(' / ')).join(' · '));

@@ -6389,6 +6389,26 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (9): Rost — Konstanz-Anteil bleibt 0,6, Abbau nach gefahrenen Kilometern (`rost-nascar.js`, `rost-km.js`, `rost-spiel.js`)
+
+- **Konstanz-Anteil 0,6 bleibt.** NASCAR-Gegenprobe, Ausreißer in den ersten 8 Rennen nach > 12 Monaten Pause gegen Durchfahrer gleicher Erfahrung: ab 1949 +2,8 ±2,4 %-Punkte (n 176), ab 1972 +10,6 ±3,6 (n 69). Nur Unfälle: −1,2 ±1,8 / +2,0 ±2,9, also kein Anstieg. ⚠ Messfalle: „im Ziel ≥ 25 Perzentilpunkte zu schlecht“ steigt schon durch den Pace-Verlust allein, der Ausreißer-Wert ist kein reiner Konstanz-Wert. 0,6 heißt bei Ø 2 Pace Rost nur rund 0,7 Ausreißer-%-Punkte (F1DB-Skala); ob 0 oder 0,6 stimmt, können weder F1 (±2–4) noch NASCAR (±2–3) entscheiden.
+- **Kilometer statt Rennen: real nicht entscheidbar.** 97 F1-Rückkehrer nach > 12 Monaten, 2224 Quali-Vergleiche mit dem Teamkollegen: weder Rennen noch Kilometer erklären über ihre Basis hinaus etwas (≤ 0,1 ‰ der Streuung, jede Abbau-Länge 4–30 Rennen gleich gut). Der Umbau ist eine Plausibilitäts-Entscheidung, kein Messergebnis.
+- **Reale km je gestartetem Wochenende** (Rennen + Training/Quali): 1950er 282 + ? · 60er 253 + ? · 70er 218 + ? · 80er 198 + ? · 90er 213 + 276 · 2000er 247 + 319 · 2010er 269 + 410 · 2020er 277 + 379. ⚠ Trainingsrunden stehen in der F1DB erst ab ~1992; davor im Spiel 260 km als Annahme. Ausfälle fahren real 34–40 % der Renndistanz (alle Jahrzehnte).
+- **Eingebaut:** 550 km = ein Durchschnitts-Wochenende, 14 davon (7 700 km) bis der Rost weg ist. Ausfall zählt Training + 38 % der Distanz (fester Anteil, die Ausfallrunde des Tickers ist nur Darstellung), DNQ/DNS nur das Training, DNPQ 80 km. **Pausen-Uhr:** Ein Start stellt sie ganz zurück (auch bei Ausfall, so ist real gemessen), DNQ/DNS/DNPQ nur anteilig nach km (47 % bzw. 15 % der Pause weg, Nutzer-Einwand; Anteil ist Annahme). Ist der Rost dieser Pause schon gesetzt, ganz zurück, sonst zählte sie doppelt.
+- **Fehler behoben: Rost-Rest ging dauerhaft verloren.** Kam die zweite Pause vor dem Ende des Abbaus, überschrieb `rostPruefen` den offenen Rest, die Pace kam nie zurück. Alte Version, 120 Saisons ab 1955: 92 Fälle zu Ø 2,2 Pace (1975: 4, 1995: 2, 2010: 0), neu 0. Der Rest geht jetzt in den neuen Rost ein, zusammen höchstens 6.
+- **Fehler behoben: Rost bei Indy-Fahrern (Nutzer-Hinweis „Indy beachten, beide Seiten“).** Indy-only-Fahrer sieht das Spiel nur einmal im Jahr, real fuhren sie die ganze USAC-Saison. 1950–60, 10 Läufe, Version .115: 586 von 1379 Rost-Fällen trafen Indy-only-Fahrer, mit Kilometer-Uhr vor diesem Fix 736 von 1392. Jetzt: Indy-only nie Rost; das Indy 500 zählt für niemanden für Pause oder Abbau (wie in rost-real.js, das Indy-Starts weglässt). Alter Indy-Rost aus Spielständen baut sich beim Indy 500 weiter ab. F1-Fahrer beim Indy 500 kommen kaum vor (14–17 Meldungen in 110 Saisons). Wächter `indy-500-vs-gp.js` grün.
+- **Balancing, 20 × 6 Saisons alt → neu:**
+
+| Start | Wochenenden bis weg | offener Rost je Start, ganzes Feld | Fälle je Saison |
+|---|---|---|---|
+| 1955 | 15,0 → 15,8 (kleines n) | 0,170 → 0,055 Pace | 10,3 → 4,5 |
+| 1975 | 16,1 → 18,9 | 0,054 → 0,055 | 3,0 → 3,1 |
+| 1995 | 14,4 → 15,4 | 0,058 → 0,061 | 1,8 → 1,8 |
+| 2010 | 14,1 → 11,9 | 0,016 → 0,010 | 0,9 → 0,8 |
+
+  1995 nach Ausfallquote: ≤ 25 % Ausfälle 14,0, > 50 % 16,4 Wochenenden (vorher beide 14,0). 1955 sinken die Fälle vor allem durch den Indy-Fix. Zwischenstände 1955: Uhr bei DNQ ganz zurück 8,4 Fälle (zu großzügig), anteilige Uhr ohne Indy-Fix 12,3. Fertig abgebaut wird dort in sechs Saisons fast nie (7 bis 11 Rennen je Jahr, viele Gaststarter, Teil durch echte Jahreswerte ersetzt), das war vorher genauso. `vakuum-batch --alle 5`: Spearman 0,830 → 0,821–0,828 (vier Läufe), Punktefahrer |Δ| 0,97 → 1,06–1,17, starkes Drittel |Δ| 4,11 → 3,17–4,06 Pp., im Bereich früherer Läufe (1,03–1,28 / 3,47–4,51); ⚠ startet jedes Jahr neu und enthält kaum Rost. `ticker-paritaet --alle 40` erfüllt.
+  ⚠ Messfalle: Beim Saisonwechsel werden Fahrer kopiert; am Objekt verfolgt endet jede Rost-Spur im November. Über `histId`/`id` verfolgen.
+
 ### 20.12.2026 (8): Rost ohne Erfahrungs-Dämpfung (Nutzer-Entscheidung, `rost-spiel.js`, `vakuum-batch.js`)
 - **Geändert:** Faktor 0,75 (31–100 Starts) / 0,5 (> 100) in `rostPruefen` entfällt, alle Fahrer −2,0 Pace je Pausenjahr über 12 Monate, max 6. Begründung 29.11.2026 (C), am 20.12.2026 erneut gelaufen: > 100 Starts +0,28 ±0,23 % (n 10) gegen ≤ 30 Starts +0,15 ±0,22 % (n 22), Basis vor der Pause. Belegt ist nur, dass keine Dämpfung messbar ist, nicht, dass es keine gibt.
 - **Alt → neu, 5 × 8 Saisons:** Rost je Fall im Schnitt 1955 2,30 → 2,34 · 1975 2,40 → 2,24 · 1995 2,46 → 2,25 · 2010 1,79 → 1,96; Fälle je Saison 9,1 → 9,4 · 3,1 → 3,4 · 1,7 → 2,1 · 1,1 → 1,1. Der Schnitt bewegt sich kaum: die meisten Rückkehrer haben wenige Starts, und kurze Pausen Erfahrener liegen jetzt über der Schwelle 0,5 und zählen als kleine Fälle mit.
