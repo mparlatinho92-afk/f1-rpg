@@ -6389,6 +6389,13 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 21.12.2026 (2): Namensvettern je Namenspaket (Namenskarte, „Stärke der Pakete“)
+
+- Neue Spalte „Voller Name doppelt“ unter „Echte Häufigkeit: 1.000 Fahrer der Ära“: erwartete Fahrer, deren Vor- UND Nachname im selben Paket schon vergeben ist. Vor- und Nachname werden je Gruppe unabhängig gezogen; Länder mit mehreren Gruppen = Summe der Gruppen.
+- Summe über alle Pakete je 1.000 Fahrer (Quelle F1-Fahrer): 1950er 3,9 · 1960er 4,2 · 1970er 2,3 · 1980er 2,3 · 1990er 2,0 · 2000er 1,4 · 2010er 1,7 · 2020er 2,3 · 2030er 1,1. Spitzen in den 2020ern: Monaco 0,7 (24 Fahrer aus 29 × 33 Namen), Großbritannien 0,4 (163 Fahrer), Frankreich, Australien, Spanien, Thailand je 0,2.
+- Gegenprobe Zufallsziehung (4.000 Läufe, 2020er): GBR Formel 0,442 / gezogen 0,436 · MON 0,747 / 0,711 · THA 0,167 / 0,161 · GER 0,064 / 0,057.
+  ⚠ Messfalle: Das Spiel zieht keinen Nachnamen eines aktiven Fahrers erneut (`generateDriver`, `usedLastNames`) — gleichzeitig im Feld gibt es keine Namensvettern; die Spalte zählt über die ganze Ära, wie die übrigen „doppelt“-Spalten vor diesem Filter.
+
 ### 21.12.2026 (1): Konstrukteurs-Matrix im Saisonverlauf (`konstrukteurs-matrix.js`)
 
 - Vorgabe aus dem Google-Doc (Abgleich 29.07.2026): Konstrukteurs-Matrix als Ergänzung, je Rennen nur das beste Team-Ergebnis, Warnhinweis oben. Umsetzung als Umschalter Fahrer / Konstrukteure in `renderResultsMatrix`; Rang einer Zelle: Zielankunft vor Ausfall vor DSQ vor DNS vor DNQ vor DNPQ; Tooltip nennt Fahrer und Zahl der Wagen; Reihenfolge und Punkte aus der Konstrukteurswertung, Teams ohne Wertungszeile (vor 1958) dahinter nach bestem Ergebnis.

@@ -296,27 +296,40 @@ const wirksam = l => 1 / l.reduce((s, x) => s + x[1] * x[1], 0);
 // erwartete Fahrer, deren Name im selben Paket schon vergeben ist
 const doppeltFest = (l, n) => n - l.reduce((s, x) => s + 1 - Math.pow(1 - x[1], n), 0);
 const doppeltEcht = (l, n) => n - l.reduce((s, x) => s - Math.expm1(-n * x[1]), 0);
+// Namensvettern: Fahrer, deren voller Name (Vor- UND Nachname) im selben Paket schon vergeben ist. Vor- und Nachname werden
+// innerhalb eines Pakets unabhaengig gezogen, p(Kombination) = p(Vorname) · p(Nachname). Die haeufigsten 150 × 150 Paare exakt,
+// der Rest quadratisch genaehert (n²/2 · Σp², dort ist n·p winzig).
+const quadrat = l => l.reduce((s, x) => s + x[1] * x[1], 0);
+function doppeltVoll(v, n, m) {
+  if (!m) return 0;
+  const K = 150, tv = v.slice(0, K), tn = n.slice(0, K); let d = 0;
+  for (const a of tv) for (const b of tn) { const x = m * a[1] * b[1]; d += x + Math.expm1(-x); }
+  return d + m * m / 2 * Math.max(0, quadrat(v) * quadrat(n) - quadrat(tv) * quadrat(tn));
+}
 const _w = {};
 function wurfZeile(c, i, d) {
   const k = [c, i, d, Z.quelle].join(); if (_w[k]) return _w[k];
   const v = vert(c, d, i, 'v'), n = vert(c, d, i, 'n'), teil = i < 0 ? 1 : anteile(c, d)[i], ziehen = (haeufigkeit(d, Z.quelle)[c] || 0) * teil * ECHT;
   return _w[k] = { c, i, d, land: land(c), teil, vor: v.length, nach: n.length, wV: wirksam(v), wN: wirksam(n),
-    gleichV: doppeltFest(v, GLEICH), gleichN: doppeltFest(n, GLEICH), ziehen, echtV: doppeltEcht(v, ziehen), echtN: doppeltEcht(n, ziehen) };
+    gleichV: doppeltFest(v, GLEICH), gleichN: doppeltFest(n, GLEICH), ziehen, echtV: doppeltEcht(v, ziehen), echtN: doppeltEcht(n, ziehen),
+    // Land mit mehreren Gruppen: Vor- und Nachname kommen immer aus derselben Gruppe, also je Gruppe rechnen und summieren
+    echtVoll: i >= 0 || anteile(c, d).length < 2 ? doppeltVoll(v, n, ziehen)
+      : anteile(c, d).reduce((s, a, j) => s + (a > 0 ? wurfZeile(c, j, d).echtVoll : 0), 0) };
 }
 const komma = x => x < .05 ? (x > 1e-9 ? '<\u00a00,1' : '0') : x < 9.95 ? x.toFixed(1).replace('.', ',') : zahl(Math.round(x));
-const WSPALTEN = [['land', 'Land'], ['d', 'Ära'], ['wV', 'Vornamen'], ['wN', 'Nachnamen'], ['gleichV', 'Vorname doppelt'], ['gleichN', 'Nachname doppelt'], ['ziehen', 'Fahrer'], ['echtV', 'Vorname doppelt'], ['echtN', 'Nachname doppelt']];
+const WSPALTEN = [['land', 'Land'], ['d', 'Ära'], ['wV', 'Vornamen'], ['wN', 'Nachnamen'], ['gleichV', 'Vorname doppelt'], ['gleichN', 'Nachname doppelt'], ['ziehen', 'Fahrer'], ['echtV', 'Vorname doppelt'], ['echtN', 'Nachname doppelt'], ['echtVoll', 'Voller Name doppelt']];
 function wurfTabelle(m) {
   const ds = Z.umfang === 'alle' ? DEK : [Z.dek], rows = [];
   for (const c of CODES) { if (m && !m.has(c)) continue; for (const d of ds) { if (Z.zeile === 'land') rows.push(wurfZeile(c, -1, d)); else anteile(c, d).forEach((a, i) => a > 0 && rows.push(wurfZeile(c, i, d))); } }
   const s = Z.wSort, f = Z.wAb ? -1 : 1;
   rows.sort((a, b) => (s === 'land' ? a.land.localeCompare(b.land, 'de') : a[s] - b[s]) * f || a.land.localeCompare(b.land, 'de') || a.i - b.i || a.d - b.d);
-  $('kopf').innerHTML = `<tr class="ober"><th colspan="2"></th><th colspan="2" class="block">Wirksame Namen</th><th colspan="2" class="block">Alle gleich oft: je ${GLEICH} Fahrer</th><th colspan="3" class="block">Echte Häufigkeit: ${zahl(ECHT)} Fahrer der Ära</th></tr><tr>` +
+  $('kopf').innerHTML = `<tr class="ober"><th colspan="2"></th><th colspan="2" class="block">Wirksame Namen</th><th colspan="2" class="block">Alle gleich oft: je ${GLEICH} Fahrer</th><th colspan="4" class="block">Echte Häufigkeit: ${zahl(ECHT)} Fahrer der Ära</th></tr><tr>` +
     WSPALTEN.map(([k, t], j) => `<th class="${j > 1 ? 'z' : ''} ${[2, 4, 6].includes(j) ? 'block' : ''}"${k === s ? ` aria-sort="${Z.wAb ? 'descending' : 'ascending'}"` : ''}><button data-s="${k}">${t}${k === s ? (Z.wAb ? '\u00a0↓' : '\u00a0↑') : ''}</button></th>`).join('') + '</tr>';
   $('zeilen').innerHTML = rows.map(x => `<tr data-c="${x.c}" data-i="${x.i}" data-d="${x.d}" class="${x.c === Z.nat && x.d === Z.dek && (x.i < 0 || Z.set < 0 || x.i === Z.set) ? 'an' : ''}"><td><button>${esc(x.land)}</button>${x.i >= 0 && P[x.c].regions.length > 1 ? `<small>${esc(setName(x.c, x.i))}, ${proz(x.teil)}</small>` : ''}</td><td>${x.d}er</td>` +
     `<td class="z block">${zahl(Math.round(x.wV))}<small>${proz(x.wV / x.vor)} von ${zahl(x.vor)}</small></td><td class="z">${zahl(Math.round(x.wN))}<small>${proz(x.wN / x.nach)} von ${zahl(x.nach)}</small></td>` +
-    `<td class="z block">${komma(x.gleichV)}</td><td class="z">${komma(x.gleichN)}</td><td class="z block">${komma(x.ziehen)}</td><td class="z">${komma(x.echtV)}</td><td class="z">${komma(x.echtN)}</td></tr>`).join('') || '<tr><td colspan="9">Keine Treffer für diese Suche.</td></tr>';
+    `<td class="z block">${komma(x.gleichV)}</td><td class="z">${komma(x.gleichN)}</td><td class="z block">${komma(x.ziehen)}</td><td class="z">${komma(x.echtV)}</td><td class="z">${komma(x.echtN)}</td><td class="z">${komma(x.echtVoll)}</td></tr>`).join('') || '<tr><td colspan="10">Keine Treffer für diese Suche.</td></tr>';
   $('treffer').textContent = `${zahl(rows.length)} Zeilen, ${Z.umfang === 'alle' ? 'alle Jahrzehnte' : `Saisons ${Z.dek}–${Z.dek + 9}`}`;
-  $('wurfText').innerHTML = 'Wirksame Namen: So viele gleich häufige Namen ergäben dieselbe Abwechslung. Der Prozentwert zeigt, wie gut der Würfel die vorhandenen Namen ausnutzt. „Doppelt“ zählt Fahrer, deren Name im selben Paket schon vergeben ist, bevor das Spiel doppelte Nachnamen aussortiert.';
+  $('wurfText').innerHTML = 'Wirksame Namen: So viele gleich häufige Namen ergäben dieselbe Abwechslung. Der Prozentwert zeigt, wie gut der Würfel die vorhandenen Namen ausnutzt. „Doppelt“ zählt Fahrer, deren Name im selben Paket schon vergeben ist, bevor das Spiel doppelte Nachnamen aussortiert. „Voller Name doppelt“ zählt echte Namensvettern: Vor- und Nachname gleich, im selben Paket, verteilt über die ganze Ära. Gleichzeitig im Feld gibt es sie im Spiel nicht, weil es keinen Nachnamen eines aktiven Fahrers ein zweites Mal zieht.';
 }
 
 // ---- Detail ----
