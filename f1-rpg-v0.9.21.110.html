@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.109</title>
+    <title>F1 RPG v0.9.21.110</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1088,7 +1088,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.109 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.110 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; NEU: Saisonverlauf zeigt Fahrer mit mehreren Teams aufklappbar je Team</div>
+                            <div>&#8226; NEU: Rundennummern über den GP-Flaggen, im Hover-Text und alle zehn Fahrer</div>
+                            <div class="font-bold text-slate-400">v0.9.21.109 - 20.12.2026</div>
                             <div>&#8226; FIX: Wer als verlängert gemeldet wird, behält sein Cockpit oder wird mit Grund als nicht verlängert geführt</div>
                             <div>&#8226; FIX: Rückkehrer nach realer Pause kommen zu ihrem realen Team, auch wenn es umbenannt wurde</div>
                             <div>&#8226; FIX: Off-Season-Fenster zeigen jeden Fahrer nur einmal, mit seinem tatsächlichen Team nach dem Markt</div>
@@ -23605,7 +23608,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.109';
+        const VERSION = '0.9.21.110';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -55548,6 +55551,13 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             `;
         }
         
+        // Saisonverlauf: Sammelzeile eines Fahrers gegen seine Teamzeilen tauschen (Gegenstück zu toggleMatrixYear im Steckbrief)
+        window.toggleSaisonMatrixZeile = function(gruppe) {
+            const zeilen = [...document.querySelectorAll(`tr.smG${gruppe}`)];
+            const auf = zeilen.some(z => z.classList.contains('smSub') && z.style.display === 'none');
+            for (const z of zeilen) z.style.display = z.classList.contains('smSub') === auf ? '' : 'none';
+        };
+
         // Wikipedia-Style Ergebnis-Matrix
         function renderResultsMatrix() {
             // Datenquelle: aktuell oder historisch
@@ -55604,17 +55614,27 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
             // Team(s) je Fahrer aus den Rennergebnissen – deckt Mid-Season-Wechsel ab.
             // Simuliert: res.teamName + res.team (ID). Historisch (F1DB): res.tmn = Konstrukteur-Slug.
+            // Nicht-Starter (DNQ/DNPQ/DNS) führen ihr Team in race.tms. Schlüssel ist der kleingeschriebene Klarname:
+            // tms kennt nur Namen, und in archivierten Saisons tragen auch die Ergebnisse keine Team-ID.
             const _mxTeams = {}; // driverId → Map(key → {id, name})
+            const _mxTeamMerken = (did, tId, tName) => {
+                const key = _mxCanon(did);          // s. Identitäts-Brücke oben
+                if (!_mxTeams[key]) _mxTeams[key] = new Map();
+                const tk = tName.toLowerCase();
+                if (!_mxTeams[key].has(tk)) _mxTeams[key].set(tk, { id: tId, name: tName });
+            };
+            const _mxTeamNameVon = res => res.teamName || (res.tmn ? formatConstructorName(res.tmn) : null);
             results.forEach(r => {
                 (r.res || r.results || []).forEach(res => {
                     const did = res.d || res.driver;
-                    const tName = res.teamName || (res.tmn ? formatConstructorName(res.tmn) : null);
-                    if (!did || !tName) return;
-                    const tId = res.team || res.tmn || null;
-                    const key = _mxCanon(did);          // s. Identitäts-Brücke oben
-                    if (!_mxTeams[key]) _mxTeams[key] = new Map();
-                    _mxTeams[key].set(tId || tName, { id: tId, name: tName });
+                    const tName = _mxTeamNameVon(res);
+                    if (did && tName) _mxTeamMerken(did, res.team || res.tmn || null, tName);
                 });
+                for (const [did, tName] of Object.entries(r.tms || {})) {
+                    if (!tName) continue;
+                    const _t = isHistorical ? null : (GAME_STATE.teams || []).find(t => t.name === tName);
+                    _mxTeamMerken(did, _t ? _t.id : tName, tName);
+                }
             });
 
             const driverStandings = Object.entries(driverStandingsData || {})
@@ -55654,6 +55674,16 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 return 'background-color: var(--bg-secondary); color: var(--text-tertiary);';
             };
             
+            // Rundennummer = Platz im Kalender (wie in der Rennliste), nicht die laufende Nummer der gefahrenen Rennen.
+            const _mxRunden = results.map((r, idx) => (isHistorical && r.raceId
+                ? (getF1DBYear(matrixYear) || []).find(fr => fr.raceId === r.raceId)?.round : null)
+                || (r.ri !== undefined ? r.ri : idx) + 1);
+            const _mxRennTitel = results.map((r, i) => `Rennen ${_mxRunden[i]} · ${r.rn || r.raceName || ''}`);
+            // Nummernzeile alle zehn Fahrer wiederholt: position:sticky klebt im waagerecht scrollenden Kasten nicht.
+            const _mxNrZeile = () => `<tr class="bg-secondary border-t border-custom"><td class="sticky left-0 bg-secondary z-10 matrix-drv-cell"></td>`
+                + results.map((r, i) => `<td class="text-center text-secondary" style="font-size:0.7rem;padding:2px 0" title="${_mxRennTitel[i]}">${_mxRunden[i]}</td>`).join('')
+                + '<td></td></tr>';
+
             return `
                 <div class="card rounded-xl overflow-x-auto">
                     <table class="w-full text-xs">
@@ -55705,7 +55735,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                     const _badges = (isWetRace ? '🌧️' : '') + (isHotRace ? '🌡️' : '');
                                     return `
                                         <th class="p-2 text-center min-w-[40px] cursor-pointer hover:opacity-70 transition"
-                                            title="${raceName}${_badges ? ' ' + _badges : ''}" onclick="${onclick}" style="font-size:1.2em">
+                                            title="${_mxRennTitel[idx]}${_badges ? ' ' + _badges : ''}" onclick="${onclick}" style="font-size:1.2em">
+                                            <div class="text-secondary" style="font-size:0.7rem;line-height:1.1">${_mxRunden[idx]}</div>
                                             ${raceFlag}${_badges ? `<div style="font-size:0.55em;line-height:1">${_badges}</div>` : ''}
                                         </th>
                                     `;
@@ -55717,63 +55748,68 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                             ${driverStandings.map((d, dIdx) => {
                                 const driver = driversList.find(dr => dr.id === d.id);
                                 // Fahrerspalte: Platz + Flagge + Name + Team (mobil zweizeilig, s. .matrix-drv-*)
-                                const _mxTeamSrc = _mxTeams[d.id] || _mxTeams[d._canon];
-                                const _mxTeamList = _mxTeamSrc ? [..._mxTeamSrc.values()] : [];
+                                const _mxTeamSrc = _mxTeams[_mxCanon(d.id)] || _mxTeams[d._canon];
+                                const _mxTeamList = _mxTeamSrc ? [..._mxTeamSrc.entries()].map(([key, t]) => ({ key, ...t })) : [];
+                                const _mxTeamHtml = t => renderTeamNameColored(t.name, t.id, matrixYear, null);
                                 const _mxTeamCell = _mxTeamList.length
-                                    ? _mxTeamList.map(t => renderTeamNameColored(t.name, t.id, matrixYear, null)).join('<span class="text-tertiary"> / </span>')
+                                    ? _mxTeamList.map(_mxTeamHtml).join('<span class="text-tertiary"> / </span>')
                                     : (d.team || d.teamId
                                         ? renderTeamNameColored(d.team || d.teamId, d.teamId || null, matrixYear, null)
                                         : '');
-                                return `
-                                    <tr class="border-t border-custom">
+                                // Eine Zelle je Rennen mit dem Team dieses Rennens (Grundlage der Aufklappung)
+                                const _zellen = results.map((race, rIdx) => {
+                                    // Komprimierte oder normale Ergebnisse
+                                    const raceResults = race.res || race.results || [];
+                                    // Erst die Roh-ID (intakte Saisons), dann der Namensschlüssel
+                                    let result = raceResults.find(r => (r.d || r.driver) === d.id);
+                                    if (!result && d._canon) {
+                                        result = raceResults.find(r => _mxCanon(r.d || r.driver) === d._canon);
+                                    }
+                                    if (!result) {
+                                        // v0.9.15.25: auch historisch (dnq-Liste wird jetzt gespeichert)
+                                        // v0.9.17.14: DNS = nicht angetreten (qualifiziert, aber nicht am Start)
+                                        const art = (race.dnpq || []).includes(d.id) ? 'DNPQ' : (race.dnq || []).includes(d.id) ? 'DNQ'
+                                            : (race.dns || []).includes(d.id) ? 'DNS' : null;
+                                        // v0.9.15.25: nicht gemeldet (vor Verpflichtung / nach Ausscheiden) → leere Zelle statt „-"
+                                        if (!art) return { html: '<td class="p-2 text-center"></td>' };
+                                        return { team: String((race.tms || {})[d.id] || '').toLowerCase(), html: `<td class="p-2 text-center font-bold" style="${getPosColor(99, false, art)}" title="${_mxRennTitel[rIdx]}: ${art}">${art}</td>` };
+                                    }
+                                    const pos = result.p || result.position;
+                                    const dnf = result.dnf === 1 || result.dnf === true;
+                                    const pt = (result.posText || '').toUpperCase();
+                                    // DNPQ steckt als Flag im Eintrag (res.dnpq) – gilt für aktuelle UND historische Saison
+                                    const isEntryDNPQ = result.dnpq === 1 || result.dnpq === true;
+                                    const specialLabel = isEntryDNPQ ? 'DNPQ' : (['DNQ','DNPQ','DSQ','DNS','WD','EX'].includes(pt) ? pt : null);
+                                    const label = specialLabel || (dnf ? 'Ret' : pos);
+                                    const titleText = `${_mxRennTitel[rIdx]}: ${specialLabel || `P${pos}${dnf ? ' (DNF)' : ''}`}`;
+                                    return {
+                                        team: String(_mxTeamNameVon(result) || '').toLowerCase(),
+                                        start: !specialLabel || specialLabel === 'DSQ',
+                                        html: `<td class="p-2 text-center font-bold" style="${getPosColor(pos, dnf, specialLabel || pt)}" title="${titleText}">${label}</td>`
+                                    };
+                                });
+                                // Wie im Fahrer-Steckbrief: aufgeklappt ERSETZEN die Teamzeilen die Sammelzeile, Platz, Name und
+                                // Pfeil wandern in die erste Teamzeile. Fremde Rennen bleiben leer, damit die Spalten fluchten.
+                                const mehrere = _mxTeamList.length > 1;
+                                const _zeile = (t, ti) => `
+                                    <tr class="${t && ti ? '' : 'border-t border-custom'}${mehrere ? ` smG${dIdx}${t ? ' smSub' : ''}` : ''}"${t ? ' style="display:none"' : ''}>
                                         <td class="p-2 sticky left-0 bg-primary z-10 matrix-drv-cell">
                                             <div class="matrix-drv">
-                                                <span class="matrix-pos">${dIdx + 1}</span>
-                                                <span class="matrix-flag">${renderFlag(driver?.nation, d.name, matrixYear)}</span>
+                                                <span class="matrix-pos">${t && ti ? '' : dIdx + 1}</span>
+                                                <span class="matrix-flag"${t && ti ? ' style="visibility:hidden"' : ''}>${renderFlag(driver?.nation, d.name, matrixYear)}</span>
                                                 <span class="matrix-drv-txt">
-                                                    <span class="driver-link matrix-drv-name" onclick="openDriverProfile('${d.id}')">${d.name}</span>
-                                                    <span class="matrix-drv-team">${_mxTeamCell}</span>
+                                                    ${t && ti ? '' : `<span class="driver-link matrix-drv-name" onclick="openDriverProfile('${d.id}')">${d.name}</span>`}
+                                                    <span class="matrix-drv-team">${mehrere && !(t && ti) ? `<span class="cursor-pointer" style="color:var(--accent-main-text);font-size:0.85rem;line-height:1;padding:0 5px 0 0" title="${t ? 'Teams wieder zusammenfassen' : 'Teams dieser Saison einzeln zeigen'}" onclick="toggleSaisonMatrixZeile(${dIdx})">${t ? '▾' : '▸'}</span>` : ''}${t ? _mxTeamHtml(t) : _mxTeamCell}</span>
                                                 </span>
                                             </div>
                                         </td>
-                                        ${results.map(race => {
-                                            // Komprimierte oder normale Ergebnisse
-                                            const raceResults = race.res || race.results || [];
-                                            // Erst die Roh-ID (intakte Saisons), dann der Namensschlüssel
-                                            let result = raceResults.find(r => (r.d || r.driver) === d.id);
-                                            if (!result && d._canon) {
-                                                result = raceResults.find(r => _mxCanon(r.d || r.driver) === d._canon);
-                                            }
-                                            if (!result) {
-                                                // v0.9.15.25: auch historisch (dnq-Liste wird jetzt gespeichert)
-                                                const isDNPQ = (race.dnpq || []).includes(d.id);
-                                                const isDNQ  = (race.dnq  || []).includes(d.id);
-                                                // v0.9.17.14: nicht angetreten (qualifiziert, aber nicht am Start)
-                                                const isDNS  = (race.dns  || []).includes(d.id);
-                                                if (isDNPQ) return '<td class="p-2 text-center font-bold" style="background-color: #701A75; color: #F5D0FE;">DNPQ</td>';
-                                                if (isDNQ)  return '<td class="p-2 text-center font-bold" style="background-color: #5C1517; color: #C49494;">DNQ</td>';
-                                                if (isDNS)  return '<td class="p-2 text-center font-bold" style="background-color: #1C1C1C; color:var(--text-tertiary);">DNS</td>';
-                                                // v0.9.15.25: nicht gemeldet (vor Verpflichtung / nach Ausscheiden) → leere Zelle statt „-"
-                                                return '<td class="p-2 text-center"></td>';
-                                            }
-                                            const pos = result.p || result.position;
-                                            const dnf = result.dnf === 1 || result.dnf === true;
-                                            const pt = (result.posText || '').toUpperCase();
-                                            const raceName = race.rn || race.raceName || '';
-                                            // DNPQ steckt als Flag im Eintrag (res.dnpq) – gilt für aktuelle UND historische Saison
-                                            const isEntryDNPQ = result.dnpq === 1 || result.dnpq === true;
-                                            const specialLabel = isEntryDNPQ ? 'DNPQ' : (['DNQ','DNPQ','DSQ','DNS','WD','EX'].includes(pt) ? pt : null);
-                                            const label = specialLabel || (dnf ? 'Ret' : pos);
-                                            const titleText = specialLabel ? `${raceName}: ${specialLabel}` : `${raceName}: P${pos}${dnf ? ' (DNF)' : ''}`;
-                                            return `
-                                                <td class="p-2 text-center font-bold" style="${getPosColor(pos, dnf, specialLabel || pt)}" title="${titleText}">
-                                                    ${label}
-                                                </td>
-                                            `;
-                                        }).join('')}
-                                        <td class="p-2 text-center font-bold">${d.points}</td>
+                                        ${_zellen.map(z => (!t || z.team === t.key) ? z.html : '<td class="p-2 text-center"></td>').join('')}
+                                        ${t ? `<td class="p-2 text-center text-tertiary" style="white-space:nowrap" title="Starts für ${t.name}">${_zellen.filter(z => z.start && z.team === t.key).length} St.</td>`
+                                            : `<td class="p-2 text-center font-bold">${d.points}</td>`}
                                     </tr>
                                 `;
+                                return _zeile(null, 0) + (mehrere ? _mxTeamList.map(_zeile).join('') : '')
+                                    + ((dIdx + 1) % 10 === 0 && dIdx < driverStandings.length - 1 ? _mxNrZeile() : '');
                             }).join('')}
                         </tbody>
                     </table>
