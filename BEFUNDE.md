@@ -6389,13 +6389,46 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (5): In der Saison Entlassene fehlten in der Pool-Liste (`pool-entlassene.js`)
+- **Befund** (Nutzerstand 2022, R22): vier Entlassene (Gennaro, Mazepin, Nissany, Mason) standen ohne Team in `GAME_STATE.drivers`, aber nicht in `reservePool`. Die Liste zeigte 121 statt 125 Fahrer.
+  Der Markt kannte sie, erst `startNewSeason` legt sie in den Pool (Stand 2023, R0: Gennaro Platz 3 der Free Agents). Betroffen waren alle Entlassenen, nicht nur generierte.
+- **Fix in der Anzeige:** `poolMitFreien()` / `poolFahrer()` lesen beide Quellen, kein doppelter Datensatz. Zuweisen, Einplanen und Entfernen kennen sie ebenfalls.
+- **Nebenbefund:** Eine Einplanung für die nächste Saison verfiel still, wenn ein anderes Team den Fahrer vorher als Ersatz holte (Start 1965: 1 von 6 Läufen mit Ersatzeinsatz). Jetzt wechselt er wie eingeplant.
+- **Archivlücke im selben Spielverlauf:** 1986, 2008 und 2012 ohne `_seasonEndSnapshot` archiviert, der Kader steht dort auf dem Stand nach der Winterpause; 2008 fehlte Super Aguri, 2012 HRT in `teams`. Ursache behoben, siehe (3).
+
+### 20.12.2026 (4): Reale Ausfälle in historischen Saisons und beim Spielstart (`ausfaelle-real.js`)
+- **Daten:** `data/ausfaelle-real.js`, 157 Fälle (71 Todesfälle), 100 mit Vertreter. Wer ausfiel: Nutzer-Sheet und `fatal-accidents.js`; wann und durch wen vertreten: F1DB-Meldungen.
+- **Einzeln recherchiert** (`HAND` im Build-Skript, mit Quellen): Fangio 1952, Moss 1962, Mairesse 1968, Irwin 1968, Purley 1977, Streiff 1989, Villeneuve 1997, Kubica 2011. Vor 1960 ist das Sheet lückenhaft.
+- **Messfalle F1DB-Lücke:** Wer eine ganze Saison ausfiel, hat dort keine Meldung. „Keine Lücke gefunden“ heißt dann nicht „nicht ausgefallen“ (Fangio 1952 fehlte R3–R8 nach dem Genickbruch in Monza).
+- **Widerspruch der Quellen:** Das Datum von Fangios Unfall steht bei Wikipedia als 08.06.1952, eine Bildunterschrift in Motor Sport nennt September. Das Rennen selbst war am 8. Juni. Einen direkten Ersatzmann nennt keine Quelle.
+- **Anzeige geprüft:** alle 157 Fälle in der Ereignis-Karte, 151 davon mit Meldung auch in der Meldeliste, 171 Vertreter mit V.
+- **Übernahme in die erste Saison:** betrifft nur Fahrer, deren reale Rückkehr nach R1 des Startjahrs liegt (geprüft: Start 1965, 1966, 1979, 1981, 1995). Je 4 Läufe: 0 Einsätze vor der Rückkehr.
+  Wer real nie zurückkam, steht ohnehin weder im Feld noch im Pool.
+- **Meldungen des Verletzten über die Saison** (je 12 Starts, mit / ohne Übernahme): Arundell 1966 im Mittel 4,7 / 4,0, Jabouille 1981 5,2 / 5,3. Kein Verlust erkennbar. Nur 3 Läufe zeigten scheinbar einen Rückgang, das war Streuung.
+- **Messfalle Vertreter:** „erste Meldung im Team erst in der Lücke“ übersieht Rückkehrer wie Lehto für Schumacher 1994. Maßgeblich ist, wer im Rennen davor nicht gemeldet war.
+  F1DB führt manche Vertreter in dieser Runde als Testfahrer (Vettel für Kubica 2007), dann fehlt der Rennstall im Eintrag.
+
+### 20.12.2026 (3): Teilsaisons als Block, Ausstieg mitten in der Saison (`teilsaison-block.js`)
+- **Real (F1DB, TEAM_PRESENCE):** Ab 1980 sind nur 2 von 48 Teilsaisons über das Jahr verstreut, sonst ein Block am Anfang, in der Mitte oder am Ende.
+  1950er 23 verstreut und 37 einzelne Rennen, 1960er 19 und 26, 1970er gemischt (16 verstreut, 11 einzeln, 34 Block oder fast Block).
+- **Vorher:** Das Spiel würfelte nur die Zahl der Rennen. Super Aguri 2008 (real R1–4) fuhr im Nutzerstand Melbourne, Bahrain, Istanbul und Fuji.
+- **Jetzt:** ab 1980 (1970er ab 3 Rennen) nur zwischen dem real ersten und letzten Rennen. Wer real aufgab, gibt auch im Spiel auf, die Fahrer werden frei. 100 Läufe (1990, 1992, 1995, 2002, 2008): 0 Verstöße.
+- **Leck beim Bau:** In 1 von 3 Läufen fuhr das Team nach dem Ausstieg weiter. Die auslösende Stelle ist nicht nachgewiesen, vermutlich ein zurückkehrender Verletzter.
+  Seither bekommt ein ausgestiegenes Team keinen Fahrer mehr (`acquireSeatDriver`), und Verletzte verlieren die Bindung.
+- **Falsches Team in der Wertung nach Saisonende:** Nach dem Wintermarkt las die Anzeige den neuen Kader (Gennaro 2008 bei Ferrari, Super Aguri ohne Fahrer). Quelle ist jetzt der Saisonende-Stand (`saisonKader`).
+- **Zweite Wurzel:** Startet die neue Saison ohne Saisonende-Fenster, fehlte dieser Stand. Archiviert wurde der neue Kader, Super Aguri fehlte ganz und die Fahrerspalte 2008 blieb leer.
+  `startNewSeason` legt den Stand jetzt selbst an. Schon so archivierte Saisons löst die Anzeige über die Wertungszeilen auf. Geprüft am Nutzerstand 2008 auf beiden Wegen.
+- **Indy-Wächter:** `indy-500-vs-gp.js` schlägt 1955 gelegentlich an (30 statt 33±2 Starter). Unter 31 Starter: 11 von 120 Läufen neu, 8 von 120 im alten Stand, also Streuung.
+
 ### 20.12.2026 (2): Saisonverlauf-Matrix mit Teamzeilen und Rundennummern (`saisonverlauf-matrix.js`)
 - **Umbau:** Fahrer mit mehreren Teams lassen sich aufklappen wie im Steckbrief. Das Team je Rennen kommt aus dem Ergebnis, bei DNQ/DNPQ/DNS aus `race.tms`.
   Schlüssel ist der kleingeschriebene Teamname: `tms` kennt nur Namen, archivierte Ergebnisse tragen keine Team-ID.
 - **Geprüft:** Archive dreier Nutzer-Spielstände (1964, 2003, 2008) mit 2291 Fahrerzeilen, davon 157 mit mehreren Teams, dazu laufende Saisons 1953, 1974, 1992, 2008 und 2026: 0 Fehler.
-- **Runde = Platz im Kalender,** nicht laufende Nummer. 1953 fehlt Runde 2 zu Recht, weil das Indy 500 in der Matrix ausgeblendet ist.
+- **Runde = Platz im Kalender,** nicht laufende Nummer. Bis v0.9.21.110 fehlte 1950–60 das Indy 500 in historischen Saisons, weil `buildHistoricalYearData` es aus den Ergebnissen nahm.
+  Die Matrix liest es jetzt aus `indyResults`, Konstrukteurswertung und Schnitte bleiben ohne Indy.
+- **Mitwandernder Kopf:** `sticky` klebt nicht im waagerecht scrollenden Kasten. Eine Kopie der Kopfzeile liegt deshalb in einem eigenen Streifen davor (`matrixKopfEinrichten`), Versatz 0 px bei 1300 und 390 px.
 - **Messfalle:** `simulateNextRace()` öffnet ohne gespeicherten Rennmodus nur das Auswahlfenster und fährt kein Rennen („keine Matrix“). Im Test `simulateSeasonRaces()` nehmen.
-- **Nicht vom Umbau:** Bei 390 px ragt die Tabelle aus ihrem Kasten (1974: Seite 883 px breit vorher, 867 px nachher).
+- **Überstand bei 390 px:** Ursache war die Klasse `overflow-x-auto`, für die es keine Stilregel gibt. In der Matrix behoben (`.mx-rumpf`), andere Tabellen nutzen die Klasse weiter.
 
 ### 20.12.2026: Drei Off-Season-Fenster gegen das echte Feld (`offseason-abgleich.js`)
 - **Anlass:** Nutzer: Mansell „cockpitlos → Lotus“ statt McLaren → Lotus, und ob die drei Fenster noch Fehler haben. Verglichen mit dem Feld nach

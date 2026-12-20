@@ -20,11 +20,17 @@ const A = process.argv.slice(2), BILD = (A.find(a => a.startsWith('--bild=')) ||
     for (const y of JAHRE.length ? JAHRE.map(Number) : jahre) {
         const r = await p.evaluate(async y => {
             currentTab = 'standings'; standingsSubTab = 'matrix'; await switchToYear(y); await new Promise(r => setTimeout(r, 250)); renderContent();
-            const tab = [...document.querySelectorAll('table')].find(t => t.querySelector('.matrix-drv-cell')); if (!tab) return null;
+            const tab = [...document.querySelectorAll('table')].find(t => t.querySelector('.matrix-drv')); if (!tab) return null;
             const z = tr => [...tr.cells].slice(1, -1).map(c => c.textContent.trim()), funde = [];
             const kopf = [...tab.tHead.rows[0].cells].slice(1, -1).map(c => parseInt(c.innerText, 10));
-            // Lücken sind erlaubt: das Indy 500 wird ausgeblendet (1953 fehlt Runde 2)
-            if (kopf.some((n, i) => !(n > (kopf[i - 1] || 0)))) funde.push('Nummern ' + kopf.join(','));
+            // Seit 20.12.2026 steht auch das Indy 500 in der Matrix: die Nummern laufen lückenlos
+            if (kopf.some((n, i) => n !== i + 1)) funde.push('Nummern ' + kopf.join(','));
+            // Mitwandernder Kopf: oben angeheftet und spaltengleich mit dem Original, auch waagerecht verschoben
+            const mk = document.querySelector('.mx-kopf'), mr = document.querySelector('.mx-rumpf');
+            window.scrollTo(0, mr.getBoundingClientRect().top + scrollY + 200); mr.scrollLeft = 60; await new Promise(r => setTimeout(r, 120));
+            const lage = e => [...e.querySelectorAll('thead th')].map(x => x.getBoundingClientRect().left), la = lage(mk), lb = lage(mr);
+            if (Math.abs(mk.getBoundingClientRect().top) > 1 || la.length !== lb.length || la.some((v, i) => Math.abs(v - lb[i]) > 1)) funde.push('Kopfzeile versetzt');
+            mr.scrollLeft = 0; window.scrollTo(0, 0);
             const haupt = [...tab.tBodies[0].rows].filter(tr => tr.querySelector('.matrix-drv') && !tr.classList.contains('smSub'));
             const gruppen = haupt.filter(tr => /smG/.test(tr.className));
             for (const h of gruppen) {

@@ -744,9 +744,22 @@ Serien je Dekade mit voller Länge (auch über die Dekadengrenze), positive + ne
 `node tests/weltmeister-tab.js [startjahr=2025] [saisons=2]` oder `--stand <export.json>`, dazu `--bilder <ordner>`, `--json <datei>` (Browser): Platz 1 je Saison = Weltmeister-Liste, Titelsummen der Ranglisten = Zahl der Saisons,
 Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei Nation, Team und Alter. `--json` schreibt die Plätze 1–3 je Saison für einen Abgleich mit fremden Listen.
 
+## Reale Ausfälle — `ausfaelle-real.js` (20.12.2026)
+
+`node tests/ausfaelle-real.js [--bild=Ordner]` (Browser, etwa 15 s): jeder Fall aus `data/ausfaelle-real.js` steht in Ereignis-Karte und Meldeliste seiner Saison, Vertreter tragen V, sechs Steckbriefe als Stichprobe.
+Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückkehr. Daten neu bauen und gegenlesen: `node tools/build-ausfaelle-real.js --liste`.
+
+## Entlassene im Reserve-Pool — `pool-entlassene.js` (20.12.2026)
+
+`node tests/pool-entlassene.js [Startjahr ...]`: In der Saison Entlassene stehen sofort in der Pool-Liste, lassen sich zuweisen, einplanen und entfernen, und jeder ist nach dem Saisonwechsel genau einmal da. In geraden Jahren holt vorher ein anderes Team den Eingeplanten.
+
+## Teilsaisons als Block — `teilsaison-block.js` (20.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/teilsaison-block.js [Jahre] [Läufe]`: Teams mit realer Teilsaison fahren ab 1980 nur innerhalb der realen Spanne, nach einem Ausstieg hängt kein Fahrer mehr am Team.
+
 ## Saisonverlauf-Matrix — `saisonverlauf-matrix.js` (20.12.2026)
 
-`node tests/saisonverlauf-matrix.js <Startjahr|Spielstand.json> [Jahr …] [--bild=Ordner]` (Browser, unter 1 Min.): je Fahrer mit mehreren Teams ergeben die Teamzeilen genau die Sammelzeile, Umschalten hin und zurück, Rundennummern aufsteigend. Ohne Jahr alle Archivsaisons, das laufende Jahr eigens angeben. `--bild` speichert Desktop und 390 px.
+`node tests/saisonverlauf-matrix.js <Startjahr|Spielstand.json> [Jahr …] [--bild=Ordner]` (Browser, unter 1 Min.): je Fahrer mit mehreren Teams ergeben die Teamzeilen genau die Sammelzeile, Umschalten hin und zurück, Rundennummern lückenlos (mit Indy 500), mitwandernder Kopf spaltengleich. Ohne Jahr alle Archivsaisons, das laufende Jahr eigens angeben. `--bild` speichert Desktop und 390 px.
 
 ## Off-Season-Fenster gegen das Feld — `offseason-abgleich.js` (20.12.2026)
 
