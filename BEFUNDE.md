@@ -6389,6 +6389,14 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (6): Archivjahre zeigten die Bewertung der laufenden Saison (`bewertung-archiv.js`)
+- **Befund** (Nutzerstand 2025, R8, 43 Saisons): die Meldeliste fragte für jedes Jahr `evaluateDriverPerformance` ab, also die laufende Saison. 2022: 0 richtig, 14 falsch, 11 fehlten; 1994: 32 von 35 fehlten. Gespeichert waren die Werte in `careerScores`.
+- **Fix:** `saisonBewertung(d, jahr, archiv)`. Danach 1111 gespeicherte Werte richtig, 96 nachgerechnet, 29 leer (alle ohne einen Start).
+- **Nachrechnung aus den archivierten Rennen** (`archivBewertung`, gleiche Formel) gegen 1103 gespeicherte Werte: Mittel −0,4, Betrag Median 0, 90 % ≤ 4. Klassik-Ära (Start 1975, n 145) 90 % ≤ 14, weil dort mehr als zwei Fahrer je Team fahren.
+- **Team-Steckbrief** zeigte aus einem Archivjahr heraus Fahrer und Punkte der laufenden Saison (Haas aus 2023: Pérez und Gennaro statt Pérez und Aitken). Jetzt die Saison des angesehenen Jahres; Punktsumme der Fahrer = Wertung in 319 von 319 Team-Saisons.
+- **Nicht bestätigt: „ersetzter Fahrer fährt als Geist weiter“.** Im Stand fuhr Aitken alle 22 Rennen 2023 und keins 2024, Gennaro alle 24 Rennen 2024. Er war 2023 für 2024 eingeplant, nicht sofort zugewiesen. Beide Wege ab dem Stand 2023 R0 nachgespielt, dazu 6 Sofort-Zuweisungen: 0 Rennen des Ersetzten danach.
+- **Nebenbefund Sofort-Zuweisung:** der Ersetzte bekam den Status `reserve` und war für jedes Team dauerhaft gesperrt, dazu eine leere Teamzeile in der Matrix. Jetzt freier Fahrer; Altstände werden beim Laden freigegeben.
+
 ### 20.12.2026 (5): In der Saison Entlassene fehlten in der Pool-Liste (`pool-entlassene.js`)
 - **Befund** (Nutzerstand 2022, R22): vier Entlassene (Gennaro, Mazepin, Nissany, Mason) standen ohne Team in `GAME_STATE.drivers`, aber nicht in `reservePool`. Die Liste zeigte 121 statt 125 Fahrer.
   Der Markt kannte sie, erst `startNewSeason` legt sie in den Pool (Stand 2023, R0: Gennaro Platz 3 der Free Agents). Betroffen waren alle Entlassenen, nicht nur generierte.

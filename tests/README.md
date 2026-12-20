@@ -749,6 +749,10 @@ Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei 
 `node tests/ausfaelle-real.js [--bild=Ordner]` (Browser, etwa 15 s): jeder Fall aus `data/ausfaelle-real.js` steht in Ereignis-Karte und Meldeliste seiner Saison, Vertreter tragen V, sechs Steckbriefe als Stichprobe.
 Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückkehr. Daten neu bauen und gegenlesen: `node tools/build-ausfaelle-real.js --liste`.
 
+## Bewertung und Team-Steckbrief in Archivjahren — `bewertung-archiv.js` (20.12.2026)
+
+`node tests/bewertung-archiv.js <Spielstand.json>` oder `<Startjahr> [Saisons]`: Meldeliste zeigt die Bewertung des jeweiligen Jahres, Team-Steckbrief dessen Fahrer und Punkte. Mit Startjahr zusätzlich Sofort-Zuweisungen: der Ersetzte ist frei, nicht doppelt und ohne leere Matrixzeile. Nennt auch, wie genau die Nachrechnung fehlender Werte trifft.
+
 ## Entlassene im Reserve-Pool — `pool-entlassene.js` (20.12.2026)
 
 `node tests/pool-entlassene.js [Startjahr ...]`: In der Saison Entlassene stehen sofort in der Pool-Liste, lassen sich zuweisen, einplanen und entfernen, und jeder ist nach dem Saisonwechsel genau einmal da. In geraden Jahren holt vorher ein anderes Team den Eingeplanten.
