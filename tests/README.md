@@ -109,6 +109,7 @@ node tests/pace-kurve-real.js                          Zielkurve aus PACE_RATING
 node tests/pace-alter-real.js                          Pace-Δ desselben Fahrers zum Folgejahr, nach Alter/Karrierejahr
 node tests/rost-real.js                                Rost real: Pace nach Pausen (Monate), Quali-Rückstand auf den Teamkollegen je Rennen nach der Rückkehr, (C) nach Erfahrung alle Jahre
 node tests/rost-konstanz.js                            Rost real an der Konstanz: Ausreißerquote (wie build-consistency.js) nach der Rückkehr, Verhältnis zum Pace-Rost
+node tests/rost-nascar.js <Ordner>                     Rost real in der NASCAR nach Erfahrung (Daten nicht im Repo, Quelle und Umwandlung im Dateikopf), Gegenprobe zu rost-real.js (C)
 SIMCORE_FROM_INDEX=1 node tests/vor-start-beendet.js 1972 10   Wächter: vor dem Start Verstorbene/Zurückgetretene später im Spiel? Soll 0
 node tests/nationen-soll.js [maki …]                 SOLL: Fahrer-Nationen je Konstrukteur und Saison in % (F1DB) → tests/output/nationen-soll.json, Abgleich Landsmann-Liste
 SIMCORE_FROM_INDEX=1 node tests/notnagel-waechter.js 1950,1972 20 5   Wächter: erfundene Fahrer bis 2025 trotz Echt-Anteil 100 % — Pfad, Team, Landsmann-Regel, echt frei mit/ohne Nation; fortsetzbar → tests/output/notnagel/, Auswertung --auswertung. Soll 0

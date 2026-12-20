@@ -765,7 +765,7 @@ allem über weniger eigene Unfälle. „eigen“ = Abweichung vom Karriere-Mitte
   n ab 18 Monaten; Jahreswert mittelt die Rost-Rennen mit ein.
   Eingebaut (Nutzer: Biologie setzt an, Routine baut ab): `rostPruefen` ab 12 Monaten seit dem letzten Rennen
   −2,0 Pace je Pausenjahr darüber (max 6; Start ≈ doppelter Jahreswert, weil der Jahreswert die Abbau-Rennen mittelt)
-  × Erfahrung (≤ 30 Starts 1, ≤ 100 0,75, sonst 0,5 — 0,5 statt der gemessenen ~0 als Annahme, n 21), Konstanz × 0,6 (nicht
+  × Erfahrung (≤ 30 Starts 1, ≤ 100 0,75, sonst 0,5 — 0,5 statt der gemessenen ~0 als Annahme, n 21; Erfahrungsfaktor entfernt 20.12.2026 (8)), Konstanz × 0,6 (nicht
   gemessen). `rostNachRennen` gibt je gefahrenem Rennen 1/14 zurück (1950er mit 7–8 Rennen: zwei Saisons). Gilt jetzt auch
   für generierte Fahrer (vorher gar kein Rost). Weg: der alte Dauer-Abzug −2,5 je Jahr Abstand (auch für Durchfahrende
   ohne Jahreswert) und der Konstanz-Rost am Saisonstart; der Verfall −4/Jahr nach dem echten Karriereende bleibt.
@@ -6388,6 +6388,22 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
+
+### 20.12.2026 (8): Rost ohne Erfahrungs-Dämpfung (Nutzer-Entscheidung, `rost-spiel.js`, `vakuum-batch.js`)
+- **Geändert:** Faktor 0,75 (31–100 Starts) / 0,5 (> 100) in `rostPruefen` entfällt, alle Fahrer −2,0 Pace je Pausenjahr über 12 Monate, max 6. Begründung 29.11.2026 (C), am 20.12.2026 erneut gelaufen: > 100 Starts +0,28 ±0,23 % (n 10) gegen ≤ 30 Starts +0,15 ±0,22 % (n 22), Basis vor der Pause. Belegt ist nur, dass keine Dämpfung messbar ist, nicht, dass es keine gibt.
+- **Alt → neu, 5 × 8 Saisons:** Rost je Fall im Schnitt 1955 2,30 → 2,34 · 1975 2,40 → 2,24 · 1995 2,46 → 2,25 · 2010 1,79 → 1,96; Fälle je Saison 9,1 → 9,4 · 3,1 → 3,4 · 1,7 → 2,1 · 1,1 → 1,1. Der Schnitt bewegt sich kaum: die meisten Rückkehrer haben wenige Starts, und kurze Pausen Erfahrener liegen jetzt über der Schwelle 0,5 und zählen als kleine Fälle mit.
+- **Balancing** (`vakuum-batch --alle 5`): Spearman 0,829 → 0,832, starkes Drittel |Δ| 4,20 → 3,79 Pp. Im Rauschen. ⚠ Das Werkzeug startet jedes Jahr neu und enthält deshalb kaum Rost-Fälle; es zeigt nur, dass sonst nichts verrutscht ist.
+
+- **Gegenprobe NASCAR Cup** (`rost-nascar.js`, 101 495 Starts 1949–2026, Pause = kein Rennen in Cup, Xfinity und Trucks; Nutzer-Idee, weil die F1 nur 10 Rückkehrer > 100 Starts hat). Verlust in den ersten 8 Rennen nach > 12 Monaten, Fahrer und Auto per Modell getrennt, minus gleich erfahrene Durchfahrer über dieselbe Zeit, in Perzentilpunkten des Felds:
+
+| Starts davor | Startplatz 1949+ | Startplatz 1972+ | Ergebnis im Ziel 1949+ |
+|---|---|---|---|
+| ≤ 30 | +6,8 ±1,0 (n 237) | +7,7 ±1,3 (94) | +8,9 ±1,9 (75) |
+| 31–100 | +5,7 ±1,6 (65) | +9,8 ±2,4 (28) | +2,7 ±1,7 (38) |
+| > 100 | +7,8 ±2,7 (31) | +9,5 ±3,1 (21) | +8,1 ±2,9 (21) |
+
+  Erfahrene verlieren so viel wie Neulinge; mit dem alten Faktor 0,5 wären ~3,4 statt 7,8 zu erwarten (1,6 SE; Ergebnis ab 1972 3,2 SE). Entscheidung gestützt, aber nicht bewiesen.
+  ⚠ Messfallen: (1) Ohne Durchfahrer-Vergleich sieht es aus, als rosteten Erfahrene dreimal so stark (+8,7 gegen +2,8): Neulinge verbessern sich in der Zeit von selbst, Alte werden langsamer. (2) Basis NACH der Rückkehr: kein Rost messbar (> 100 Starts −2,6 ±2,8, n 7), also auch keine Erholung belegt; ein Teil des Verlusts kann Alter oder Autowahl sein. (3) Im selben Team bleiben nur 39 von 1220 Rückkehrern. Die Höhe ist deshalb nicht auf Pace-Punkte übertragbar, nur der Vergleich der Gruppen.
 
 ### 20.12.2026 (7): Off-Season-Fenster, Entlassene, Potenzial (`saison-anzeigen.js`)
 - **Off-Season-Fenster war während der Saison leer:** `startNewSeason()` leert `seasonTransfers`, das Fenster las sie trotzdem. Der Winter steht dann im Archiv der Vorsaison (Stand 2025 R8: live 0 Einträge, Archiv 2024: 13). Nach dem letzten Rennen war außerdem der Titel ein Jahr zu früh.
