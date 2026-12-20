@@ -749,6 +749,10 @@ Konstrukteurstitel = `_teamTitel()`, keine Roh-IDs in den Tabellen, Lücken bei 
 `node tests/ausfaelle-real.js [--bild=Ordner]` (Browser, etwa 15 s): jeder Fall aus `data/ausfaelle-real.js` steht in Ereignis-Karte und Meldeliste seiner Saison, Vertreter tragen V, sechs Steckbriefe als Stichprobe.
 Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückkehr. Daten neu bauen und gegenlesen: `node tools/build-ausfaelle-real.js --liste`.
 
+## Off-Season-Meldeliste, Entlassene, Potenzial — `saison-anzeigen.js` (20.12.2026)
+
+`node tests/saison-anzeigen.js <Spielstand.json>` oder `<Startjahr>`: Off-Season-Fenster in jedem Zustand (nach dem letzten Rennen, vor Rennen 1, laufend, Archiv), Archiv-Meldelisten gegen die Rennmeldungen, Potenzial-Spalte ohne Leerstelle, Ersetzter in Team-Historie und Rennergebnissen. Mit Spielstand läuft der Import über Hineinziehen.
+
 ## Bewertung und Team-Steckbrief in Archivjahren — `bewertung-archiv.js` (20.12.2026)
 
 `node tests/bewertung-archiv.js <Spielstand.json>` oder `<Startjahr> [Saisons]`: Meldeliste zeigt die Bewertung des jeweiligen Jahres, Team-Steckbrief dessen Fahrer und Punkte. Mit Startjahr zusätzlich Sofort-Zuweisungen: der Ersetzte ist frei, nicht doppelt und ohne leere Matrixzeile. Nennt auch, wie genau die Nachrechnung fehlender Werte trifft.
@@ -794,3 +798,8 @@ Geprüft wird:
 - Seit 18.12.2026: Todesorte außerhalb der WM passen zu Jahr und Fahrertyp (500 Würfe je Fall), der Zeitpunkt steht da und enthält keine Jahreszahl, und der Nachruf mit einem einzigen Start hat das Verb in der Einzahl. Filterreihe F1/Indy: Die Summe aller sechs Kombinationen ergibt die Gesamtzahl, und jede Knopfzahl stimmt mit der Trefferzahl überein. Ausgegeben werden die Namen je Szene.
 
 Ausgegeben werden die simulierten Todesfälle mit Filterart sowie die spätesten realen Fälle samt Nachruf.
+
+## Namenskarte — `tools/build-namenskarte.js` (20.12.2026)
+Baut `namenskarte.html`: Weltkarte und Liste der Namenspakete je Nation und Jahrzehnt, mit Ziehwahrscheinlichkeiten, Suche und Beispielnamen.
+`--status` sagt, ob sich Namensdaten, Ziehlogik oder Vorlage seit der letzten Drive-Kopie geändert haben; nach dem Hochladen `--fertig <Datei-ID>`.
+Messfalle: Die Anzahl Vornamen zählt jeden ziehbaren Namen, auch mit winzigem Gewicht; für Vielfalt zählen die Prozentwerte.

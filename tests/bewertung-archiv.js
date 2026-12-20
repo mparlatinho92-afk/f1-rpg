@@ -43,6 +43,19 @@ const arg = process.argv[2] || '2015', n = +process.argv[3] || 3, stand = /json$
             }
         }
         const m = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), q = ab.map(Math.abs).sort((a, b) => a - b);
+        // Steckbrief: im Verlauf steht kein Jahr, das der Fahrer nicht gefahren ist; Ehemalige zeigen ihre letzte bewertete Saison
+        await switchToYear(GAME_STATE.currentYear); const lebend = new Set([...GAME_STATE.drivers, ...GAME_STATE.reservePool].map(d => d.id)), ehem = new Map();
+        for (const h0 of GAME_STATE.history.filter(h => h.type === 'simulated').slice(-6)) { await switchToYear(h0.year); for (const d of historicalViewData.drivers) if (!lebend.has(d.id)) ehem.set(d.id, d); }
+        await switchToYear(GAME_STATE.currentYear); let karten = 0;
+        for (const d of [...[...ehem.values()].slice(-25), ...GAME_STATE.drivers.slice(0, 25)]) {
+            await openDriverProfile(d.id); await w(30);
+            const karte = [...document.querySelectorAll('h4')].find(x => x.textContent.includes('Performance-Bewertung'))?.parentElement; if (!karte) continue; karten++;
+            const txt = karte.textContent.replace(/\s+/g, ' '), weg = !GAME_STATE.drivers.some(x => x.id === d.id), jj = String(GAME_STATE.currentYear);
+            if (weg && (txt.includes('Saison ' + jj) || new RegExp('\\b' + jj.slice(-2) + ': \\d').test(txt))) f.push('Steckbrief ' + d.name + ': ' + txt.slice(0, 160));
+            if (d.name === 'Jack Aitken') o.push('Aitken: ' + txt.slice(0, 200));
+            closeDriverProfile();
+        }
+        o.push('Steckbriefe geprüft ' + karten + ', davon Ehemalige ' + Math.min(25, ehem.size));
         o.push(`Nachgerechnet gegen gespeichert (n ${ab.length}): Mittel ${m(ab).toFixed(1)}, Betrag Median ${q[q.length >> 1]}, 90 % ≤ ${q[Math.floor(q.length * 0.9)]}; nachgerechnet angezeigt ${nach}`);
         o.push(`Bewertungen richtig ${ok}, ohne gespeicherten Wert ${ohne.length} (${ohne.slice(-6).join(', ')}); Team-Saisons ${teams}, Punktsumme ≠ Wertung ${(window._diff || []).length} ${(window._diff || []).slice(-5).join(' | ')}`);
         return { o, f };

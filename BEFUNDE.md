@@ -6389,13 +6389,20 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (7): Off-Season-Fenster, Entlassene, Potenzial (`saison-anzeigen.js`)
+- **Off-Season-Fenster war während der Saison leer:** `startNewSeason()` leert `seasonTransfers`, das Fenster las sie trotzdem. Der Winter steht dann im Archiv der Vorsaison (Stand 2025 R8: live 0 Einträge, Archiv 2024: 13). Nach dem letzten Rennen war außerdem der Titel ein Jahr zu früh.
+- **Archiv-Meldeliste nannte Fahrer bei Teams, für die sie nicht gemeldet waren:** 9 von 1236 Einträgen (Stand 2025), 10 von 825 (Stand 2008), z. B. Verstappen 2022 bei Red Bull (fuhr McLaren). `drivers[].team` ist teils schon vom Wintermarkt; Wahrheit sind `res[].tmn` und `tms`. Danach 0.
+- **Potenzial-Strich:** stand bei jeder Saison mit Pace = Potenzial, auch im Altersabbau ohne Kennzeichnung. Im Stand 2025 sank die Pace 482-mal, in 125 Fällen war das gespeicherte Potenzial danach gleich der Pace, sonst liegt es darüber, ohne dass noch Reserve besteht. Deshalb ✓ / ↘ / +N statt Strich.
+- **Nicht betroffen:** in Archivsaisons fehlte kein Entlassener (0 von 1145 Fahrern mit Rennen); die Lücke bestand nur in der laufenden Saison.
+
 ### 20.12.2026 (6): Archivjahre zeigten die Bewertung der laufenden Saison (`bewertung-archiv.js`)
 - **Befund** (Nutzerstand 2025, R8, 43 Saisons): die Meldeliste fragte für jedes Jahr `evaluateDriverPerformance` ab, also die laufende Saison. 2022: 0 richtig, 14 falsch, 11 fehlten; 1994: 32 von 35 fehlten. Gespeichert waren die Werte in `careerScores`.
 - **Fix:** `saisonBewertung(d, jahr, archiv)`. Danach 1111 gespeicherte Werte richtig, 96 nachgerechnet, 29 leer (alle ohne einen Start).
-- **Nachrechnung aus den archivierten Rennen** (`archivBewertung`, gleiche Formel) gegen 1103 gespeicherte Werte: Mittel −0,4, Betrag Median 0, 90 % ≤ 4. Klassik-Ära (Start 1975, n 145) 90 % ≤ 14, weil dort mehr als zwei Fahrer je Team fahren.
+- **Nachrechnung aus den archivierten Rennen** (`archivBewertung`, gleiche Formel) gegen 1103 gespeicherte Werte: Mittel −0,4, Betrag Median 0, 90 % ≤ 4. Klassik-Ära (Start 1975, drei Saisons je Lauf, n 131–159) 90 % ≤ 9 bis ≤ 26, vermutlich weil dort mehr als zwei Fahrer je Team fahren.
 - **Team-Steckbrief** zeigte aus einem Archivjahr heraus Fahrer und Punkte der laufenden Saison (Haas aus 2023: Pérez und Gennaro statt Pérez und Aitken). Jetzt die Saison des angesehenen Jahres; Punktsumme der Fahrer = Wertung in 319 von 319 Team-Saisons.
 - **Nicht bestätigt: „ersetzter Fahrer fährt als Geist weiter“.** Im Stand fuhr Aitken alle 22 Rennen 2023 und keins 2024, Gennaro alle 24 Rennen 2024. Er war 2023 für 2024 eingeplant, nicht sofort zugewiesen. Beide Wege ab dem Stand 2023 R0 nachgespielt, dazu 6 Sofort-Zuweisungen: 0 Rennen des Ersetzten danach.
 - **Nebenbefund Sofort-Zuweisung:** der Ersetzte bekam den Status `reserve` und war für jedes Team dauerhaft gesperrt, dazu eine leere Teamzeile in der Matrix. Jetzt freier Fahrer; Altstände werden beim Laden freigegeben.
+- **Steckbrief Ehemaliger** (v0.9.21.113): die letzte Bewertung stand unter dem laufenden Jahr (Aitken „Saison 2025: 31“, Wert aus 2023) und zählte damit doppelt im Karriere-Schnitt. Ursache: `driver.seasonScore` bleibt nach dem Karriereende stehen; zum Anzeigen nur `saisonBewertung()` verwenden.
 
 ### 20.12.2026 (5): In der Saison Entlassene fehlten in der Pool-Liste (`pool-entlassene.js`)
 - **Befund** (Nutzerstand 2022, R22): vier Entlassene (Gennaro, Mazepin, Nissany, Mason) standen ohne Team in `GAME_STATE.drivers`, aber nicht in `reservePool`. Die Liste zeigte 121 statt 125 Fahrer.
@@ -6538,3 +6545,14 @@ dazu 133 echte. Entlassene kamen schon immer in den Pool.
   Cache je Lauf leeren und Konstanz auf 100 setzen, dann 12 von 12 Läufen über 90 %.
 - ⚠ **Messfalle Kontrast-Audit:** Hintergründe aus `color-mix()` meldet der Browser als `color(srgb …)`. Das Audit übersprang sie und maß
   gegen die Fläche dahinter (1,05 statt 7,36 im hellen Theme). Behoben, dazu schließt es jetzt auch nachträglich erzeugte Fenster.
+
+## Namenspakete: was die Namenskarte sichtbar macht (20.12.2026)
+
+Gemessen mit `tools/build-namenskarte.js` (Verteilungen rechnet die übernommene Ziehlogik aus `index.html`; Gegenprobe
+200.000 Züge je Fall für USA 1970er, GER 1950er, RSA 2000er, GBR 2020er: größte Abweichung je Vorname 0,1 Prozentpunkte).
+
+- **Ära wirkt nur in 12 von 118 Nationen:** 9 mit Jahrgangskurven (GBR, GER, ITA, FRA, USA, geliehen AUS, NZL, RSA, ZIM),
+  bei SUI, SWE, CAN ändern sich nur die Gruppenanteile. Die übrigen 106 ziehen 1950 und 2030 dieselbe Verteilung.
+- **CZE enthält weibliche Nachnamen:** 46 Einträge wie Svobodova, Dvorakova, Nova, zusammen 2,9 % der Züge. SVK und POL: 0.
+- **SUI Romandie ist flach:** 34 Nachnamen (16 im Pool, 18 im Schwanz) tragen 31 % der Züge, deshalb führen Martin und Favre vor Müller.
+- **HUN:** „Müller“ steht auch als Vorname im Schwanz (Gewicht 1).
