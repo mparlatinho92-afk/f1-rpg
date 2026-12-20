@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.111</title>
+    <title>F1 RPG v0.9.21.112</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,13 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.111 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.112 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; FIX: Meldelisten alter Saisons zeigen die Bewertung des jeweiligen Jahres statt der laufenden Saison, fehlende Werte werden aus den Rennen nachgerechnet</div>
+                            <div>&#8226; FIX: Team-Steckbrief zeigt aus einer alten Saison heraus deren Fahrer, Punkte und WM-Platz</div>
+                            <div>&#8226; FIX: Von Hand ersetzte Fahrer waren für alle Teams gesperrt, jetzt sind sie freie Fahrer (auch in alten Spielständen)</div>
+                            <div>&#8226; FIX: Vor dem ersten Rennen ersetzte Fahrer stehen nicht mehr als leere Zeile in der Saison-Matrix</div>
+                            <div>&#8226; NEU: Sofort-Zuweisungen von Hand stehen in der Transfer-Chronik</div>
+                            <div class="font-bold text-slate-400">v0.9.21.111 - 20.12.2026</div>
                             <div>&#8226; NEU: Historische Saisons zeigen echte Verletzungen, Todesfälle und Ersatzfahrer (157 Fälle), noch laufende Ausfälle gelten auch in der ersten eigenen Saison</div>
                             <div>&#8226; NEU: Saisonverlauf-Matrix mit mitwanderndem Kopf aus Rennnummern und Flaggen</div>
                             <div>&#8226; FIX: Indy 500 fehlte in der Matrix historischer Saisons</div>
@@ -23627,7 +23633,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.111';
+        const VERSION = '0.9.21.112';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -33639,6 +33645,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 }
             })();
 
+            // Bis v0.9.21.111 bekam ein von Hand Ersetzter den Status 'reserve' und war damit für jedes Team gesperrt
+            for (const d of [...(sanitized.drivers || []), ...(sanitized.reservePool || [])]) if (d && d.status === 'reserve') d.status = 'active';
+
             // Migration v0.9.8: Entlassene Simulations-Fahrer → Reserve-Pool (Free Agent)
             // Bis 5 Jahre nach Entlassung verfügbar; auch für alte Spielstände
             if (sanitized.drivers && sanitized.reservePool) {
@@ -36436,13 +36445,16 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (!replaceId) { alert('Bitte zu ersetzenden Fahrer wählen'); return; }
                 const replaced = GAME_STATE.drivers.find(d => d.id === replaceId);
                 if (replaced) {
+                    // Wie eine Entlassung in der Saison: freier Fahrer ohne Team (poolMitFreien zeigt ihn im Pool), für den Markt verfügbar.
+                    // Vorher Status 'reserve': kein Team durfte ihn je wieder verpflichten.
+                    replaced._entlassenWert = { jahr: GAME_STATE.currentYear, score: evaluateDriverPerformance(replaced.id)?.score ?? null };
                     replaced.team = null;
-                    replaced.status = 'reserve';
-                    replaced.isReserve = true;
-                    replaced.poolGroup = replaced.poolGroup || 'A';
-                    if (!GAME_STATE.reservePool.find(d => d.id === replaceId)) {
-                        GAME_STATE.reservePool.push(replaced);
-                    }
+                    replaced.status = 'active';
+                    replaced._dismissedFromTeam = teamId;
+                    replaced._midSeasonDismissed = true;
+                    replaced.contractEnd = GAME_STATE.currentYear;
+                    if (GAME_STATE.driverStandings[replaceId]) GAME_STATE.driverStandings[replaceId].team = null;
+                    _bewegungsChronik(replaced, teamId, null, 'released', '💢', `Ersetzt durch ${poolFahrer(driverId)?.name || 'Pool-Fahrer'}`);
                 }
             }
             document.getElementById('poolAssignModal')?.remove();
@@ -36530,6 +36542,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             saveGame();
             renderContent();
             const team = GAME_STATE.teams.find(t => t.id === teamId);
+            _bewegungsChronik(driver, null, teamId, 'pool-assign', '📅', 'Von Hand zugewiesen');
+            saveGame();
             logSuccess('RESERVE', `${driver.name} → ${team?.name || teamId} zugewiesen`);
         }
 
@@ -46650,6 +46664,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const teamIsIndy = oldTeam && (isIndyOnlyConstructor(oldTeam.id) || isIndyOnlyConstructor(oldTeam.histId));
                 const age = driver.birthYear ? currentYear - driver.birthYear : null;
 
+                driver._entlassenWert = { jahr: currentYear, score: evaluateDriverPerformance(driver.id)?.score ?? null };   // ohne Team nicht mehr berechenbar
                 driver._dismissedFromTeam = driver.team; // Same-Team-Guard für Phase 3
                 driver.team = null;
                 driver.contractEnd = currentYear;
@@ -46923,16 +46938,16 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             return start > qe.position ? STRAFE_ZIEL_GUTSCHRIFT * (start - qe.position) : 0;
         }
 
-        function leistungRelativZumAuto(driverId, basis = 'auto') {
-            const results = GAME_STATE.results || [];
+        function leistungRelativZumAuto(driverId, basis = 'auto', G = GAME_STATE) {
+            const results = G.results || [];
             if (!results.length) return null;
-            const driver = GAME_STATE.drivers.find(d => d.id === driverId);
+            const driver = G.drivers.find(d => d.id === driverId);
             if (!driver) return null;
             // Starts je Team = Breite seines Blocks
             const starts = {};
             for (const rr of results) for (const e of rr.results) if (e.team) starts[e.team] = (starts[e.team] || 0) + 1;
-            const pkt = t => (GAME_STATE.teamStandings[t] || {}).points || 0;
-            const auto = t => ((GAME_STATE.teams || []).find(x => x.id === t) || {}).carSpeed || 0;
+            const pkt = t => (G.teamStandings[t] || {}).points || 0;
+            const auto = t => ((G.teams || []).find(x => x.id === t) || {}).carSpeed || 0;
             const teams = Object.keys(starts).sort(basis === 'auto' ? (a, b) => auto(b) - auto(a) || pkt(b) - pkt(a) : (a, b) => pkt(b) - pkt(a));
             const gesamt = teams.reduce((x, t) => x + starts[t], 0);
             let davor = 0, erw = null;
@@ -46941,7 +46956,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Tatsächlich: WM-Rang, Startplatz, Platz unter den Angekommenen (je als Anteil)
             const mitStart = new Set();
             for (const rr of results) for (const e of rr.results) mitStart.add(e.driver);
-            const wm = wmRangfolge(GAME_STATE.driverStandings).filter(x => mitStart.has(x.id));
+            const wm = wmRangfolge(G.driverStandings).filter(x => mitStart.has(x.id));
             const wmI = wm.findIndex(x => x.id === driverId);
             const ziel = [], start = [];
             for (const rr of results) {
@@ -46967,7 +46982,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Teamkollegen-Duell wie im Ansehen: Rennen 60 % / Quali 40 %, erst ab 6 Duellen
             let h2h = null;
             const h = driver.h2hSeason;
-            if (h && h._year === GAME_STATE.currentYear) {
+            if (h && h._year === G.currentYear) {
                 const rT = h.rW + h.rL, qT = h.qW + h.qL;
                 if (rT + qT >= 6) {
                     const r = rT > 0 ? (h.rW - h.rL + 2 * (h.dsqPlus || 0)) / rT : 0, q = qT > 0 ? (h.qW - h.qL) / qT : 0;
@@ -54357,6 +54372,42 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         }
         
         // Hilfsfunktion: Baue Meldeliste aus Year-Data
+        // Bewertung eines Fahrers in einer bestimmten Saison. Laufende Saison: live. Archiv: gespeicherter Saisonwert
+        // (careerScores im Kader jener Saison, sonst am heutigen Fahrer), nicht die Bewertung der laufenden Saison.
+        function saisonBewertung(d, jahr, archiv) {
+            if (!d) return null;
+            const _raus = x => x && x._entlassenWert && x._entlassenWert.jahr === jahr ? x._entlassenWert.score : null;   // in der Saison entlassen
+            if (jahr === GAME_STATE.currentYear) return evaluateDriverPerformance(d.id)?.score ?? _raus(d);
+            const _wert = x => ((x && x.careerScores) || []).find(s => s.year === jahr && !s.preSim)?.score ?? _raus(x);
+            return _wert(d) ?? _wert([...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].find(x => x.id === d.id)) ?? archivBewertung(archiv, d.id);
+        }
+
+        // Ohne gespeicherten Saisonwert (in der Saison entlassen, am Saisonende ohne Cockpit): aus den archivierten Rennen
+        // nachgerechnet, dieselbe Formel wie live. Abweichung an gespeicherten Werten gemessen: BEFUNDE.md 20.12.2026 (6).
+        const _archivBewertung = new WeakMap();
+        function archivBewertung(h, id) {
+            if (!h || !Array.isArray(h.results) || !h.results.length || !h.teams || !h.driverStandings) return null;
+            let G = _archivBewertung.get(h.results);
+            if (!G) {
+                const tid = {}; for (const t of h.teams) tid[t.name] = t.id;
+                const quali = {}; for (const q of h.qualifyingResults || []) quali[q.ri] = new Map((q.res || []).map(x => [x.d, x.p]));
+                G = { currentYear: h.year, teams: h.teams, teamStandings: h.teamStandings || {}, driverStandings: h.driverStandings,
+                    results: h.results.map(x => ({ raceIndex: x.ri, dnq: x.dnq || Object.keys(x.tms || {}), tms: x.tms || {}, results: (x.res || []).map(e => ({ driver: e.d, team: tid[e.tmn] || e.tmn,
+                        position: e.p, dnf: !!e.dnf, dsq: !!e.dsq, fatal: !!e.fat, qualiPos: quali[x.ri]?.get(e.d) || 0 })) })) };
+                _archivBewertung.set(h.results, G);
+            }
+            const team = {}, h2h = { _year: h.year, rW: 0, rL: 0, qW: 0, qL: 0 };
+            for (const x of G.results) {
+                const e = x.results.find(y => y.driver === id); if (!e) continue;
+                team[e.team] = (team[e.team] || 0) + 1;
+                const tm = x.results.filter(y => y.team === e.team && y !== e); if (tm.length !== 1) continue;   // wie trackTeammateDuels: nur Zweierteams
+                if (!(e.dnf && tm[0].dnf)) e.position < tm[0].position ? h2h.rW++ : h2h.rL++;
+                if (e.qualiPos && tm[0].qualiPos) e.qualiPos < tm[0].qualiPos ? h2h.qW++ : h2h.qL++;
+            }
+            const t = Object.keys(team).sort((a, b) => team[b] - team[a])[0];
+            return t ? skalierteBeurteilung(leistungRelativZumAuto(id, 'auto', { ...G, drivers: [{ id, team: t, h2hSeason: h2h }] })) : null;
+        }
+
         function buildEntryList(yearData) {
             const entryList = [];
             const championName = yearData.champion;
@@ -54496,7 +54547,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                 nation: d.nation || '🏁',
                                 points: standing.points || 0,
                                 wins: standing.wins || 0,
-                                satisfaction: typeof evaluateDriverPerformance === 'function' ? (evaluateDriverPerformance(d.id)?.score ?? null) : null,
+                                satisfaction: saisonBewertung(d, yearData.year, yearData),
                                 isChampion: d.name === championName,
                                 isDebut: _trueDebut != null && _trueDebut === yearData.year,
                                 isPrivateer: d.isPrivateer || false,
@@ -55874,7 +55925,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         if (gd?.isPrivateer && gd.firstRaceEntry === undefined) return false;
                     }
                     return d.points > 0 || activeInResults.has(d.id) || activeInResults.has(d._canon)
-                        || (!isHistorical && GAME_STATE.drivers.some(gd => gd.id === d.id));
+                        || (!isHistorical && GAME_STATE.drivers.some(gd => gd.id === d.id && gd.team));   // vor dem ersten Einsatz ersetzt → keine Zeile
                 });
             nachWmRang(driverStandings, driverStandingsData, isHistorical ? wmOptVon(historicalViewData) : { live: true });
             
@@ -64669,6 +64720,50 @@ Empfohlene Wertebereiche:
             }));
             return [...m.values()].map(x => ({ ...x, runden: x.sp.map(([a, b]) => a === b ? `R${a}` : `R${a}–${b}`).join(', ') }));
         }
+        // Steckbrief aus einem simulierten Archivjahr heraus: Fahrer und Summen jener Saison statt der laufenden
+        function teamSaisonArchiv(team) {
+            const h = viewingHistoricalYear && historicalViewData;
+            if (!h || h.type !== 'simulated' || !h.driverStandings || !h.teamStandings) return null;
+            const st = h.teamStandings[team.id] || Object.values(h.teamStandings).find(x => x.name === team.name);
+            if (!st) return null;
+            const name = st.name || team.name, f = new Map();
+            (h.results || []).forEach(r => (r.res || []).forEach(e => {
+                if (e.tmn !== name) return;
+                const x = f.get(e.d) || { id: e.d, punkte: 0, siege: 0, podien: 0, rennen: 0 };
+                x.rennen++; x.punkte += e.pt || 0;
+                if (!e.dnf && e.p === 1) x.siege++;
+                if (!e.dnf && e.p >= 1 && e.p <= 3) x.podien++;
+                f.set(e.d, x);
+            }));
+            const _nurHier = id => !(h.results || []).some(r => (r.res || []).some(e => e.d === id && e.tmn !== name));
+            return { jahr: h.year, punkte: st.points || 0, siege: st.wins || 0, podien: st.podiums || 0,
+                platz: wmRangfolge(h.teamStandings, { team: true }).findIndex(t => t.name === name) + 1,
+                fahrer: [...f.values()].map(x => {
+                    const ds = h.driverStandings[x.id] || {}, d = (h.drivers || []).find(y => y.id === x.id);
+                    if (_nurHier(x.id) && ds.points != null) x.punkte = ds.points;   // samt Sprint
+                    return { ...x, name: d?.name || ds.name || x.id, nation: d?.nation, wert: saisonBewertung(d || { id: x.id }, h.year, h) };
+                }).sort((a, b) => b.rennen - a.rennen || b.punkte - a.punkte) };
+        }
+        function teamSaisonArchivHtml(a) {
+            const zelle = (w, t) => `<div><div class="font-bold">${w}</div><div class="text-tertiary">${t}</div></div>`;
+            return `
+                <div class="card p-4 rounded-lg mb-4">
+                    <h4 class="font-bold mb-3">👥 Fahrer ${a.jahr}</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">${a.fahrer.map(f => `
+                        <div class="bg-secondary p-3 rounded-lg cursor-pointer" onclick="closeTeamProfile(); openDriverProfile('${f.id}')">
+                            <div class="flex items-center gap-2 mb-2"><span class="text-2xl">${renderFlag(f.nation, f.name, a.jahr)}</span><span class="font-bold">${f.name}</span></div>
+                            <div class="gap-2 text-center text-xs" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr))">
+                                ${zelle(f.rennen, 'Rennen')}${zelle(Math.round(f.punkte * 100) / 100, 'Punkte')}${zelle(f.siege, 'Siege')}${zelle(f.podien, 'Podien')}${zelle(f.wert ?? '–', 'Bewertung')}
+                            </div>
+                        </div>`).join('')}</div>
+                </div>
+                <div class="card p-4 rounded-lg">
+                    <h4 class="font-bold mb-3">🏆 Saison ${a.jahr}</h4>
+                    <div class="text-center text-sm" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr))">
+                        ${zelle(a.platz || '–', 'WM-Platz')}${zelle(a.siege, 'Siege')}${zelle(a.podien, 'Podien')}${zelle(Math.round(a.punkte * 100) / 100, 'Punkte')}
+                    </div>
+                </div>`;
+        }
         function _openTeamProfileBody(teamId) {
             // Mid-Season-Einsteiger tragen die ID `ent_<SD-Key>_<Jahr>`. Ist das Team nicht
             // mehr im aktuellen Feld, scheiterte JEDE Auflösung weiter unten und das Profil
@@ -64774,6 +64869,7 @@ Empfohlene Wertebereiche:
             }
 
             const standing = GAME_STATE.teamStandings[team.id] || {};
+            const _archiv = teamSaisonArchiv(team);
             const drivers = kaderDerSaison(team.id);   // Off-Season: Kader zur Rennzeit (v0.9.21.31)
             // Nutze histId für allTimeStATS wenn vorhanden
             const stATSId = team.histId || team.id;
@@ -64913,7 +65009,7 @@ Empfohlene Wertebereiche:
                             })()}
                         </div>
                         <div class="text-sm text-secondary mb-1">
-                            WM-Position: <span class="font-bold ${wmPosition <= 3 ? 'accent-gold' : ''}">${wmPosition || '-'}</span>
+                            ${_archiv ? GAME_STATE.currentYear + ': ' : ''}WM-Position: <span class="font-bold ${wmPosition <= 3 ? 'accent-gold' : ''}">${wmPosition || '-'}</span>
                             • Punkte: <span class="font-bold">${standing.points || 0}</span>
                         </div>
                         ${(() => {
@@ -64947,6 +65043,7 @@ Empfohlene Wertebereiche:
                     </div>
                 </div>
                 
+                ${_archiv ? teamSaisonArchivHtml(_archiv) : `
                 <!-- Fahrer -->
                 <div class="card p-4 rounded-lg mb-4">
                     <h4 class="font-bold mb-3">👥 Fahrer ${GAME_STATE.currentYear}</h4>
@@ -65029,7 +65126,7 @@ Empfohlene Wertebereiche:
                             <div class="text-sm text-tertiary">Punkte</div>
                         </div>
                     </div>
-                </div>
+                </div>`}
                 
                 <!-- All-Time StATS -->
                 ${allTimeTeam.races ? `
