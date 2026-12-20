@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.117</title>
+    <title>F1 RPG v0.9.21.118</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.117 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.118 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; FIX: umbenannte Teams (z. B. Leyton House, Spyker) setzten Privatiers und Vertreter ohne laufenden Vertrag frei, normale Teams behalten sie, jetzt gilt für beide dieselbe Regel</div>
+                            <div class="font-bold text-slate-400">v0.9.21.117 - 20.12.2026</div>
                             <div>&#8226; FIX: Besitzer-Fahrer (Brabham, Surtees, Fittipaldi, Stroll u. a.) wurden mitten in der Saison entlassen, abgeworben oder wechselten zu anderen Teams (Surtees 1974 zu Lola) und bleiben jetzt bei ihrem eigenen Team</div>
                             <div>&#8226; FIX: Stroll verlor beim Wechsel von Racing Point zu Aston Martin sein Cockpit</div>
                             <div>&#8226; FIX: Jackie Oliver galt als Besitzer von Shadow und war dort fest gebunden</div>
@@ -23652,7 +23654,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.117';
+        const VERSION = '0.9.21.118';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -48689,17 +48691,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     if (fut) team.color = fut.color;
                 }
                 team.histId = newHistId;
-                // Vertrags-Übernahme: nur laufende Verträge bleiben beim Team
-                GAME_STATE.drivers.forEach(driver => {
-                    if (driver.team !== team.id) return;
-                    if (driver.status && driver.status !== 'active') return;
-                    // Besitzer und Lebenszeitvertrag bleiben (contractEnd ist dort leer: Stroll flog 2021 bei Aston Martin raus)
-                    if (driver._lifetimeContract || isLoyalOwnerDriver(driver, newHistId) || isLoyalOwnerDriver(driver, histId)) return;
-                    if (!driver.contractEnd || driver.contractEnd <= lastYear) {
-                        driver.team = null; // Free Agent – kein Stammplatz mehr
-                    }
-                    // Laufender Vertrag: Fahrer bleibt, team.id ist unverändert
-                });
+                // Vertrags-Übernahme: der Kader geht unverändert über, team.id bleibt. Über auslaufende Verträge
+                // hat processTeamChanges am Saisonende schon entschieden (Verlängerung wie bei jedem Team). Die frühere
+                // zweite Prüfung hier setzte die Unentschiedenen (Privatiers ohne Vertrag, Vertreter) immer frei, bei
+                // normalen Teams bleiben sie: 0 von 6 gegen 49 von 49 (BEFUNDE 20.12.2026 (11)).
                 logInfo('SUCCESSION', `🔄 ${oldName} → ${team.name} (${lastYear}→${newYear})`);
                 count++;
             });
