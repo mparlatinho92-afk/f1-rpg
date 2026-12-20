@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.112</title>
+    <title>F1 RPG v0.9.21.113</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,15 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.112 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.113 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; NEU: Off-Season-Fenster zeigt unten die Meldeliste der neuen Saison mit Herkunft je Fahrer (verlängert, bleibt, altes Team, Debüt, Rückkehr)</div>
+                            <div>&#8226; NEU: Spielstand-Datei lässt sich zum Importieren ins Fenster ziehen</div>
+                            <div>&#8226; NEU: Pace-Verlauf nennt das Potenzial immer als Zahl: erreicht, noch offen oder unter der Bestform</div>
+                            <div>&#8226; FIX: Entlassene und Ersetzte bleiben in Team-Historie und Rennergebnissen der laufenden Saison sichtbar, das Raster zeigt nur Rennen für das jeweilige Team</div>
+                            <div>&#8226; FIX: Off-Season-Fenster war während der Saison ohne Transfers</div>
+                            <div>&#8226; FIX: Meldelisten und Team-Historie alter Saisons nennen keine Fahrer mehr bei Teams, für die sie nicht fuhren</div>
+                            <div>&#8226; FIX: Steckbrief ehemaliger Fahrer zeigt die letzte Bewertung mit dem richtigen Jahr</div>
+                            <div class="font-bold text-slate-400">v0.9.21.112 - 20.12.2026</div>
                             <div>&#8226; FIX: Meldelisten alter Saisons zeigen die Bewertung des jeweiligen Jahres statt der laufenden Saison, fehlende Werte werden aus den Rennen nachgerechnet</div>
                             <div>&#8226; FIX: Team-Steckbrief zeigt aus einer alten Saison heraus deren Fahrer, Punkte und WM-Platz</div>
                             <div>&#8226; FIX: Von Hand ersetzte Fahrer waren für alle Teams gesperrt, jetzt sind sie freie Fahrer (auch in alten Spielständen)</div>
@@ -3945,7 +3953,7 @@
             <button onclick="exportSave()" class="p-3 rounded-lg font-bold transition" style="background-color: var(--accent-green); color: white;">
                 💾 Exportieren
             </button>
-            <button onclick="document.getElementById('importFile').click()" class="p-3 rounded-lg font-bold transition" style="background-color: var(--accent-purple); color: white;">
+            <button onclick="document.getElementById('importFile').click()" class="p-3 rounded-lg font-bold transition" style="background-color: var(--accent-purple); color: white;" title="Datei auswählen oder die Spielstand-Datei einfach in dieses Fenster ziehen">
                 📂 Importieren
             </button>
             <button onclick="quickSave()" class="p-3 rounded-lg font-bold transition" style="background-color: var(--accent-gold); color: #000;">
@@ -23633,7 +23641,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.112';
+        const VERSION = '0.9.21.113';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -36100,7 +36108,63 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             } finally { if (btn) btn.disabled = false; }
         };
 
+        // Meldeliste der neuen Saison fürs Off-Season-Fenster: wer zu Rennen 1 antritt und woher er kam. Nur Anzeige.
+        // Vor dem ersten Rennen der heutige Kader, danach die Meldungen zu Rennen 1. Herkunft = letztes Rennen der Vorsaison.
+        async function neueMeldeliste(jahr, transfers) {
+            const rec = async y => { const h = (GAME_STATE.history || []).find(x => x.year === y); return h ? { ...h, ...((h.results ? null : await getHistoryDetail(y)) || {}) } : null; };
+            const key = n => String(n || '').toLowerCase().trim();
+            // Rennen in eine Form bringen: [{ id, team(Name) }]
+            const fahrerIm = (race, teams) => {
+                const tn = v => (teams.find(t => t.id === v) || {}).name || v;
+                const out = (race.res || race.results || []).map(e => ({ id: e.d || e.driver, team: e.tmn || tn(e.team) }));
+                for (const [id, t] of Object.entries(race.tms || {})) if (!out.some(x => x.id === id)) out.push({ id, team: tn(t) });
+                return out;
+            };
+            const laeuft = jahr >= GAME_STATE.currentYear;                       // heutiger Stand statt Archiv
+            const neu = laeuft ? null : await rec(jahr), vor = jahr > GAME_STATE.currentYear
+                ? { results: GAME_STATE.results, teams: GAME_STATE.teams, drivers: [...GAME_STATE.drivers, ...GAME_STATE.reservePool], driverStandings: GAME_STATE.driverStandings, teamStandings: GAME_STATE.teamStandings }
+                : await rec(jahr - 1);
+            if (!vor || !Array.isArray(vor.results) || (!laeuft && !(neu && Array.isArray(neu.results) && neu.results[0]))) return null;
+            const teams = laeuft ? GAME_STATE.teams : (neu.teams || []);
+            const alle = laeuft ? [...GAME_STATE.drivers, ...GAME_STATE.reservePool] : (neu.drivers || []);
+            const r1 = laeuft ? (jahr === GAME_STATE.currentYear ? (GAME_STATE.results || [])[0] : null) : neu.results[0];
+            const kader = r1 ? fahrerIm(r1, teams)
+                : GAME_STATE.drivers.filter(d => d.team && (!d.status || d.status === 'active')).map(d => ({ id: d.id, team: teamNameAb((teams.find(t => t.id === d.team) || {}).name, jahr) }));
+            // Herkunft je Fahrer: über die ID, sonst über den Namen (IDs sind nicht über alle Jahre stabil)
+            const her = new Map(), name = id => (vor.drivers || []).find(d => d.id === id)?.name || vor.driverStandings?.[id]?.name;
+            for (const race of vor.results) for (const e of fahrerIm(race, vor.teams || [])) { her.set(e.id, e.team); const n = name(e.id); if (n) her.set(key(n), e.team); }
+            const rang = new Map(wmRangfolge(vor.teamStandings || {}, { team: true }).map((t, i) => [teamNameAb(t.name, jahr), i]));
+            const liste = new Map();
+            for (const k of kader) {
+                const d = alle.find(x => x.id === k.id) || { id: k.id, name: (laeuft ? GAME_STATE.driverStandings : neu.driverStandings)?.[k.id]?.name || k.id };
+                const alt = her.get(d.id) || her.get(key(d.name)) || null;
+                const tr = (transfers || []).filter(t => t.driverId === d.id || t.driverName === d.name);
+                const verl = tr.find(t => t.type === 'renewal');
+                let art, text;
+                if (alt && (alt === k.team || teamNameAb(alt, jahr) === k.team)) {
+                    art = verl ? 'verlaengert' : 'bleibt';
+                    text = verl ? `verlängert${verl.newContractEnd ? ' bis ' + verl.newContractEnd : ''}` : 'bleibt';
+                } else if (alt) { art = 'wechsel'; text = alt; }
+                else {
+                    const cb = _comebackText(d.id, [jahr, jahr - 1]), deb = getF1DebutYear(d);
+                    art = !cb && (deb == null || deb >= jahr) ? 'debuet' : 'rueckkehr';
+                    text = cb || (art === 'debuet' ? 'Debüt' : 'Rückkehr');
+                }
+                if (!liste.has(k.team)) liste.set(k.team, []);
+                liste.get(k.team).push({ id: d.id, name: d.name, art, text });
+            }
+            // Teams noch ohne Fahrer (Neueinsteiger, offene Cockpits) sichtbar lassen, solange kein Rennen gefahren ist
+            if (!r1) { const u = kommendeTeamAenderungen(jahr);
+                for (const n of [...teams.map(t => teamNameAb(t.name, jahr)), ...(jahr > GAME_STATE.currentYear ? u.neu : [])]) if (!liste.has(n) && !u.raus.includes(n)) liste.set(n, []); }
+            return { rennen1: !!r1, teams: [...liste.entries()].map(([team, fahrer]) => ({ team, fahrer })).sort((a, b) => (rang.get(a.team) ?? 99) - (rang.get(b.team) ?? 99)) };
+        }
+
         function showOffSeasonModal(year) {
+            // Während der Saison: der vergangene Winter liegt im Archiv der Vorsaison (seasonTransfers ist seit dem Saisonstart
+            // leer), dazu die Vorschau auf die laufende Saison. Nach dem letzten Rennen: der kommende Winter.
+            const _heute = year === GAME_STATE.currentYear, _fertig = !!GAME_STATE._seasonEndEventsProcessed;
+            if (_heute && !_fertig && (GAME_STATE.history || []).some(x => x.year === year - 1 && x.type === 'simulated')) year--;
+            const _neuesJahr = year === GAME_STATE.currentYear && !_fertig ? year : year + 1;
             // Nur ein Fenster: der Verlauf ruft beim Zurückgehen erneut auf (s. NAV_OPENERS)
             document.getElementById('offSeasonModal')?.remove();
             const hist = GAME_STATE.history || [];
@@ -36156,7 +36220,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
             const row = (emoji, name, detail) =>
                 `<div class="flex gap-2 py-1.5 border-b border-[var(--border-color)] text-sm last:border-0 items-center">
-                    <span class="w-6 shrink-0 text-center">${emoji}</span>
+                    <span class="shrink-0 text-center" style="width:1.5rem">${emoji}</span>
                     <span class="font-medium flex-1 min-w-0 truncate">${name}</span>
                     <span class="text-tertiary text-xs" style="min-width:110px;text-align:right">${detail}</span>
                 </div>`;
@@ -36218,7 +36282,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             });
 
             // Ueberzeugender Vertreter der Saison (vertreterBewerten) → Hinweis in Bewegungen und Verlaengerungen
-            const _uJahr = year === GAME_STATE.currentYear ? year - 1 : year;
+            const _uJahr = _neuesJahr - 1;
             const _vtHinweis = id => { const d = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].find(x => x.id === id);
                 return d && d._ueberzeugt && d._ueberzeugt.jahr === _uJahr ? ` · ⭐ überzeugender Vertreter (für ${d._ueberzeugt.fuer})` : ''; };
             const movHtml = resolved.map(t => {
@@ -36288,7 +36352,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             const entlHtml  = retirements.filter(r => r && r.type === 'dismissed' && !_bewegt.has(r.driver) && !_hatCockpit(r.driver))
                 .map(r => row('🚫', dL(r.driver || r.histId, r.name), `${tL(r.fromTeam)} · entlassen${r.midSeason ? ' (Saisonmitte)' : ''}`)).join('');
             // VERLETZUNGEN & VERTRETUNGEN (Nutzer 12.12.2026): je Fall der Saison eine Zeile, Vertreter mit V
-            const _vSaison = year === GAME_STATE.currentYear ? year - 1 : year;   // wie die Titelzeile: Off-Season (year-1 → year)
+            const _vSaison = _neuesJahr - 1;   // wie die Titelzeile: Off-Season (year-1 → year)
             const verlHtml = (GAME_STATE.verletzungen || []).filter(v => v.jahr === _vSaison
                     || (v.jahr < _vSaison && _verletzungEndJahr(v) >= _vSaison && !(v.zurueck && v.zurueck.jahr < _vSaison))).map(v => {
                 const krank = v.quelle === 'krankheit';
@@ -36326,8 +36390,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // 🔮 Paket 4: Saison-Vorschau (Prognose) – nur für die tatsächlich anstehende Saison,
             // deterministisch aus Live-State (Titelverteidiger, reputation×speed, Rookies, Wechsel).
             let previewHtml = '';
-            if (year === GAME_STATE.currentYear) {
-                const _pv = buildSeasonPreview(year);
+            if (_heute && !_fertig) {
+                const _pv = buildSeasonPreview(_neuesJahr);
                 if (_pv) previewHtml = `<p class="text-sm leading-relaxed">${verlinkeText(_pv)}</p>`;
             }
 
@@ -36339,7 +36403,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             modal.innerHTML = `
                 <div class="card p-5 rounded-xl" style="width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column">
                     <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold">📋 Off-Season ${year === GAME_STATE.currentYear ? year - 1 : year} → ${year === GAME_STATE.currentYear ? year : year + 1}</h3>
+                        <h3 class="text-lg font-bold">📋 Off-Season ${_neuesJahr - 1} → ${_neuesJahr}</h3>
                         <button onclick="document.getElementById('offSeasonModal').remove()" class="text-tertiary hover:text-primary text-xl leading-none">✕</button>
                     </div>
                     <div style="overflow-y:auto;flex:1;padding-right:4px">
@@ -36357,6 +36421,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                                 section('Teamveränderungen', teamHtml)
                               ].join('')
                         }
+                        <div id="osMeldeliste"></div>
                     </div>
                     <div class="flex justify-between items-center mt-4 pt-3" style="border-top:1px solid var(--border-color)">
                         <button onclick="exportOffseason(${year})" class="btn-secondary text-sm px-3 py-1.5 rounded">⬇ JSON</button>
@@ -36365,6 +36430,15 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 </div>`;
             modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
             document.body.appendChild(modal);
+            neueMeldeliste(_neuesJahr, h.transfers).then(m => {
+                const ziel = modal.querySelector('#osMeldeliste');
+                if (!m || !ziel) return;
+                const zeichen = { wechsel: '🔀', verlaengert: '📝', bleibt: '·', debuet: '★', rueckkehr: '🔙' };
+                ziel.innerHTML = section(`📋 Meldeliste ${_neuesJahr}${m.rennen1 ? ' · Rennen 1' : ' · Stand heute'}`, m.teams.map(t =>
+                    `<div class="text-sm font-bold mt-3 mb-1">${tL(t.team)}</div>` + (t.fahrer.length
+                        ? t.fahrer.map(f => row(zeichen[f.art], dL(f.id, f.name), f.art === 'wechsel' ? 'von ' + tL(f.text) : f.text)).join('')
+                        : '<div class="text-sm text-tertiary">noch kein Fahrer</div>')).join(''));
+            }).catch(e => logError('OFFSEASON', 'Meldeliste: ' + (e.message || e)));
         }
         window.showOffSeasonModal = showOffSeasonModal;
 
@@ -52224,6 +52298,16 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             }
         };
         
+        // Spielstand ins Fenster ziehen: gleicher Weg wie der Knopf, kommt ohne den Dateidialog des Browsers aus (Opera)
+        window.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+        window.addEventListener('drop', e => {
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) return;
+            e.preventDefault();   // sonst öffnet der Browser die Datei anstelle des Spiels
+            if (!/\.json$/i.test(file.name)) { alert('❌ Bitte eine Spielstand-Datei (.json) hineinziehen.'); return; }
+            if (confirm(`📂 Spielstand „${file.name}“ importieren? Der laufende Stand wird ersetzt.`)) importSave({ target: { files: [file], value: '' } });
+        });
+
         // === UI FUNKTIONEN ===
         // simulateNextRace ist oben definiert (mit Qualifying)
         
@@ -54377,8 +54461,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         function saisonBewertung(d, jahr, archiv) {
             if (!d) return null;
             const _raus = x => x && x._entlassenWert && x._entlassenWert.jahr === jahr ? x._entlassenWert.score : null;   // in der Saison entlassen
-            if (jahr === GAME_STATE.currentYear) return evaluateDriverPerformance(d.id)?.score ?? _raus(d);
             const _wert = x => ((x && x.careerScores) || []).find(s => s.year === jahr && !s.preSim)?.score ?? _raus(x);
+            if (jahr === GAME_STATE.currentYear) return evaluateDriverPerformance(d.id)?.score ?? _wert(d);
             return _wert(d) ?? _wert([...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].find(x => x.id === d.id)) ?? archivBewertung(archiv, d.id);
         }
 
@@ -54526,10 +54610,12 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     }
                 }
 
+                // Archiv: wer nur für andere Teams fuhr, gehört nicht hierher (Teamfeld stammt teils schon vom Wintermarkt)
+                const _anderswo = _laeuft ? new Set() : new Set(Object.values(_rennFahrer).flatMap(x => [...x]));
                 teamsData.forEach(team => {
                     const _gefahren = _rennFahrer[team.id] || new Set();
                     const teamDrivers = driversData
-                        .filter(d => d.team === team.id || _gefahren.has(d.id) || (_laeuft && d.status === 'injured' && d._verletzt && d._verletzt.team === team.id))
+                        .filter(d => (d.team === team.id && !_anderswo.has(d.id)) || _gefahren.has(d.id) || (_laeuft && d.status === 'injured' && d._verletzt && d._verletzt.team === team.id))
                         .map(d => {
                             const standing = yearData.driverStandings?.[d.id] || {};
                             // Debüt über getF1DebutYear (17.10.2026): vor dem Spielstart das echte, danach das
@@ -62052,12 +62138,17 @@ Empfohlene Wertebereiche:
                 <!-- Karriere-Scores v0.6.2 -->
                 ${(() => {
                     const perfEval = isCurrentlyActive ? evaluateDriverPerformance(driver.id) : null;
-                    const seasonScore = perfEval?.score || driver.seasonScore;
                     const careerScores = driver.careerScores || [];
+                    // Nicht driver.seasonScore: der bleibt nach dem Karriereende stehen und stammt dann aus einem früheren Jahr.
+                    // Ehemalige zeigen ihre letzte bewertete Saison mit deren Jahr.
+                    const _liveScore = saisonBewertung(driver, GAME_STATE.currentYear);
+                    const _letzte = _liveScore == null && !isCurrentlyActive ? [...careerScores].sort((a, b) => b.year - a.year)[0] : null;
+                    const seasonScore = _liveScore ?? _letzte?.score ?? null;
+                    const _scoreJahr = _letzte ? _letzte.year : GAME_STATE.currentYear;
 
                     // Live-Schnitt: aktuelle Saison einbeziehen (ersetzt ggf. vorhandenen Eintrag)
-                    const _liveScores = seasonScore
-                        ? [...careerScores.filter(s => s.year !== GAME_STATE.currentYear), { year: GAME_STATE.currentYear, score: seasonScore }]
+                    const _liveScores = _liveScore != null
+                        ? [...careerScores.filter(s => s.year !== GAME_STATE.currentYear), { year: GAME_STATE.currentYear, score: _liveScore }]
                         : careerScores;
                     const careerAvg = weightedCareerAverage(_liveScores);
                     const _simCount = _liveScores.filter(s => !s.preSim).length;
@@ -62065,7 +62156,7 @@ Empfohlene Wertebereiche:
 
                     // Aktive Fahrer ohne Bewertung (noch kein Wochenende) bekommen die Karte mit „?"
                     // statt gar keiner — sonst sieht es aus, als fehle die Funktion.
-                    if (!seasonScore && careerScores.length === 0 && !isCurrentlyActive) return '';
+                    if (seasonScore == null && careerScores.length === 0 && !isCurrentlyActive) return '';
 
                     // Ampelsystem statt Gold/Grün/BLAU/Rot: Blau (40–54) las sich wie „gut",
                     // obwohl es die zweitschlechteste Stufe ist, und Gold ist seit v0.9.15.27
@@ -62077,7 +62168,7 @@ Empfohlene Wertebereiche:
                     const getScoreColor = (score) => score >= 75 ? '#22C55E' : score >= 55 ? '#EAB308' : score >= 40 ? '#F97316' : '#EF4444';
 
                     const _careerLabel = _preSimCount > 0
-                        ? `Karriere-Ø <span title="Zeitgewichtet: aktuelle Saison ×4, vorletzte ×3 … + ${_preSimCount} hist. Vorsaison${_preSimCount !== 1 ? 'en' : ''}" style="cursor:help;font-size:0.7em">ℹ️</span>`
+                        ? `Karriere-Ø <span title="Zeitgewichtet: aktuelle Saison ×4, vorletzte ×3 … + ${_preSimCount} hist. Vorsaison${_preSimCount !== 1 ? 's' : ''}" style="cursor:help;font-size:0.7em">ℹ️</span>`
                         : `Karriere-Ø <span title="Zeitgewichtet: aktuelle Saison ×4, vorletzte ×3, ältere ×1–2" style="cursor:help;font-size:0.7em">ℹ️</span>`;
 
                     // Verlauf: letzte 5, aktuelle Saison live einbeziehen
@@ -62088,8 +62179,8 @@ Empfohlene Wertebereiche:
                         <h4 class="font-bold mb-3">📊 Performance-Bewertung</h4>
                         <div class="grid grid-cols-2 gap-4 mb-4">
                             <div class="p-4 bg-secondary rounded-lg text-center">
-                                <div class="text-sm text-tertiary mb-1">Saison ${GAME_STATE.currentYear}</div>
-                                ${seasonScore ? `
+                                <div class="text-sm text-tertiary mb-1">${_letzte ? 'Letzte Saison' : 'Saison'} ${_scoreJahr}</div>
+                                ${seasonScore != null ? `
                                     <div class="text-3xl font-bold mb-1" style="color: ${getScoreColor(seasonScore)}">
                                         ${getScoreEmoji(seasonScore)} ${seasonScore}
                                     </div>
@@ -62102,7 +62193,7 @@ Empfohlene Wertebereiche:
                                     <div class="text-3xl font-bold mb-1" style="color: ${getScoreColor(careerAvg)}">
                                         ${getScoreEmoji(careerAvg)} ${careerAvg}
                                     </div>
-                                    <div class="text-xs text-tertiary">${_simCount} Sim-Saison${_simCount !== 1 ? 'en' : ''}${_preSimCount > 0 ? ` + ${_preSimCount} hist.` : ''}</div>
+                                    <div class="text-xs text-tertiary">${_simCount} Sim-Saison${_simCount !== 1 ? 's' : ''}${_preSimCount > 0 ? ` + ${_preSimCount} hist.` : ''}</div>
                                 ` : `<div class="text-2xl text-tertiary">-</div>`}
                             </div>
                         </div>
@@ -63225,7 +63316,7 @@ Empfohlene Wertebereiche:
                         Object.entries(PACE_RATINGS[stATSId])
                             .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
                             .filter(([y]) => parseInt(y) < startYear)
-                            .forEach(([y, v]) => paceHist.push({ year: parseInt(y), pace: v[0], pot: v[1] > v[0] ? v[1] : null,
+                            .forEach(([y, v]) => paceHist.push({ year: parseInt(y), pace: v[0], pot: Math.max(v[0], v[1] || 0),
                                 // F1DB-Konstanz (data/konstanz.js) wie im Spiel; PACE_RATINGS[2] fehlt in 1 606 von 3 287 Saisons (−1 → „–“)
                                 con: konstanzFuer(stATSId, parseInt(y), v[2] >= 0 ? v[2] : null) }));
                     }
@@ -63237,12 +63328,12 @@ Empfohlene Wertebereiche:
                         seenY.add(season.year);
                         const pace = hd.currentPace || hd.pace || 0;
                         const pot  = hd.potentialPace || null;
-                        paceHist.push({ year: season.year, pace, pot: pot && pot > pace ? pot : null, con: hd.consistency ?? null, isPlayed: true });
+                        paceHist.push({ year: season.year, pace, pot: Math.max(pace, pot || 0), con: hd.consistency ?? null, isPlayed: true });
                     }
                     if (isCurrentlyActive && !seenY.has(GAME_STATE.currentYear)) {
                         const pace = driver.currentPace || driver.pace || 0;
                         const pot  = driver.potentialPace || null;
-                        paceHist.push({ year: GAME_STATE.currentYear, pace, pot: pot && pot > pace ? pot : null, con: driver.consistency ?? null, isPlayed: true, isCurrent: true });
+                        paceHist.push({ year: GAME_STATE.currentYear, pace, pot: Math.max(pace, pot || 0), con: driver.consistency ?? null, isPlayed: true, isCurrent: true });
                     }
                     paceHist.sort((a, b) => a.year - b.year);
                     if (paceHist.length < 2) return '';
@@ -63256,9 +63347,15 @@ Empfohlene Wertebereiche:
                     const _fsMarke = y => (_fsJahr[y] || []).map(v => '<span title="Folgeschaden ' + v.folgeschaden.grad + ' nach '
                         + (v.quelle === 'krankheit' ? 'Krankheit' : v.art) + ', ' + _verletzungOrt(v) + '" style="margin-left:6px;color:'
                         + lesbareTextfarbe('#DC2626') + '">🩹 −' + v.folgeschaden.pace + '</span>').join('');
+                    // Potenzial immer als Zahl: ✓ = erreicht, ↘ = war schon einmal erreicht, Pace seitdem gesunken (keine Reserve nach oben)
+                    let _best = { pace: 0, year: 0 };
                     const rows2 = paceHist.map((e, i) => {
                         const rp    = Math.round(e.pace);
-                        const rpot  = e.pot !== null ? Math.round(e.pot) : null;
+                        const rpot  = Math.round(e.pot);
+                        const _stufe = rp >= rpot ? 'erreicht' : _best.pace >= rpot ? 'abbau' : 'offen';
+                        const _potTip = _stufe === 'erreicht' ? 'Potenzial erreicht' : _stufe === 'abbau'
+                            ? 'Unter der Bestform: ' + _best.pace + ' im Jahr ' + _best.year : 'Noch ' + (rpot - rp) + ' bis zum Potenzial';
+                        if (rp > _best.pace) _best = { pace: rp, year: e.year };
                         const rcon  = e.con !== null ? Math.round(e.con) : null;
                         const prev  = i > 0 ? paceHist[i-1] : null;
                         const trend = prev ? Math.round(e.pace - prev.pace) : 0;
@@ -63270,15 +63367,15 @@ Empfohlene Wertebereiche:
                             ? '<span style="color:' + lesbareTextfarbe(total > 0 ? '#16A34A' : total < 0 ? '#DC2626' : '#888888') + '"> Σ' + (total > 0 ? '+' : '') + total + '</span>'
                             : '';
                         const pw   = Math.round(e.pace / maxP * 100);
-                        const potw = rpot ? Math.round(e.pot / maxP * 100) : pw;
+                        const potw = Math.round(e.pot / maxP * 100);
                         return '<tr class="border-t border-custom' + (e.isPlayed ? '' : ' opacity-70') + '">' +
                             '<td class="p-1 pr-2 text-tertiary font-bold whitespace-nowrap">' + e.year + (e.isCurrent ? ' ★' : '') + '</td>' +
                             '<td style="padding:4px;min-width:130px"><div style="position:relative;border-radius:3px;overflow:hidden;height:1.4rem;background:rgba(128,128,128,0.12);border:1px solid rgba(128,128,128,0.25)">' +
-                            (rpot ? '<div style="position:absolute;top:0;bottom:0;left:0;width:' + potw + '%;background:rgba(139,92,246,0.25)"></div>' : '') +
+                            (_stufe !== 'erreicht' ? '<div style="position:absolute;top:0;bottom:0;left:0;width:' + potw + '%;background:' + (_stufe === 'abbau' ? 'rgba(249,115,22,0.25)' : 'rgba(139,92,246,0.3)') + '"></div>' : '') +
                             '<div style="position:absolute;top:0;bottom:0;left:0;width:' + pw + '%;background:rgba(128,128,128,0.35)"></div>' +
                             '<div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 4px;font-weight:bold">' + rp + trendStr + totalStr + _fsMarke(e.year) + '</div>' +
                             '</div></td>' +
-                            '<td class="p-1 text-center text-tertiary">' + (rpot || '–') + '</td>' +
+                            '<td class="p-1 text-center text-tertiary whitespace-nowrap" title="' + _potTip + '">' + rpot + (_stufe === 'erreicht' ? ' ✓' : _stufe === 'abbau' ? ' ↘' : ' +' + (rpot - rp)) + '</td>' +
                             '<td class="p-1 text-center text-tertiary">' + (rcon !== null ? rcon : '–') + '</td>' +
                             '</tr>';
                     }).join('');
@@ -63296,8 +63393,10 @@ Empfohlene Wertebereiche:
                         </table>
                         </div>
                         <div class="flex flex-wrap gap-3 mt-2 text-xs text-tertiary">
-                            <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:6px;background:linear-gradient(90deg,#22C55E,#3B82F6);border-radius:2px;display:inline-block"></span>Pace</span>
-                            <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:6px;background:#8B5CF680;border-radius:2px;display:inline-block"></span>Potenzial</span>
+                            <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:6px;background:rgba(128,128,128,0.6);border-radius:2px;display:inline-block"></span>Pace</span>
+                            <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:6px;background:#8B5CF680;border-radius:2px;display:inline-block"></span>noch offenes Potenzial (+)</span>
+                            <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:6px;background:rgba(249,115,22,0.5);border-radius:2px;display:inline-block"></span>unter der Bestform (↘)</span>
+                            <span>✓ Potenzial erreicht</span>
                             <span>★ laufende Saison</span>
                         </div>
                     </div>`;
@@ -65521,17 +65620,19 @@ Empfohlene Wertebereiche:
                     // erfasst." Das Rennraster darunter zeigt sie seit .17.9; diese Tabelle
                     // hat ihre EIGENE Quelle und liess sie weiterhin weg.
                     // ⚠ Wahrheit pro Rennen ist `res[].team`/`tmn`, nie `driver.team`.
-                    const _gastIds = new Set();
+                    const _gastIds = new Set(), _gemeldet = new Set();   // _gemeldet: irgendwo gefahren, also zählt nur das Rennteam
                     for (const race of (season.results || [])) {
+                        for (const [id, tn] of Object.entries(race.tms || {})) { _gemeldet.add(id); if (_idSet.has(String(tn || '').toLowerCase())) _gastIds.add(id); }
                         for (const r of (race.res || race.results || [])) {
                             const id = r.d || r.driver; if (!id) continue;
+                            if (r.team || r.tmn || r.teamName) _gemeldet.add(id);
                             const tid = String(r.team || '').toLowerCase();
                             const tnm = String(r.tmn || r.teamName || '').toLowerCase();
                             if (_idSet.has(tid) || _idSet.has(tnm)) _gastIds.add(id);
                         }
                     }
                     const seasonDriverObjs = (season.drivers || [])
-                        .filter(d => _idSet.has(String(d.team || '').toLowerCase()) || _gastIds.has(d.id))
+                        .filter(d => _gastIds.has(d.id) || (!_gemeldet.has(d.id) && _idSet.has(String(d.team || '').toLowerCase())))
                         .map(d => {
                             const w = d.name.trim().split(/\s+/);
                             const displayName = w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : d.name;
@@ -65561,11 +65662,12 @@ Empfohlene Wertebereiche:
                     || idsToCheck.map(x => String(x).toLowerCase()).includes(String(t.histId || '').toLowerCase()));
                 if (_liveTeam && !(opts.profilName && _liveTeam.name !== opts.profilName)) {
                     const _ts = GAME_STATE.teamStandings?.[_liveTeam.id];
-                    const _drvObjs = kaderDerSaison(_liveTeam.id)
-                        .filter(d => !d.status || d.status === 'active' || GAME_STATE._seasonEndEventsProcessed)
+                    const _kader = kaderDerSaison(_liveTeam.id)
+                        .filter(d => !d.status || d.status === 'active' || GAME_STATE._seasonEndEventsProcessed);
+                    const _drvObjs = [..._kader, ...weitereFahrerDerSaison(_liveTeam.id, new Set(_kader.map(d => d.id))).map(x => ({ ...x, _weg: true }))]
                         .map(d => {
                             const w = d.name.trim().split(/\s+/);
-                            return { name: w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : d.name, id: d.id,
+                            return { name: (w.length > 1 ? w[0][0] + '. ' + w.slice(1).join(' ') : d.name) + (d._weg ? ' 🚪' : ''), id: d.id,
                                 points: GAME_STATE.driverStandings?.[d.id]?.points || 0 };
                         })
                         .sort((a, b) => (b.points || 0) - (a.points || 0))
@@ -65902,7 +66004,8 @@ Empfohlene Wertebereiche:
                 // Laufende Saison
                 if (year===currentY&&hasCurrentTeam) {
                     const tid = curTeam.id||teamId;
-                    const teamDrivers = kaderDerSaison(tid);   // Off-Season: Kader zur Rennzeit
+                    const _kader = kaderDerSaison(tid);   // Off-Season: Kader zur Rennzeit
+                    const teamDrivers = [..._kader, ...weitereFahrerDerSaison(tid, new Set(_kader.map(d => d.id))).map(x => ({ ...x, name: x.name + ' 🚪' }))];
                     const sortedSt = wmRangfolge(GAME_STATE.driverStandings);
                     const driverRows = teamDrivers.map(d=>{
                         const cells=(GAME_STATE.results||[]).map(race=>{
@@ -65912,7 +66015,7 @@ Empfohlene Wertebereiche:
                             if (isDNPQ||isDNQ||isDNS) return {circuit:race.raceName,land:race.raceCountry||null,raceId:race.raceIndex,
                                 absent:false,pos:null,posText:isDNPQ?'DNPQ':isDNQ?'DNQ':'DNS',points:0,fastestLap:false};
                             const r=(race.results||[]).find(r=>r.driver===d.id);
-                            if (!r) return {circuit:race.raceName,land:race.raceCountry||null,raceId:race.raceIndex,absent:true};
+                            if (!r || (r.team && r.team !== tid)) return {circuit:race.raceName,land:race.raceCountry||null,raceId:race.raceIndex,absent:true};   // nur Rennen für dieses Team
                             return {circuit:race.raceName,land:race.raceCountry||null,raceId:race.raceIndex,
                                 pos:r.dnf?null:r.position,posText:r.dnf?(r.dsq?'DSQ':'Ret'):null,
                                 points:r.points||0,fastestLap:r.fastestLap||false};
@@ -65976,7 +66079,8 @@ Empfohlene Wertebereiche:
                             if (isDNPQ||isDNQ||isDNS) return {circuit:rn,land:race.rc||null,raceId:ri,absent:false,
                                 pos:null,posText:isDNPQ?'DNPQ':isDNQ?'DNQ':'DNS',points:0,fastestLap:false};
                             const r=res.find(r=>(r.d||r.driver)===d.id);
-                            if (!r) return {circuit:rn,land:race.rc||null,raceId:ri,absent:true};
+                            const _tn=r&&(r.tmn||r.teamName);
+                            if (!r || (_tn && !_set.has(String(_tn).toLowerCase()) && !_set.has(String(r.team||'').toLowerCase()))) return {circuit:rn,land:race.rc||null,raceId:ri,absent:true};   // nur Rennen für dieses Team
                             const isDNF=r.dnf===1||r.dnf===true;
                             return {circuit:rn,land:race.rc||null,raceId:ri,pos:isDNF?null:(r.p||r.position),
                                 posText:isDNF?(r.dsq?'DSQ':'Ret'):null,points:r.pt||r.points||0,
@@ -66110,6 +66214,7 @@ Empfohlene Wertebereiche:
                         <span><span style="display:inline-block;width:10px;height:10px;background:#701A75;border-radius:2px;vertical-align:middle;"></span> DNPQ</span>
                         <span><span style="display:inline-block;width:10px;height:10px;background:#1C1C1C;border:1px solid #444;border-radius:2px;vertical-align:middle;"></span> DNS</span>
                         <span style="border:1px solid #a855f7;padding:0 3px;border-radius:2px;">FL</span> Schnellste Runde
+                        ${allRows.some(x => (x.name || '').endsWith('🚪')) ? '<span>🚪 nicht mehr bei diesem Team</span>' : ''}
                     </div>
                 </div>`;
         }
