@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.115</title>
+    <title>F1 RPG v0.9.21.116</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,13 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.115 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.116 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; ÄNDERUNG: Rost baut sich nach gefahrenen Kilometern ab (Training, Quali, Rennen): wer oft ausfällt, braucht länger, Nichtqualifizierte bauen mit dem Training ab</div>
+                            <div>&#8226; ÄNDERUNG: Eine Nichtqualifikation verkürzt die Pause nur anteilig, ein Rennstart beendet sie</div>
+                            <div>&#8226; FIX: Reine Indy-Fahrer bekamen jedes Jahr Rost, obwohl sie real die ganze Saison fuhren</div>
+                            <div>&#8226;  das Indy 500 zählt für den Rost nicht mehr</div>
+                            <div>&#8226; FIX: Kam eine neue Pause, bevor der Rost abgebaut war, ging der Rest dauerhaft verloren</div>
+                            <div class="font-bold text-slate-400">v0.9.21.115 - 20.12.2026</div>
                             <div>&#8226; ÄNDERUNG: Nach langer Pause verlieren erfahrene Fahrer genauso viel Pace wie Neulinge (bisher ab 31 Starts weniger, ab 101 Starts die Hälfte)</div>
                             <div>&#8226; NEU: Pace-Verlauf im Steckbrief zeigt den Rost in der Saison der Rückkehr, in der laufenden Saison mit dem Rest bis zur alten Form</div>
                             <div class="font-bold text-slate-400">v0.9.21.114 - 20.12.2026</div>
@@ -23641,7 +23647,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.115';
+        const VERSION = '0.9.21.116';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -38920,6 +38926,19 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (typeof _dj[k] !== 'number') _dj[k] = GAME_STATE.currentYear;
             });
 
+            // Rost: auch wer nicht startet, hat trainiert (DNQ, DNS) oder wenigstens die Vorquali gefahren (DNPQ).
+            // Das Indy 500 zählt gar nicht (anderes Auto, Oval; die realen Messungen lassen es auch weg).
+            const _rostIdx = raceResult.raceIndex ?? (GAME_STATE.currentRace - 1), _rostRennen = (GAME_STATE.races || [])[_rostIdx];
+            const _rostZaehlt = !_rostRennen?.isIndy500;
+            const _rostDat = rostDatum(GAME_STATE.currentYear, _rostIdx, (GAME_STATE.races || []).length);
+            const _rostGestartet = new Set((raceResult.results || []).map(e => e.driver));
+            if (_rostZaehlt) for (const [art, ids] of [['dnq', [...(raceResult.dnq || []), ...(raceResult.dns || [])]], ['dnpq', raceResult.dnpq || []]])
+                for (const id of new Set(ids)) {
+                    if (_rostGestartet.has(id)) continue;
+                    const d = GAME_STATE.drivers.find(x => x.id === id) || (GAME_STATE.reservePool || []).find(x => x.id === id);
+                    if (d) rostNachRennen(d, _rostDat, rostKm(_rostRennen, GAME_STATE.currentYear, art), false);
+                }
+
             // All-Time StATS update - FAHRER
             GAME_STATE.allTimeStATS.totalRaces++;
             raceResult.results.forEach(r => {
@@ -38949,8 +38968,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Nation dauerhaft sichern (auch für generierte Fahrer, sonst nach Ausscheiden "UNBEKANNT")
                 if (!ad.nation) { const _n = _iocOf(driverObj?.nation) || (typeof lookupNationByName === 'function' ? lookupNationByName(r.name) : null); if (_n) ad.nation = _n; }
                 ad.races++;
-                // Rost: Rückkehr erkennen, Abbau über gefahrene Rennen, letztes Renndatum (29.11.2026)
-                if (driverObj) rostNachRennen(driverObj, rostDatum(GAME_STATE.currentYear, raceResult.raceIndex ?? (GAME_STATE.currentRace - 1), (GAME_STATE.races || []).length));
+                // Rost: Rückkehr erkennen, Abbau nach gefahrenen km, letztes Renndatum
+                // Ausnahme: Indy-only-Fahrer mit Rost aus älteren Spielständen bauen ihn beim Indy 500 weiter ab
+                if (driverObj && (_rostZaehlt || (driverObj._rost && driverObj.isIndyOnly))) rostNachRennen(driverObj, _rostDat, rostKm(_rostRennen, GAME_STATE.currentYear, r.dnf && r.dnfType !== 'dsq' ? 'dnf' : 'ziel'));
                 ad.points += r.points;
                 if (r.position === 1 && !r.dnf) ad.wins++;
                 if (r.position <= 3 && !r.dnf) ad.podiums++;
@@ -48903,9 +48923,11 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // messbarer Rost; 18–30 Mon. Jahreswert −1,2, 30–54 Mon. −2,6, im Quali nach ~12–16 Rennen weg;
         // unabhängig von der Erfahrung (bis v0.9.21.114 ab 31 / 101 Starts × 0,75 / 0,5, nicht belegbar). Startwert ≈ doppelter Jahreswert, weil der Jahreswert die Abbau-Rennen
         // mittelt (linear über 14 Rennen ≈ 0,47 × Start bei 16 Rennen). Konstanz-Anteil 0,6 = alte Raten 1,5/2,5,
-        // nicht gemessen. Wirkt auf pace/consistency im Fahrerobjekt → Quali, Rennen, Ticker erben es.
+        // in F1 und NASCAR nachgemessen (20.12.2026): vereinbar, genauer geben es die Daten nicht her.
+        // Abbau nach gefahrenen Kilometern (20.12.2026, BEFUNDE, tests/rost-km.js): 550 km = ein Durchschnitts-
+        // Wochenende aus Training, Quali und Rennen, 14 davon (7 700 km) und der Rost ist weg. Wirkt auf pace/consistency im Fahrerobjekt → Quali, Rennen, Ticker erben es.
         // Vorher: −2,5 Pace je Jahr Abstand am Saisonstart, dauerhaft, generierte Fahrer gar nicht.
-        const ROST = { abMonate: 12, jeJahr: 2.0, max: 6, rennen: 14, konstanz: 0.6 };
+        const ROST = { abMonate: 12, jeJahr: 2.0, max: 6, rennen: 14, kmJeRennen: 550, konstanz: 0.6 };
         function rostDatum(year, raceIndex, nRennen) {        // März … November als Dezimaljahr
             return year + (2 + 8 * (nRennen > 1 ? raceIndex / (nRennen - 1) : 0)) / 12;
         }
@@ -48918,33 +48940,58 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             return j != null && j < year + 1 ? j + 10 / 12 : null;   // letztes echtes Jahr, Rennen ≈ November
         }
         // Rost setzen, wenn seit dem letzten Rennen mehr als ROST.abMonate vergangen sind (einmal je Pause)
+        // Indy-only-Fahrer nie (20.12.2026): sie fuhren real die ganze USAC-Saison, das Spiel sieht nur ihr eines Rennen
+        // im Jahr — vorher über die Hälfte aller Rost-Fälle 1950–60 (736 von 1392).
         function rostPruefen(d, datum) {
+            if (d.isIndyOnly || (typeof isIndyOnlyDriver === 'function' && isIndyOnlyDriver(d.histId || d.id))) return;
             const letzte = _letztesRennenVon(d, Math.floor(datum));
             if (letzte == null || (d._rost && d._rost.seit === letzte)) return;
             const mon = (datum - letzte) * 12;
             if (mon <= ROST.abMonate) return;
-            const r = Math.min(ROST.max, ROST.jeJahr * (mon - ROST.abMonate) / 12);
-            if (r < 0.5) return;
+            const neu = Math.min(ROST.max, ROST.jeJahr * (mon - ROST.abMonate) / 12);
+            if (neu < 0.5) return;
+            // Neue Pause, bevor der alte Rost weg ist: Rest übernehmen, zusammen höchstens ROST.max. Bis v0.9.21.115
+            // überschrieb der neue Rost den Rest, der Verlust blieb dann für immer (Gaststarter der 1950er).
+            const anteil = d._rost ? d._rost.rest / ROST.rennen : 0, offen = anteil * (d._rost?.pace || 0), offenKon = anteil * (d._rost?.kon || 0);
+            const r = Math.max(0, Math.min(ROST.max, offen + neu) - offen);
             const rk = d.consistency > 0 ? r * ROST.konstanz : 0;
             d.pace = Math.max(40, (d.currentPace || d.pace || 70) - r);
             d.currentPace = d.pace;
             if (rk) d.consistency = Math.max(30, d.consistency - rk);
-            d._rost = { pace: r, kon: rk, rest: ROST.rennen, seit: letzte };
-            (d.rostJahre = d.rostJahre || {})[Math.floor(datum)] = [Math.round(r * 10) / 10, Math.round(mon)];   // nur Anzeige im Pace-Verlauf
+            d._rost = { pace: offen + r, kon: offenKon + rk, rest: ROST.rennen, seit: letzte };
+            if (r >= 0.05) (d.rostJahre = d.rostJahre || {})[Math.floor(datum)] = [Math.round(r * 10) / 10, Math.round(mon)];   // nur Anzeige im Pace-Verlauf
         }
-        // Nach jedem gefahrenen Rennen (applyRaceResults): Rückkehr mitten in der Saison erkennen, ein
-        // Vierzehntel zurückgeben (nie über das Potenzial), letztes Renndatum merken.
-        function rostNachRennen(d, datum) {
+        // Gefahrene km eines Wochenendes. Training + Quali real ab 1992 (F1DB-Runden), davor Annahme = Wert der
+        // frühen 1990er; DNPQ nur die Vorquali. Ausfall: real im Schnitt nach 38 % der Distanz (je Jahrzehnt 34–40 %);
+        // fester Anteil, weil die Ausfallrunde des Tickers reine Darstellung ist.
+        function rostKm(race, year, art) {                   // art: 'ziel' | 'dnf' | 'dnq' | 'dnpq'
+            if (art === 'dnpq') return 80;
+            const training = year < 1995 ? 260 : year < 2005 ? 295 : year < 2010 ? 350 : 410;
+            if (art === 'dnq') return training;
+            const laenge = race?.circuitId && typeof getCircuitLength === 'function' ? getCircuitLength(race.circuitId, year) : null;
+            const km = laenge > 0 && race?.laps > 0 ? Math.max(100, Math.min(820, laenge * race.laps)) : 305;
+            return training + km * (art === 'dnf' ? 0.38 : 1);
+        }
+        // Nach jedem Wochenende (applyRaceResults), auch ohne Start (DNQ/DNS/DNPQ): Rückkehr mitten in der Saison
+        // erkennen, Rost nach gefahrenen km zurückgeben (nie über das Potenzial), Datum merken.
+        // r.rest zählt in Durchschnitts-Wochenenden, alte Spielstände laufen damit unverändert weiter.
+        // Pausen-Uhr: ein Start stellt sie ganz zurück (auch bei Ausfall, so ist real gemessen). Ohne Start nur
+        // anteilig nach km (20.12.2026): 260 von 550 km nehmen der Pause 47 %, eine Vorquali 15 %. Ist der Rost dieser
+        // Pause schon gesetzt, ganz zurück — sonst käme er beim nächsten Mal ein zweites Mal dazu.
+        function rostNachRennen(d, datum, km, gestartet = true) {
             rostPruefen(d, datum);
-            const r = d._rost;
+            const r = d._rost, letzte = _letztesRennenVon(d, Math.floor(datum));
             if (r && r.rest > 0) {
-                const p = d.currentPace || d.pace || 70;
-                d.pace = Math.min(p + r.pace / ROST.rennen, Math.max(p, d.potentialPace || 99));
+                const p = d.currentPace || d.pace || 70, teil = Math.min(r.rest, km / ROST.kmJeRennen);
+                d.pace = Math.min(p + r.pace * teil / ROST.rennen, Math.max(p, d.potentialPace || 99));
                 d.currentPace = d.pace;
-                if (r.kon && d.consistency > 0) d.consistency = Math.min(95, d.consistency + r.kon / ROST.rennen);
-                if (--r.rest <= 0) delete d._rost;
+                if (r.kon && d.consistency > 0) d.consistency = Math.min(95, d.consistency + r.kon * teil / ROST.rennen);
+                r.rest -= teil;
+                if (r.rest < 0.01) delete d._rost;
             }
-            d._letztesRennen = datum;
+            if (gestartet || (r && r.seit === letzte)) d._letztesRennen = datum;
+            else if (letzte != null) d._letztesRennen = letzte + Math.max(0, datum - letzte) * Math.min(1, km / ROST.kmJeRennen);
+            // sonst: noch nie ein Rennen gefahren → Neuling, keine Uhr
         }
         // Saisonstart: die Konstanz wird dort neu gesetzt (konstanzReife) → Rest-Rost der Konstanz wieder
         // abziehen (die Pace trägt ihn über currentPace schon), dann neue Pausen prüfen.
@@ -63355,7 +63402,7 @@ Empfohlene Wertebereiche:
                         if (!p && !o) return '';
                         const zahl = x => x.toFixed(1).replace('.', ',');
                         const tip = (p ? 'Nach ' + p[1] + ' Monaten Pause ' + zahl(p[0]) + ' Pace verloren' : 'Nach langer Pause')
-                            + (o ? ', noch ' + zahl(o.pace * o.rest / ROST.rennen) + ' offen: in ' + o.rest + ' Rennen wieder weg' : ', nach ' + ROST.rennen + ' Rennen wieder weg');
+                            + (o ? ', noch ' + zahl(o.pace * o.rest / ROST.rennen) + ' offen: in rund ' + Math.max(1, Math.round(o.rest)) + ' Rennwochenenden wieder weg' : ', nach rund ' + ROST.rennen + ' Rennwochenenden wieder weg') + ' (zählt nach gefahrenen Kilometern)';
                         return '<span title="' + tip + '" style="margin-left:6px;font-weight:400;font-size:0.9em;color:var(--text-secondary)">Rost −' + zahl(o ? o.pace * o.rest / ROST.rennen : p[0]) + '</span>';
                     };
                     const rows2 = paceHist.map((e, i) => {
