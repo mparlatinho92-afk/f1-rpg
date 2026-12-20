@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.116</title>
+    <title>F1 RPG v0.9.21.117</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.116 (aktuell) - 20.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.117 (aktuell) - 20.12.2026</div>
+                            <div>&#8226; FIX: Besitzer-Fahrer (Brabham, Surtees, Fittipaldi, Stroll u. a.) wurden mitten in der Saison entlassen, abgeworben oder wechselten zu anderen Teams (Surtees 1974 zu Lola) und bleiben jetzt bei ihrem eigenen Team</div>
+                            <div>&#8226; FIX: Stroll verlor beim Wechsel von Racing Point zu Aston Martin sein Cockpit</div>
+                            <div>&#8226; FIX: Jackie Oliver galt als Besitzer von Shadow und war dort fest gebunden</div>
+                            <div class="font-bold text-slate-400">v0.9.21.116 - 20.12.2026</div>
                             <div>&#8226; ÄNDERUNG: Rost baut sich nach gefahrenen Kilometern ab (Training, Quali, Rennen): wer oft ausfällt, braucht länger, Nichtqualifizierte bauen mit dem Training ab</div>
                             <div>&#8226; ÄNDERUNG: Eine Nichtqualifikation verkürzt die Pause nur anteilig, ein Rennstart beendet sie</div>
                             <div>&#8226; FIX: Reine Indy-Fahrer bekamen jedes Jahr Rost, obwohl sie real die ganze Saison fuhren</div>
@@ -8342,7 +8346,8 @@ const LOYAL_OWNER_DRIVERS = {
     'mclaren':           'bruce-mclaren',       // bis 1970 (Tod)
     'racing-point':      'lance-stroll',        // 2019–20, geht in aston-martin über
     'aston-martin':      'lance-stroll',        // laufend
-    'shadow':            'jackie-oliver',       // bis 1977
+    // 'shadow' / jackie-oliver entfernt (20.12.2026): Shadow gehoerte Don Nichols; Oliver fuhr 1974–76 kein Rennen,
+    // als „Besitzer“ blieb er im Spiel trotzdem fest bei Shadow (tests/besitzer-treue.js).
     'hill':              'graham-hill',         // bis 1975
     'merzario':          'arturo-merzario',     // bis 1979
     'jbw':               'brian-naylor',        // bis 1961
@@ -23647,7 +23652,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.116';
+        const VERSION = '0.9.21.117';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -28699,7 +28704,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         function _bewegungsFahrer(S) {
             return (GAME_STATE.drivers || []).filter(d => d.team && _aktiv(d) && !d._homeOnlyCurated
                 && !d._guestFrom && !d._standInFor && !S.plan[d.id] && !S.debuetanten[d.id] && !S.eigen[d.id]
-                && !(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id)));
+                && !(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id))
+                && !_isLockedOwner(d));   // Besitzer verlassen ihr Team nie (Surtees 1974 zu Lola, tests/besitzer-treue.js)
         }
         function _bewegungsRang() {
             const fahrer = (GAME_STATE.drivers || []).filter(d => d.team && _aktiv(d));
@@ -28736,7 +28742,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         function _verdraengbar(S, tid, ausser) {
             let raus = null, tief = Infinity;
             for (const x of (GAME_STATE.drivers || [])) {
-                if (x.team !== tid || !_aktiv(x) || x === ausser || x._homeOnlyCurated || x._guestFrom || S.eigen[x.id]) continue;
+                if (x.team !== tid || !_aktiv(x) || x === ausser || x._homeOnlyCurated || x._guestFrom || S.eigen[x.id] || _isLockedOwner(x)) continue;
                 const ss = _computeDriverSeasonScore(x.id);
                 if (!ss || ss.raceCount < 3 || ss.seasonScore >= 0.15) continue;
                 if (ss.seasonScore < tief) { raus = x; tief = ss.seasonScore; }
@@ -28912,7 +28918,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             if (_teamVoll(S, X.id, jahr)) {
                 // Voll: ein Stammfahrer fällt für diese Rennen aus (Verletzung, Sperre, Haft).
                 const stamm = (GAME_STATE.drivers || []).filter(x => x.team === X.id && _aktiv(x)
-                    && !x._homeOnlyCurated && !x._guestFrom && !x._standInFor);
+                    && !x._homeOnlyCurated && !x._guestFrom && !x._standInFor && !_isLockedOwner(x));
                 pause = stamm[Math.floor(Math.random() * stamm.length)] || null;
                 if (!pause) return false;
             }
@@ -32392,7 +32398,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         || (_rank[teamId] != null && _rank[d.team] != null
                             && (_rank[d.team] - _rank[teamId]) >= _need);
                     poachReal = GAME_STATE.drivers.filter(d => !_isGeneratedId(d.id) && d.team && d.team !== teamId && (!d.status || d.status === 'active')
-                        && _compat(d) && _excl(d) && !_isBeginner(d) && _gradientOk(d) && d._aufbauBis !== year)
+                        && _compat(d) && _excl(d) && !_isBeginner(d) && _gradientOk(d) && d._aufbauBis !== year
+                        && !_isLockedOwner(d))   // Besitzer auch mitten in der Saison nie (vorher nur im Winter geschützt)
                         .sort((a, b) => _effPace(b) - _effPace(a));
                     // Zwischen den Saisons (Notnagel): Vertraege schuetzen (Nutzer 17.12.2026). Vorher nahm das Top-Team den
                     // Schnellsten im Feld ohne Blick auf den Vertrag — van Rouven verlaengerte 1972, 1974 und 1975 und fuhr
@@ -46717,6 +46724,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Gemessen 0,03–0,04 Faelle je Saison (tests/gast-haengt.js). Bewertet wird er,
                 // sobald er wieder beim Stammteam faehrt.
                 if (driver._guestFrom) return;
+                // Besitzer entlässt sich nicht selbst (20.12.2026, häufigste Ursache in tests/besitzer-treue.js)
+                if (_isLockedOwner(driver)) return;
 
                 // Rookie-Schutz (optional, Standard: AUS)
                 if (GAME_STATE.rookieProtection) {
@@ -47668,7 +47677,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                             ? _poolAll.filter(d => d.histId && !GAME_STATE.drivers.some(x => x.histId === d.histId))
                             : []),
                         ...activeDrivers.filter(d => {
-                            if (!d.team || d.team === team.id || d._movedThisSeason) return false;
+                            if (!d.team || d.team === team.id || d._movedThisSeason || _isLockedOwner(d)) return false;
                             if (d.contractEnd && d.contractEnd <= currentYear) return false; // auslaufend → Phase 2
                             const _dTeamIdx = teamRanking.findIndex(t => t.id === d.team);
                             return _dTeamIdx > _teamRankIdx; // nur von schlechter platzierten Teams
@@ -48684,6 +48693,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 GAME_STATE.drivers.forEach(driver => {
                     if (driver.team !== team.id) return;
                     if (driver.status && driver.status !== 'active') return;
+                    // Besitzer und Lebenszeitvertrag bleiben (contractEnd ist dort leer: Stroll flog 2021 bei Aston Martin raus)
+                    if (driver._lifetimeContract || isLoyalOwnerDriver(driver, newHistId) || isLoyalOwnerDriver(driver, histId)) return;
                     if (!driver.contractEnd || driver.contractEnd <= lastYear) {
                         driver.team = null; // Free Agent – kein Stammplatz mehr
                     }

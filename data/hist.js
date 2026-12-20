@@ -3084,7 +3084,8 @@ const LOYAL_OWNER_DRIVERS = {
     'mclaren':           'bruce-mclaren',       // bis 1970 (Tod)
     'racing-point':      'lance-stroll',        // 2019–20, geht in aston-martin über
     'aston-martin':      'lance-stroll',        // laufend
-    'shadow':            'jackie-oliver',       // bis 1977
+    // 'shadow' / jackie-oliver entfernt (20.12.2026): Shadow gehoerte Don Nichols; Oliver fuhr 1974–76 kein Rennen,
+    // als „Besitzer“ blieb er im Spiel trotzdem fest bei Shadow (tests/besitzer-treue.js).
     'hill':              'graham-hill',         // bis 1975
     'merzario':          'arturo-merzario',     // bis 1979
     'jbw':               'brian-naylor',        // bis 1961
