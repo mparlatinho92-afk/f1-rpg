@@ -6389,6 +6389,17 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (10): Besitzer-Fahrer verloren ihr eigenes Team (`besitzer-treue.js`)
+
+- **Anlass:** Spielstand des Nutzers, John Surtees wechselte 1974 in Rennen 3 von Surtees zu Lola (Wechsel in der Saison). Nutzer: „prüfe auch die anderen“.
+- **Vorher**, je 10 × 8 Saisons, Rennen mit eigenem Team und aktivem Besitzer / für fremdes Team / nicht mehr im eigenen Team: 1962 828 / 14 / 4 · 1966 1082 / 12 / 8 · 1970 1872 / 49 / 117 · 1974 1721 / 70 / 228 · 2019 1734 / 0 / 21. Betroffen u. a. Brabham, Surtees, Oliver, Fittipaldi, Stroll.
+- **Ursachen** (Beobachter auf `.team` jedes Besitzers, Aufrufkette): `processMidSeasonDismissals` (häufigste, danach oft der Rest der Saison draußen), `acquireSeatDriver` (Abwerben mitten in der Saison: nach Entlassung, Verletzung, Tod, leerem Cockpit; geschützt war der Besitzer nur im Winter), `processTeamChanges` (Abwerbe-Deal am Saisonende), `applyTeamSuccessions` (Lebenszeitvertrag hat `contractEnd = null` und galt als ausgelaufen: Stroll 2021), Wechsel in der Saison (`_bewegungsFahrer`, `_verdraengbar`, Debütanten-Pause).
+- **Nachher:** alle fünf Startjahre 0 / 0. Übrig, beide gewollt: Team steigt aus (`applyTeamExits`), und Brabham 1962 startet bei Lotus (real ebenso, eigenes Auto erst ab Saisonmitte). „Im eigenen Team, laut Meldeplan nicht gemeldet“ (26–78 je Lauf) ist Teilzeit nach realem Plan, kein Bruch.
+- **Daten:** `'shadow': 'jackie-oliver'` aus LOYAL_OWNER_DRIVERS entfernt — Shadow gehörte Don Nichols, Oliver fuhr 1974–76 kein Rennen (F1DB: 1973 und 1977 Shadow) und war im Spiel trotzdem fest an Shadow gebunden.
+- **Gegenproben:** `vakuum-batch --alle 5` alt / neu: Spearman 0,823 / 0,825, Punktefahrer |Δ| 1,15 / 1,29, starkes Drittel |Δ| 3,97 / 4,57 Pp. (Bereich früherer Läufe 3,17–4,57); `ticker-paritaet --alle 40` erfüllt; `indy-500-vs-gp` grün.
+  ⚠ Messfalle: `saison-anzeigen.js` mit einem Spielstand NACH dem letzten Saisonrennen meldet 4 Fehler (Titel „Off-Season“, keine Meldeliste, „Ersetzt“ aus Winter-Verlängerungen) — auch mit dem alten Stand; das Werkzeug braucht einen Stand mitten in der Saison.
+  ⚠ Messfalle: `.team`-Beobachter am Objekt gehen beim Saisonwechsel verloren (Fahrer werden kopiert), je Rennen neu setzen.
+
 ### 20.12.2026 (9): Rost — Konstanz-Anteil bleibt 0,6, Abbau nach gefahrenen Kilometern (`rost-nascar.js`, `rost-km.js`, `rost-spiel.js`)
 
 - **Konstanz-Anteil 0,6 bleibt.** NASCAR-Gegenprobe, Ausreißer in den ersten 8 Rennen nach > 12 Monaten Pause gegen Durchfahrer gleicher Erfahrung: ab 1949 +2,8 ±2,4 %-Punkte (n 176), ab 1972 +10,6 ±3,6 (n 69). Nur Unfälle: −1,2 ±1,8 / +2,0 ±2,9, also kein Anstieg. ⚠ Messfalle: „im Ziel ≥ 25 Perzentilpunkte zu schlecht“ steigt schon durch den Pace-Verlust allein, der Ausreißer-Wert ist kein reiner Konstanz-Wert. 0,6 heißt bei Ø 2 Pace Rost nur rund 0,7 Ausreißer-%-Punkte (F1DB-Skala); ob 0 oder 0,6 stimmt, können weder F1 (±2–4) noch NASCAR (±2–3) entscheiden.
