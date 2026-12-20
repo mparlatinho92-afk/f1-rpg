@@ -112,6 +112,7 @@ node tests/rost-konstanz.js                            Rost real an der Konstanz
 node tests/rost-nascar.js <Ordner>                     Rost real in der NASCAR nach Erfahrung, dazu Ausreißer/Unfälle (Konstanz) (Daten nicht im Repo, Quelle und Umwandlung im Dateikopf), Gegenprobe zu rost-real.js (C)
 node tests/rost-km.js                                  Rost real: Abbau nach Rennen oder nach Kilometern? Dazu km je Wochenende nach Jahrzehnt
 SIMCORE_FROM_INDEX=1 node tests/besitzer-treue.js 1974 8 10   Besitzer-Fahrer (LOYAL_OWNER_DRIVERS) je Rennen im eigenen Team? Ursache jedes Teamverlusts per Aufrufkette, BSP=1 zeigt Beispiele (~30 s)
+SIMCORE_FROM_INDEX=1 node tests/nachfolge-vertraege.js 2001 8 4   Fahrer ohne laufenden Vertrag nach dem Saisonende: bleiben sie bei umbenannten Teams so oft wie bei normalen? (~1 Min.)
 SIMCORE_FROM_INDEX=1 node tests/vor-start-beendet.js 1972 10   Wächter: vor dem Start Verstorbene/Zurückgetretene später im Spiel? Soll 0
 node tests/nationen-soll.js [maki …]                 SOLL: Fahrer-Nationen je Konstrukteur und Saison in % (F1DB) → tests/output/nationen-soll.json, Abgleich Landsmann-Liste
 SIMCORE_FROM_INDEX=1 node tests/notnagel-waechter.js 1950,1972 20 5   Wächter: erfundene Fahrer bis 2025 trotz Echt-Anteil 100 % — Pfad, Team, Landsmann-Regel, echt frei mit/ohne Nation; fortsetzbar → tests/output/notnagel/, Auswertung --auswertung. Soll 0

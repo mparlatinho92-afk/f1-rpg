@@ -6389,6 +6389,16 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 20.12.2026 (11): Nachfolgeteams und auslaufende Verträge (`nachfolge-vertraege.js`)
+
+- **Annahme aus der Fix-Liste (Codelesung 12.11.2026): „Auslaufende werden bei Umbenennung nie verlängert, alle werden Free Agent“ — so nicht richtig.** Die Verlängerung fällt am Saisonende in `processTeamChanges`, noch beim alten Team und wie überall; `applyTeamSuccessions` läuft erst danach in `startNewSeason`. Ab 1984/2001/2015 (je 4 × 8 Saisons) behielten umbenannte Teams 169 von 171 Fahrern.
+- **Das echte Loch:** Die Umbenennung prüfte den Vertrag ein zweites Mal und setzte die am Saisonende Unentschiedenen frei (Privatiers ohne Vertrag, Vertreter, abgelaufene Restfälle). Fahrer, die nach `processSeasonEndEvents` ohne laufenden Vertrag im Team stehen, blieben bei normalen Teams 49 von 49, bei umbenannten 0 von 6 (Beispiele: Modena bei Leyton House 1990, Gené bei Spyker 2007).
+- **Fix:** Die zweite Prüfung entfällt, der Kader geht unverändert über. Nachher 1984/2001: normal 45 von 45, umbenannt 2 von 2.
+- **Verlängerungsquote** (Fahrer mit Vertragsende im laufenden Jahr, ohne Privatiers; 7 Startjahre 1985–2017, je 3 × 6 Saisons, neuer Code): normal 838 von 1723 verlängert (48,6 %), umbenannt 67 von 146 (45,9 %), Unterschied 2,7 Pp. bei ±4 Pp. Stichprobenfehler — kein Nachteil messbar. Nach dem Saisonstart noch im Team: 49,7 % / 48,6 %.
+- **Gegenproben:** `besitzer-treue 2019` grün, `vakuum-batch --alle 5` Spearman 0,831, Punktefahrer |Δ| 0,88, starkes Drittel |Δ| 3,30 Pp. (im Bereich früherer Läufe), `ticker-paritaet --alle 40` erfüllt, `indy-500-vs-gp` grün.
+- **Stroll und Privatier-Status** (Fix-Liste): 6 × 10 Saisons ab 2019, Stroll zu jedem Saisonbeginn und -ende bei Racing Point bzw. Aston Martin, nie Privatier (0 von 120). Privatier wird nur, wer als Heimrennen-Melder geführt ist (Stroll nicht) oder ohne Team geholt wird. Ohne Team war er nur durch die Lücke bei der Umbenennung (v0.9.21.117 geschlossen).
+  ⚠ Messfalle: 12 von 24 Prüfungen zu Racing-Point-Zeiten zeigen `_lifetimeContract` noch nicht gesetzt (Saisonbeginn 2019). Harmlos, der Schutz greift über LOYAL_OWNER_DRIVERS.
+
 ### 20.12.2026 (10): Besitzer-Fahrer verloren ihr eigenes Team (`besitzer-treue.js`)
 
 - **Anlass:** Spielstand des Nutzers, John Surtees wechselte 1974 in Rennen 3 von Surtees zu Lola (Wechsel in der Saison). Nutzer: „prüfe auch die anderen“.
