@@ -122,6 +122,9 @@ const NORDIC_FOREIGN_NO_BLK = new RegExp(SOUTH_ASIAN.source + '|' + EAST_ASIAN.s
 const BALKAN_SWE_REST = /(inac|oski|evski|ovski|iu|escu|eanu|oglu|oğlu)$|^(Krasniqi|Gashi|Berisha|Shala|Hoxha|Kelmendi|Morina|Bytyqi|Zeka|Rama|Dervishi|Marku|Gjoka|Leka|Prela|Hoti|Zeqiri|Rexhepi|Ademi|Selimi|Osmani|Shabani)$/i;
 const GIVEN_AS_SURNAME = /^(Maria|Jose|José|Juan|Ana|Luis|Luiz|Carlos|Jorge|Pedro|Paulo|Henrique|Antonio|António|Miguel|Manuel|Francisco|Fernando|Ricardo|Eduardo|Daniel|Rafael|Gabriel|Marcos|Mohamed|Ahmed|Ali|Hassan|Omar|Ibrahim|Said|Rachid|Karim|Amine|Youssef|Aziz|Kamal|Adam|Peter|Hans|Johan|Anna|Marie|Jean|Michel|Andre|André|Bernard|Claude|Laurent|Pascal|Christian|Martin|Thomas|Simon|David|Vincent|Robert|Richard|Denis|Georges|Antoine|Julien|Olivier|Rene|René|Roger|Alain|Marcel|Franck|Frank)$/i;
 // Weibliche griechische Nachnamensformen (Genitiv-Paare: -poulos→-poulou usw.)
+// Weibliche tschechische Nachnamen OHNE Akzent (20.12.2026): -ova und die Adjektivnamen. Eine Liste statt /na$|la$/,
+// weil Svoboda, Smetana, Vrána, Skála, Sova … männliche Formen auf -a sind.
+const CZE_FEMALE_PLAIN = /((?<!^S)ova|^(Vesela|Nova|Cerna|Mala|Pokorna|Kopecka|Ticha|Novotna|Hruba|Sucha|Dlouha|Kratka|Cervena|Konecna|Stastna|Hola|Bila|Horka|Stara|Nejedla|Skalicka|Placha|Zelena|Rysava|Stranska|Dubska|Hladka|Volna|Studena|Dvorska|Hradecka|Taborska|Slaba|Smutna|Hlavata))$/;
 const GREEK_FEMALE = /(opoulou|poulou|idou|iadou|adou|aki)$/i;
 // Hispanische US-Vornamen (für Census-Korrektur)
 const US_HISP_FIRST = /^(Jose|Juan|Carlos|Luis|Miguel|Jorge|Jesus|Pedro|Rafael|Alejandro|Fernando|Ricardo|Roberto|Eduardo|Javier|Sergio|Alberto|Mario|Manuel|Francisco|Antonio|Angel|Andres|Julio|Ruben|Armando|Enrique|Gerardo|Salvador|Arturo|Alfredo|Ramon|Raul|Cesar|Hector|Oscar|Omar|Pablo|Jaime|Gustavo|Guillermo|Felipe|Rodrigo|Emilio|Ernesto|Diego|Santiago|Cristian|Alfonso|Ignacio|Rodolfo|Adolfo|Humberto|Gilberto|Osvaldo|Marcelo|Mauricio|Esteban|Federico|Gonzalo|Rigoberto|Efrain|Ismael|Israel|Ivan|Joaquin|Leonel|Lorenzo|Marco Antonio|Juan Carlos|Jose Luis)$/i;
@@ -264,7 +267,7 @@ const CFG = {
     RUS: { iso:'RU', cls:'mid', translit:true, banLast:[/(ova|eva|ina|yna|aya|vna)$/i], banFirst:[/(a|ya)$/i],
            rename:{ 'Aleksandr':'Alexander','Sergey':'Sergei','Dmitrii':'Dmitri','Dmitriy':'Dmitri','Dmitry':'Dmitri','Evgenii':'Evgeni','Evgeniy':'Evgeni','Evgeny':'Evgeni','Aleksei':'Alexei','Aleksey':'Alexei','Alexey':'Alexei','Yurii':'Yuri','Yuriy':'Yuri','Yury':'Yuri','Andrey':'Andrei','Maksim':'Maxim','Vitalii':'Vitali','Vitaliy':'Vitali','Vitaly':'Vitali','Nikolay':'Nikolai','Georgii':'Georgi','Georgiy':'Georgi','Valerii':'Valeri','Valeriy':'Valeri','Valery':'Valeri','Anatoliy':'Anatoli','Anatoly':'Anatoli','Grigorii':'Grigori','Grigoriy':'Grigori' } },
     POL: { iso:'PL', cls:'mid', banLast:[/(ska|cka|zka)$/i,NORDIC_FOREIGN] },
-    CZE: { iso:'CZ', cls:'mid', banLast:[/(ová|á)$/,NORDIC_FOREIGN] },
+    CZE: { iso:'CZ', cls:'mid', banLast:[/(ová|á)$/,CZE_FEMALE_PLAIN,NORDIC_FOREIGN] },
     HUN: { iso:'HU', cls:'mid', banLast:[NORDIC_FOREIGN] },
     GRE: { iso:'GR', cls:'mid', banLast:[NORDIC_FOREIGN,GREEK_FEMALE,IBERIAN_PT,HISPANIC,/^(Papa|Mustafa|Ahmet|Mehmet|Hasan|Osman|Hussein|Ali Osman|Huseyin|Hüseyin|Ismail|Ramadan|Nikos|Dimitris|Giorgos|Kostas|Giannis|Christos|Vasilis|Vassilis|Panagiotis|Stavros|Michalis|Antonis|Georgios|Konstantinos|Dimitrios|Ioannis|Nikolaos|George|Christo)$/i], banFirst:[/^(Mohamed|Mohammed|Muhammad|Ali|Ahmed|Ahmad|Hassan|Hussein|Omar|George|John|Peter|Mike|Maria)$/i] },
     TUR: { iso:'TR', cls:'mid', banLast:[SOUTH_ASIAN,EAST_ASIAN,IBERIAN_PT,HISPANIC,SLAVIC_EAST] }, // fore_agg hat keine TR-Vornamen → kuratierte Fenster
@@ -394,8 +397,9 @@ const OPS = {
                    last: ['Lena','Kasia','Katarzyna','Magdalena','Ewa',
                    // Standard-Vornamen als Nachname. Marek/Jurek/Janusz/Witek/Lech/Zygmunt/Roman/Borys/Bogdan bleiben: echte Nachnamen
                    'Piotr','Dawid','Filip','Jan','Paweł','Krzysztof','Tomasz','Łukasz','Andrzej','Kamil','Michał','Dominik','Olek','Jacek','Seweryn','Tom','Bartosz','Jarek','Mar','Wiktor','Karol','Damian','Mateusz','Grzegorz','Tobiasz','Marcin','Mirek','Miller'] } },
-    CZE: { drop: { first: ['Honza','Jirka','Ondra','Vojta','Kuba','Jarda','Jana','Lucie','Eva','Marie','Vova'],   // weibl.: Inventur 01.10.2026
-                   last: ['Petr','Pavel','Jan','Novakova','Novotna','Jana','Lucie','Petra','Eva','Veronika','Black','Smith','Fox',
+    CZE: { drop: { first: ['Honza','Jirka','Ondra','Vojta','Kuba','Jarda','Jana','Lucie','Eva','Marie','Vova',   // weibl.: Inventur 01.10.2026
+                           'Lenka','Andrea','Hung','Nguyen','Los','Mar','Pan','Lucky'],   // weibl./Fragmente/vietnamesische Nachnamen: 20.12.2026
+                   last: ['Lenka','Martina','Hana','Michaela','Nika','Praha','Nka','Honza','Jiri','Tomas','Pop','Petr','Pavel','Jan','Novakova','Novotna','Jana','Lucie','Petra','Eva','Veronika','Black','Smith','Fox',
                    // Standard-Vornamen als Nachname. Marek/Vítek/Kubík/Šimon/Jindra/Vašek/Vít/Hynek/Ludvík/Matouš/Franta/Štěpán/Roman bleiben
                    'Tomáš','Lukáš','Filip','Michal','Jiří','Karel','Josef','Milan','Jonáš','Jakub','Jaroslav','Miroslav','Tom','Zdeněk','John','Rudolf','Radek','Vojtěch','Václav','Štefan','Matyáš','Paul','Alex','Ivan'] } },
     HUN: { drop: { first: ['Nagy'], last: ['László','Tamás','Gábor','Péter','Zoltán','Balázs','Attila','Sándor','István','Zsolt','János','Dávid','József','Csaba','Ferenc','András','Ádám','Máté','Tibor','Bálint','György','Gergely','Imre','Pál','Dániel','Andrea','Katalin','Éva','Judit'] } },

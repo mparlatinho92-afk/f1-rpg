@@ -800,6 +800,6 @@ Geprüft wird:
 Ausgegeben werden die simulierten Todesfälle mit Filterart sowie die spätesten realen Fälle samt Nachruf.
 
 ## Namenskarte — `tools/build-namenskarte.js` (20.12.2026)
-Baut `namenskarte.html`: Weltkarte und Liste der Namenspakete je Nation und Jahrzehnt, mit Ziehwahrscheinlichkeiten, Suche und Beispielnamen.
+Baut `namenskarte.html`: Weltkarte und Liste der Namenspakete je Nation und Jahrzehnt, mit Ziehwahrscheinlichkeiten, Suche und Beispielnamen. Die Liste „Stärke der Pakete“ zeigt je Paket und Ära wirksame Namen und erwartete Doppelte, einmal bei gleich vielen Fahrern je Paket, einmal nach echter Häufigkeit (Nachwuchs oder F1).
 `--status` sagt, ob sich Namensdaten, Ziehlogik oder Vorlage seit der letzten Drive-Kopie geändert haben; nach dem Hochladen `--fertig <Datei-ID>`.
 Messfalle: Die Anzahl Vornamen zählt jeden ziehbaren Namen, auch mit winzigem Gewicht; für Vielfalt zählen die Prozentwerte.

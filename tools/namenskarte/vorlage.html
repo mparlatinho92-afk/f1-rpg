@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F1 RPG – Karte der Namenspakete</title>
+<style>
+:root{color-scheme:light;--bg:#f4f7f7;--flaeche:#fff;--meer:#e3ecee;--leer:#cbd3d5;--linie:#d3dcde;--text:#12211f;--text2:#51625f;
+--r1:#b9dfd9;--r2:#86c3bb;--r3:#4c9f98;--r4:#1f7774;--r5:#0a4a4d;--wahl:#d4301f;--aktiv:#0a4a4d;--aufaktiv:#fff;--spur:#e8eeee;--halo:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c1416;--flaeche:#132023;--meer:#0f1b1e;--leer:#3a4245;--linie:#283a3e;--text:#e8f1ef;--text2:#9db2af;
+--r1:#1d5153;--r2:#24696a;--r3:#358f8b;--r4:#62b9b1;--r5:#b0e6dd;--wahl:#ff6a55;--aktiv:#b0e6dd;--aufaktiv:#0c1416;--spur:#203034;--halo:#0c1416}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:1560px;margin:0 auto;padding:24px 24px 64px}
+h1{font:700 clamp(1.6rem,3vw,2.3rem)/1.15 "Bahnschrift","DIN Alternate","Segoe UI",sans-serif;margin:0 0 6px;text-wrap:balance}
+h2{font:650 1.3rem/1.25 "Bahnschrift","DIN Alternate","Segoe UI",sans-serif;margin:0}
+h3{font-size:.92rem;font-weight:650;margin:22px 0 8px}
+p{margin:0;max-width:75ch}.leise{color:var(--text2)}.klein{font-size:.84rem}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:6px 12px;min-height:36px}
+button:hover{border-color:var(--text2)}
+button[aria-pressed=true]{background:var(--aktiv);color:var(--aufaktiv);border-color:var(--aktiv)}
+:focus-visible{outline:2px solid var(--wahl);outline-offset:2px}
+.leiste{display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0 14px;align-items:end}
+.leiste>div{min-width:0}.feldname{display:block;font-size:.84rem;color:var(--text2);margin-bottom:4px}
+.gruppe{display:flex;overflow-x:auto;max-width:calc(100% + 6px);padding:3px;margin:-3px}
+.gruppe button{border-radius:0;margin-left:-1px;white-space:nowrap;flex:none}
+.gruppe button:first-child{border-radius:6px 0 0 6px;margin-left:0}.gruppe button:last-child{border-radius:0 6px 6px 0}
+input[type=search]{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:6px 12px;min-height:36px;width:270px;max-width:100%}
+.buehne{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:20px;align-items:start;grid-template-areas:"karte detail" "liste detail";grid-template-rows:auto 1fr}
+.karte{grid-area:karte}aside{grid-area:detail;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.unten{grid-area:liste;min-width:0}
+.karte{background:var(--meer);border-radius:10px;overflow:hidden}
+.karte svg{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab}
+.karte svg.zieht{cursor:grabbing}.karte svg.nah{touch-action:none}
+.land{stroke:var(--meer);stroke-width:.6;vector-effect:non-scaling-stroke;fill:var(--leer)}
+.land[data-c],.punkt{cursor:pointer}.punkt{fill:var(--leer)}.punkt{stroke:var(--meer);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.land[data-c]:hover,.punkt:hover{stroke:var(--text);stroke-width:1.4}
+.gewaehlt{stroke:var(--wahl)!important;stroke-width:2.4!important}.matt{opacity:.22}
+.kuerzel{font-family:"Segoe UI",sans-serif;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:var(--text);stroke:var(--halo);paint-order:stroke;stroke-linejoin:round;pointer-events:none}
+.zoom{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 6px}
+.zoom button{padding:3px 10px;min-height:32px;font-size:.86rem}
+.legende{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 14px 12px;font-size:.84rem;color:var(--text2)}
+.legende span{display:inline-flex;align-items:center;gap:6px}.legende i{width:16px;height:12px;border-radius:2px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--text);color:var(--bg);padding:7px 11px;border-radius:6px;font-size:.84rem;max-width:280px;display:none}
+#tip b{display:block}
+aside{background:var(--flaeche);border-radius:10px;padding:18px 20px 22px;min-width:0}
+.zahlen{display:flex;gap:26px;margin-top:12px}.zahlen b{display:block;font:650 1.5rem/1.2 "Bahnschrift","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:3px 10px;min-height:32px;font-size:.86rem}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.zwei>div{min-width:0}
+.balken{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:.87rem;padding:2px 0 4px;column-gap:8px}
+.balken span:first-child{overflow-wrap:anywhere}.balken span:nth-child(2){color:var(--text2);font-variant-numeric:tabular-nums}
+.balken i{grid-column:1/-1;height:4px;border-radius:0 3px 3px 0;background:var(--r3);min-width:1px}
+.alle{max-height:340px;overflow:auto;font-size:.87rem;columns:2;column-gap:22px;border-top:1px solid var(--linie);margin-top:10px;padding-top:8px}
+.alle div{display:flex;justify-content:space-between;gap:8px;break-inside:avoid}.alle div span:last-child{color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.proben{list-style:none;margin:6px 0 0;padding:0;columns:2;column-gap:22px}.proben li{break-inside:avoid;padding:1px 0}
+.kopfzeile{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:8px}.kopfzeile h3{margin:0}
+.roll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.87rem}
+.mini{font-size:.8rem}.mini th,.mini td{padding:3px 6px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini th:first-child{text-align:left;font-weight:500;white-space:normal;min-width:96px;position:sticky;left:0;background:var(--flaeche)}
+.mini.namen td,.mini.namen th{text-align:left}.mini.namen th:first-child{min-width:44px}
+.mini .jetzt{background:var(--spur);font-weight:650;color:var(--text)}
+.mini thead th{color:var(--text2);font-weight:500}
+.listenkopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 0 10px}
+.liste{background:var(--flaeche);border-radius:10px}
+.liste th{text-align:left;padding:8px 12px;border-bottom:1px solid var(--linie);white-space:nowrap}
+.liste th button{background:none;border:0;font-weight:650;padding:0;min-height:0}
+.liste th.z{text-align:right}.liste td{padding:8px 12px;border-bottom:1px solid var(--linie);vertical-align:top}
+.liste td.z{text-align:right;font-variant-numeric:tabular-nums}.liste tbody tr[data-c]{cursor:pointer}.liste tbody tr[data-c]:hover,.liste tbody tr.an{background:var(--spur)}
+.liste tr:last-child td{border-bottom:0}.liste td:first-child{min-width:170px}.liste td:nth-child(6),.liste td:nth-child(7){min-width:190px}
+.liste td:first-child button{background:none;border:0;padding:0;min-height:0;font-weight:650;text-align:left}
+mark{background:none;color:inherit;font-weight:650;text-decoration:underline;text-decoration-color:var(--wahl);text-decoration-thickness:2px}
+.listenleiste{margin:0 0 12px}.listenleiste button{font-size:.86rem;padding:3px 10px;min-height:32px}
+.wurf .nurWurf{display:block}.nurWurf{display:none}
+#tab.wurf th,#tab.wurf td{padding:6px 9px}#tab.wurf th{white-space:normal;vertical-align:bottom}#tab.wurf td{min-width:0}#tab.wurf td:first-child{min-width:130px}
+#tab.wurf .ober th{border-bottom:0;padding-bottom:0;color:var(--text2);font-weight:500}#tab.wurf .block{border-left:1px solid var(--linie)}
+#tab.wurf tbody td:first-child,#tab.wurf thead tr:last-child th:first-child{position:sticky;left:0;background:var(--flaeche)}#tab.wurf tbody tr:hover td:first-child,#tab.wurf tr.an td:first-child{background:var(--spur)}
+#tab.wurf td small{display:block;color:var(--text2);font-size:.8rem;white-space:nowrap}
+.fuss{margin-top:28px;display:grid;gap:8px}
+@media(max-width:1080px){.buehne{grid-template-columns:minmax(0,1fr);grid-template-areas:"karte" "detail" "liste";grid-template-rows:none}aside{position:static;max-height:none}}
+@media(max-width:560px){#tab.wurf td:first-child{min-width:112px;max-width:132px}#tab.wurf td:first-child small{white-space:normal}main{padding:16px 14px 48px}aside{padding:16px 14px}input[type=search],.leiste>div{width:100%}.zwei{gap:0 14px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Namenspakete nach Nation und Ära</h1>
+<p class="leise" id="intro"></p>
+<div class="leiste">
+  <div><span class="feldname" id="lDek">Fahrer der Saisons</span><div class="gruppe" id="dek" role="group" aria-labelledby="lDek"></div></div>
+  <div><span class="feldname" id="lMass">Karte einfärben nach</span><div class="gruppe" id="mass" role="group" aria-labelledby="lMass"></div></div>
+  <div><label class="feldname" for="suche">Land oder Name suchen</label><input type="search" id="suche" placeholder="z. B. Japan oder Müller" autocomplete="off"></div>
+</div>
+<div class="buehne">
+  <div class="karte">
+    <div class="zoom" id="zoom"></div>
+    <svg id="svg" role="img" aria-label="Weltkarte der Namenspakete. Dieselben Angaben stehen in der Liste unten."><g id="g"><g id="flaechen"></g><g id="punkte"></g><g id="texte"></g></g></svg>
+    <div class="legende" id="legende"></div>
+  </div>
+  <aside id="detail" tabindex="-1"></aside>
+<div class="unten"><div class="listenkopf"><h2>Alle Nationen</h2><span class="leise klein" id="treffer" aria-live="polite"></span></div>
+<div class="leiste listenleiste">
+  <div><span class="feldname" id="lListe">Liste</span><div class="gruppe" id="liste" role="group" aria-labelledby="lListe"></div></div>
+  <div class="nurWurf"><span class="feldname" id="lZeile">Eine Zeile je</span><div class="gruppe" id="zeile" role="group" aria-labelledby="lZeile"></div></div>
+  <div class="nurWurf"><span class="feldname" id="lUmfang">Ära</span><div class="gruppe" id="umfang" role="group" aria-labelledby="lUmfang"></div></div>
+  <div class="nurWurf"><span class="feldname" id="lQuelle">Häufigkeit der Länder bei</span><div class="gruppe" id="quelle" role="group" aria-labelledby="lQuelle"></div></div>
+</div>
+<p class="klein nurWurf" id="wurfText" style="margin-bottom:10px"></p>
+<div class="roll liste"><table id="tab"><thead id="kopf"></thead><tbody id="zeilen"></tbody></table></div></div>
+</div>
+<div class="fuss leise klein" id="fuss"></div>
+</main>
+<div id="tip"></div>
+<script>
+/*DATEN*/
+</script>
+<script>
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const P = NAME_POOLS_BY_NATION, CODES = Object.keys(P).filter(c => c !== 'INT');
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const zahl = n => n.toLocaleString('de-DE');
+const proz = x => x >= .0995 ? Math.round(x * 100) + '\u00a0%' : x >= .001 ? (x * 100).toFixed(1).replace('.', ',') + '\u00a0%' : x > 0 ? '<\u00a00,1\u00a0%' : '–';
+const jahr = d => d + 5, geb = d => d + 5 - 24;   // Mitte des Jahrzehnts, Fahrer mit 24 Jahren (Rückfallwert der Spiellogik)
+const Z = { dek: 2020, mass: 'vor', nat: 'GER', set: -1, q: '', sort: 'land', ab: false, alle: null, liste: 'namen', zeile: 'paket', umfang: 'eine', quelle: 'jun', wSort: 'echtN', wAb: true };
+const land = c => LAND[c][0], damals = (c, d) => LAND[c][1] && LAND[c][1][DEK.indexOf(d)] || '';   // damaliger Staatsname, sonst leer
+const kurve = c => !!(ERA_FIRST_NAMES[c] || ERA_FIRST_ALIAS[c]);
+const setName = (c, i) => (NAMENS_SETS[c] || [])[i] || 'Landestypisch';
+// 2 = Vornamen nach Geburtsjahrgang, 1 = nur die Anteile der Gruppen ändern sich, 0 = immer gleich
+const aera = c => kurve(c) ? 2 : P[c].regions.some(r => r.minBirth || r.wBy || !Array.isArray(r.first)) ? 1 : 0;
+const AERA = ['Immer gleich', 'Nur Gruppenanteile', 'Vornamen je Jahrgang'];
+
+function anteile(c, d) {
+  const g = P[c].regions.map(r => r.minBirth && geb(d) < r.minBirth ? 0 : _namensRegionGewicht(r, geb(d))), s = g.reduce((a, b) => a + b, 0);
+  return g.map(x => x / s);
+}
+function vorListe(c, i, d) {
+  const r = P[c].regions[i];
+  if (!i && kurve(c)) { const a = eraFirstArr(c, geb(d)); if (a && a.length) return a; }
+  return Array.isArray(r.first) ? r.first : r.first[jahr(d) < 1975 ? 'early' : jahr(d) < 2010 ? 'mid' : 'modern'] || r.first.mid;
+}
+// Verteilung über alle aktiven Gruppen (set = -1) oder eine Gruppe, absteigend: [[Name, Anteil]]
+const _m = {};
+function vert(c, d, set, art) {
+  const k = [c, d, set, art].join(); if (_m[k]) return _m[k];
+  const m = new Map();
+  anteile(c, d).forEach((a, i) => {
+    const g = set < 0 ? a : +(i === set); if (!g) return;
+    const l = art === 'v' ? vorListe(c, i, d) : P[c].regions[i].last, s = l.reduce((x, e) => x + e[1], 0);
+    for (const [n, w] of l) m.set(n, (m.get(n) || 0) + g * w / s);
+  });
+  return _m[k] = [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+}
+const info = (c, d) => ({ vor: vert(c, d, -1, 'v').length, nach: vert(c, d, -1, 'n').length, grp: anteile(c, d).filter(x => x > 0).length, aera: aera(c) });
+const MASS = {
+  vor: { t: 'Vornamen', g: [100, 250, 350, 500], e: ' Vornamen' },
+  nach: { t: 'Nachnamen', g: [100, 300, 600, 1000], e: ' Nachnamen' },
+  grp: { t: 'Namensgruppen', g: [2, 3, 4], f: [1, 3, 4, 5], l: ['1 Gruppe', '2 Gruppen', '3 Gruppen', '4 Gruppen'] },
+  aera: { t: 'Ära-Verhalten', g: [1, 2], f: [1, 3, 5], l: AERA }
+};
+const stufe = (m, i) => `var(--r${m.f ? m.f[i] : i + 1})`;
+const farbe = v => { const m = MASS[Z.mass]; return stufe(m, m.g.filter(x => v >= x).length); };
+
+// ---- Karte ----
+const el = (t, a, p) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
+const svg = $('svg'), G = $('g'), flaechen = [], punkte = [], texte = [];
+svg.setAttribute('viewBox', `0 0 1000 ${HOEHE}`);
+for (const k of KARTE) {
+  const p = el('path', { d: k.d, class: 'land', transform: 'scale(.1)' }, $('flaechen'));
+  if (!k.c) { p.dataset.n = k.n; continue; }
+  p.dataset.c = k.c; flaechen.push(p);
+  if (k.k) punkte.push(el('circle', { cx: k.x / 10, cy: k.y / 10, r: 4, class: 'punkt', 'data-c': k.c }, $('punkte')));
+  const t = el('text', { x: k.x / 10, y: k.y / 10, class: 'kuerzel' }, $('texte'));
+  t.textContent = k.c; t._b = k.b / 10; t._k = k.k; texte.push(t);
+}
+const V = { x: 0, y: 0, s: 1 }, klemm = (x, a, b) => Math.min(b, Math.max(a, x));
+function sicht() {
+  const b = svg.clientWidth / 1000 || 1;
+  V.x = klemm(V.x, 1000 * (1 - V.s), 0); V.y = klemm(V.y, HOEHE * (1 - V.s), 0);
+  G.setAttribute('transform', `translate(${V.x} ${V.y}) scale(${V.s})`); svg.classList.toggle('nah', V.s > 1.01);
+  const px = 1 / (V.s * b);   // ein Bildschirmpixel in Kartenmaß
+  for (const p of punkte) p.setAttribute('r', Math.min(7, 3.6 + V.s * .25) * px);
+  for (const t of texte) {
+    const an = t._k ? V.s * b > 6 : t._b / px > 30;
+    t.style.display = an ? '' : 'none';
+    if (an) { t.style.fontSize = 10.5 * px + 'px'; t.style.strokeWidth = 2.6 * px + 'px'; t.setAttribute('dy', t._k ? -13 * px : 0); }
+  }
+}
+function zoomAuf(s, cx, cy) { s = klemm(s, 1, 24); V.x = cx - (cx - V.x) * s / V.s; V.y = cy - (cy - V.y) * s / V.s; V.s = s; sicht(); }
+const ort = e => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * 1000 / r.width, (e.clientY - r.top) * HOEHE / r.height]; };
+svg.addEventListener('wheel', e => { if (V.s <= 1 && e.deltaY > 0) return; e.preventDefault(); zoomAuf(V.s * Math.exp(-e.deltaY * .0016), ...ort(e)); }, { passive: false });
+const finger = new Map(); let weg = 0, kneif = 0;
+svg.addEventListener('pointerdown', e => { if (!finger.size) weg = 0; finger.set(e.pointerId, ort(e)); kneif = 0; });
+addEventListener('pointermove', e => {
+  if (!finger.has(e.pointerId)) return;
+  const n = ort(e), a = finger.get(e.pointerId); finger.set(e.pointerId, n);
+  if (finger.size === 2) {
+    const [p, q] = [...finger.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (kneif) zoomAuf(V.s * d / kneif, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    kneif = d; weg = 99; return;
+  }
+  weg += Math.hypot(n[0] - a[0], n[1] - a[1]);
+  if (weg > 4) { svg.classList.add('zieht'); V.x += n[0] - a[0]; V.y += n[1] - a[1]; sicht(); }
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { finger.delete(e.pointerId); kneif = 0; svg.classList.remove('zieht'); });
+svg.addEventListener('click', e => { const c = e.target.dataset.c; if (c && weg <= 4 && P[c]) waehle(c); });
+const knopf = (t, fn, l) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; if (l) b.setAttribute('aria-label', l); $('zoom').append(b); };
+for (const [n, [x, y, s]] of Object.entries({ Welt: [500, 200, 1], Europa: [530, 70, 5.4], Asien: [735, 185, 2.5], Afrika: [548, 255, 2.4], Nordamerika: [245, 120, 2.4], Südamerika: [335, 320, 2.4] }))
+  knopf(n, () => { V.s = s; V.x = 500 - x * s; V.y = HOEHE / 2 - y * s; sicht(); });
+knopf('+', () => zoomAuf(V.s * 1.6, 500, HOEHE / 2), 'Hineinzoomen');
+knopf('−', () => zoomAuf(V.s / 1.6, 500, HOEHE / 2), 'Herauszoomen');
+svg.addEventListener('pointermove', e => {
+  const c = e.target.dataset.c, n = e.target.dataset.n, t = $('tip');
+  if (!c && !n || finger.size && weg > 4) { t.style.display = 'none'; return; }
+  if (c && P[c]) {
+    const i = info(c, Z.dek);
+    t.innerHTML = `<b>${esc(land(c))}</b>${damals(c, Z.dek) ? `damals ${esc(damals(c, Z.dek))}<br>` : ''}${zahl(i.vor)} Vornamen, ${zahl(i.nach)} Nachnamen<br>${esc(vert(c, Z.dek, -1, 'v').slice(0, 3).map(x => x[0]).join(', '))}`;
+  } else if (c) t.innerHTML = `<b>${esc(land(c))}</b>Leiht das Paket von ${esc(land(NATION_NAME_FALLBACK[c]))}`;
+  else t.innerHTML = `<b>${esc(n)}</b>Kein eigenes Namenspaket`;
+  t.style.display = 'block';
+  t.style.left = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8) + 'px'; t.style.top = Math.min(e.clientY + 16, innerHeight - t.offsetHeight - 8) + 'px';
+});
+svg.addEventListener('pointerleave', () => $('tip').style.display = 'none');
+
+// ---- Suche: Ländername irgendwo, Vor- und Nachnamen am Wortanfang ----
+function suche() {
+  const q = norm(Z.q.trim()); if (!q) return null;
+  const m = new Map();
+  for (const c of CODES) {
+    if (c.toLowerCase() === q || norm(land(c)).includes(q) || norm(damals(c, Z.dek)).includes(q)) { m.set(c, []); continue; }
+    if (q.length < 2) continue;
+    const t = [];
+    for (const art of ['v', 'n']) for (const [n, a] of vert(c, Z.dek, -1, art)) { const x = norm(n); if (x.startsWith(q)) t.push([n, a, art, x === q]); }
+    if (t.length) m.set(c, t.sort((a, b) => b[3] - a[3] || b[1] - a[1]));
+  }
+  return m;
+}
+function male() {
+  const m = suche(), M = MASS[Z.mass], n = M.g.length + 1;
+  for (const p of [...flaechen, ...punkte]) {
+    const c = p.dataset.c;
+    p.style.fill = P[c] ? farbe(info(c, Z.dek)[Z.mass]) : '';
+    p.classList.toggle('gewaehlt', c === Z.nat); p.classList.toggle('matt', !!m && !m.has(c));
+    if (c === Z.nat) p.parentNode.append(p);   // Auswahlrand nach oben
+  }
+  $('legende').innerHTML = Array.from({ length: n }, (_, i) => {
+    const l = M.l ? M.l[i] : i === 0 ? `unter ${M.g[0]}` : i === n - 1 ? `ab ${M.g[i - 1]}${M.e}` : `${M.g[i - 1]}–${M.g[i] - 1}`;
+    return `<span><i style="background:${stufe(M, i)}"></i>${l}</span>`;
+  }).join('') + '<span><i style="background:var(--leer)"></i>kein eigenes Paket</span>';
+  tabelle(m);
+}
+
+// ---- Liste ----
+const SPALTEN = [['land', 'Land'], ['grp', 'Gruppen', 1], ['vor', 'Vornamen', 1], ['nach', 'Nachnamen', 1], ['aera', 'Ära-Verhalten'], ['', 'Häufigste Vornamen'], ['', 'Häufigste Nachnamen']];
+function tabelle(m) {
+  const wurf = Z.liste === 'wurf'; $('tab').classList.toggle('wurf', wurf); document.querySelector('.unten').classList.toggle('wurf', wurf);
+  if (wurf) return wurfTabelle(m);
+  const d = Z.dek, top = (c, a) => esc(vert(c, d, -1, a).slice(0, 4).map(x => x[0]).join(', '));
+  $('kopf').innerHTML = '<tr>' + SPALTEN.map(([k, t, z]) => `<th class="${z ? 'z' : ''}"${k === Z.sort ? ` aria-sort="${Z.ab ? 'descending' : 'ascending'}"` : ''}>${k ? `<button data-s="${k}">${t}${k === Z.sort ? (Z.ab ? ' ↓' : ' ↑') : ''}</button>` : t}</th>`).join('') + '</tr>';
+  const r = CODES.filter(c => !m || m.has(c)).map(c => ({ c, land: land(c), ...info(c, d) }));
+  r.sort((a, b) => Z.sort === 'land' ? a.land.localeCompare(b.land, 'de') * (Z.ab ? -1 : 1) : (a[Z.sort] - b[Z.sort]) * (Z.ab ? -1 : 1) || a.land.localeCompare(b.land, 'de'));
+  $('zeilen').innerHTML = r.map(x => {
+    const t = m && m.get(x.c) || [];
+    const funde = t.length ? `<div class="klein">${t.slice(0, 3).map(e => `<mark>${esc(e[0])}</mark> <span class="leise">${e[2] === 'v' ? 'Vorname' : 'Nachname'}, ${proz(e[1])}</span>`).join('<br>')}${t.length > 3 ? `<br><span class="leise">und ${t.length - 3} weitere</span>` : ''}</div>` : '';
+    return `<tr data-c="${x.c}" class="${x.c === Z.nat ? 'an' : ''}"><td><button>${esc(x.land)}</button> <span class="leise">${x.c}</span>${damals(x.c, d) ? `<div class="klein leise">damals ${esc(damals(x.c, d))}</div>` : ''}${funde}</td><td class="z">${x.grp}</td><td class="z">${zahl(x.vor)}</td><td class="z">${zahl(x.nach)}</td><td>${AERA[x.aera]}</td><td>${top(x.c, 'v')}</td><td>${top(x.c, 'n')}</td></tr>`;
+  }).join('') || `<tr><td colspan="7">Kein Land und kein Name der ${d}er passt zu „${esc(Z.q)}“.</td></tr>`;
+  $('treffer').textContent = `${r.length} von ${CODES.length} Nationen, Saisons ${d}–${d + 9}`;
+}
+$('kopf').onclick = e => { const s = e.target.dataset.s; if (!s) return;
+  if (Z.liste === 'wurf') { Z.wAb = s === Z.wSort ? !Z.wAb : s !== 'land' && s !== 'd'; Z.wSort = s; tabelle(suche()); $('kopf').querySelector(`[data-s=${s}]`).focus(); return; }
+  Z.ab = s === Z.sort ? !Z.ab : s !== 'land'; Z.sort = s; tabelle(suche()); $('kopf').querySelector(`[data-s=${s}]`).focus(); };
+$('zeilen').onclick = e => {
+  const c = e.target.closest('tr')?.dataset.c; if (!c) return;
+  const { i, d } = e.target.closest('tr').dataset;
+  if (d) { if (+d !== Z.dek) { Z.dek = +d; for (const b of $('dek').children) b.setAttribute('aria-pressed', b.dataset.k === d); } Z.nat = c; Z.set = P[c].regions.length > 1 ? +i : -1; Z.alle = null; detail(); male(); }
+  else waehle(c);
+  $('detail').scrollTop = 0; if (innerWidth <= 1080) $('detail').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+};
+
+// ---- Würfel: wie viel Abwechslung liefert ein Paket? ----
+const GLEICH = 100, ECHT = 1000;   // Vergleichsmengen: je Paket gleich viele Fahrer / alle Fahrer einer Ära zusammen
+// Anteil jedes Pakets an den Fahrern einer Ära, aus den Nationen-Tabellen des Spiels. Geliehene Nationen zählen beim Geber.
+const _h = {};
+function haeufigkeit(d, quelle) {
+  const k = d + quelle; if (_h[k]) return _h[k];
+  const tab = (t, dek) => {
+    const w = _mergeNationExtra(t, dek), a = Object.keys(w).filter(c => dek >= 2000 || !MODERN_ONLY_NATIONS.has(c)), s = a.reduce((x, c) => x + w[c], 0);
+    return Object.fromEntries(a.map(c => [c, w[c] / s]));
+  };
+  const dek = Math.min(d, 2020), aus = {}, dazu = (t, f) => { for (const c in t) { const g = P[c] ? c : P[NATION_NAME_FALLBACK[c]] ? NATION_NAME_FALLBACK[c] : 'INT'; aus[g] = (aus[g] || 0) + t[c] * f; } };
+  if (quelle === 'jun') dazu(tab(INTAKE_NATION_SHARES[dek], dek), 1);
+  else if (d <= 2020) dazu(tab(DECADE_NATION_POOLS[dek].weights, dek), 1);
+  else { dazu(tab(MOTORSPORT_NATION_BLEND[2020], 2020), .5); dazu(tab(MOTORSPORT_NATION_BLEND[2010], 2010), .5); }   // Reserve nach den echten Daten
+  return _h[k] = aus;
+}
+// wirksam = so viele gleich häufige Namen ergäben dieselbe Doppelquote (1 / Summe p²)
+const wirksam = l => 1 / l.reduce((s, x) => s + x[1] * x[1], 0);
+// erwartete Fahrer, deren Name im selben Paket schon vergeben ist
+const doppeltFest = (l, n) => n - l.reduce((s, x) => s + 1 - Math.pow(1 - x[1], n), 0);
+const doppeltEcht = (l, n) => n - l.reduce((s, x) => s - Math.expm1(-n * x[1]), 0);
+const _w = {};
+function wurfZeile(c, i, d) {
+  const k = [c, i, d, Z.quelle].join(); if (_w[k]) return _w[k];
+  const v = vert(c, d, i, 'v'), n = vert(c, d, i, 'n'), teil = i < 0 ? 1 : anteile(c, d)[i], ziehen = (haeufigkeit(d, Z.quelle)[c] || 0) * teil * ECHT;
+  return _w[k] = { c, i, d, land: land(c), teil, vor: v.length, nach: n.length, wV: wirksam(v), wN: wirksam(n),
+    gleichV: doppeltFest(v, GLEICH), gleichN: doppeltFest(n, GLEICH), ziehen, echtV: doppeltEcht(v, ziehen), echtN: doppeltEcht(n, ziehen) };
+}
+const komma = x => x < .05 ? (x > 1e-9 ? '<\u00a00,1' : '0') : x < 9.95 ? x.toFixed(1).replace('.', ',') : zahl(Math.round(x));
+const WSPALTEN = [['land', 'Land'], ['d', 'Ära'], ['wV', 'Vornamen'], ['wN', 'Nachnamen'], ['gleichV', 'Vorname doppelt'], ['gleichN', 'Nachname doppelt'], ['ziehen', 'Fahrer'], ['echtV', 'Vorname doppelt'], ['echtN', 'Nachname doppelt']];
+function wurfTabelle(m) {
+  const ds = Z.umfang === 'alle' ? DEK : [Z.dek], rows = [];
+  for (const c of CODES) { if (m && !m.has(c)) continue; for (const d of ds) { if (Z.zeile === 'land') rows.push(wurfZeile(c, -1, d)); else anteile(c, d).forEach((a, i) => a > 0 && rows.push(wurfZeile(c, i, d))); } }
+  const s = Z.wSort, f = Z.wAb ? -1 : 1;
+  rows.sort((a, b) => (s === 'land' ? a.land.localeCompare(b.land, 'de') : a[s] - b[s]) * f || a.land.localeCompare(b.land, 'de') || a.i - b.i || a.d - b.d);
+  $('kopf').innerHTML = `<tr class="ober"><th colspan="2"></th><th colspan="2" class="block">Wirksame Namen</th><th colspan="2" class="block">Alle gleich oft: je ${GLEICH} Fahrer</th><th colspan="3" class="block">Echte Häufigkeit: ${zahl(ECHT)} Fahrer der Ära</th></tr><tr>` +
+    WSPALTEN.map(([k, t], j) => `<th class="${j > 1 ? 'z' : ''} ${[2, 4, 6].includes(j) ? 'block' : ''}"${k === s ? ` aria-sort="${Z.wAb ? 'descending' : 'ascending'}"` : ''}><button data-s="${k}">${t}${k === s ? (Z.wAb ? '\u00a0↓' : '\u00a0↑') : ''}</button></th>`).join('') + '</tr>';
+  $('zeilen').innerHTML = rows.map(x => `<tr data-c="${x.c}" data-i="${x.i}" data-d="${x.d}" class="${x.c === Z.nat && x.d === Z.dek && (x.i < 0 || Z.set < 0 || x.i === Z.set) ? 'an' : ''}"><td><button>${esc(x.land)}</button>${x.i >= 0 && P[x.c].regions.length > 1 ? `<small>${esc(setName(x.c, x.i))}, ${proz(x.teil)}</small>` : ''}</td><td>${x.d}er</td>` +
+    `<td class="z block">${zahl(Math.round(x.wV))}<small>${proz(x.wV / x.vor)} von ${zahl(x.vor)}</small></td><td class="z">${zahl(Math.round(x.wN))}<small>${proz(x.wN / x.nach)} von ${zahl(x.nach)}</small></td>` +
+    `<td class="z block">${komma(x.gleichV)}</td><td class="z">${komma(x.gleichN)}</td><td class="z block">${komma(x.ziehen)}</td><td class="z">${komma(x.echtV)}</td><td class="z">${komma(x.echtN)}</td></tr>`).join('') || '<tr><td colspan="9">Keine Treffer für diese Suche.</td></tr>';
+  $('treffer').textContent = `${zahl(rows.length)} Zeilen, ${Z.umfang === 'alle' ? 'alle Jahrzehnte' : `Saisons ${Z.dek}–${Z.dek + 9}`}`;
+  $('wurfText').innerHTML = 'Wirksame Namen: So viele gleich häufige Namen ergäben dieselbe Abwechslung. Der Prozentwert zeigt, wie gut der Würfel die vorhandenen Namen ausnutzt. „Doppelt“ zählt Fahrer, deren Name im selben Paket schon vergeben ist, bevor das Spiel doppelte Nachnamen aussortiert.';
+}
+
+// ---- Detail ----
+function proben() {
+  const n = new Set();
+  for (let i = 0; i < 60 && n.size < 10; i++) { const p = pickPooledName(Z.nat, jahr(Z.dek), null, geb(Z.dek), Z.set < 0 ? null : Z.set); n.add(p.firstName + ' ' + p.lastName); }
+  return [...n].map(x => `<li>${esc(x)}</li>`).join('');
+}
+function detail() {
+  const c = Z.nat, d = Z.dek, an = anteile(c, d), mehr = an.length > 1, aktiv = an.filter(x => x > 0).length;
+  if (Z.set >= 0 && !an[Z.set]) Z.set = -1;
+  const v = vert(c, d, Z.set, 'v'), n = vert(c, d, Z.set, 'n'), max = Math.max(v[0][1], n[0][1]), a = aera(c);
+  const spalte = (t, l, k) => `<div><h3>${t}</h3>${l.slice(0, 12).map(x => `<div class="balken"><span>${esc(x[0])}</span><span>${proz(x[1])}</span><i style="width:${x[1] / max * 100}%"></i></div>`).join('')}<button class="klein" data-alle="${k}" aria-expanded="${Z.alle === k}" style="margin-top:6px">${Z.alle === k ? 'Liste schließen' : `Alle ${zahl(l.length)} zeigen`}</button></div>`;
+  const kopf = DEK.map(x => `<th class="${x === d ? 'jetzt' : ''}">${x}er</th>`).join('');
+  const zellen = f => DEK.map(x => `<td class="${x === d ? 'jetzt' : ''}">${f(x)}</td>`).join('');
+  const verhalten = a === 2 ? (ERA_FIRST_ALIAS[c] ? `Die Vornamen folgen dem Geburtsjahrgang, mit den Jahrgangskurven von ${land(ERA_FIRST_ALIAS[c].donor)}.` : 'Die Vornamen folgen dem Geburtsjahrgang.')
+    : a === 1 ? 'Die Anteile der Gruppen ändern sich mit dem Geburtsjahr, die Namen je Gruppe bleiben gleich.' : 'Die Namen sind in jedem Jahrzehnt gleich verteilt.';
+  $('detail').innerHTML = `<h2>${esc(land(c))}</h2><p class="leise klein">${damals(c, d) ? `Damals ${esc(damals(c, d))}. ` : ''}Saisons ${d}–${d + 9}, Fahrer um ${geb(d)} geboren.</p>
+  <div class="zahlen"><div><b>${zahl(v.length)}</b>Vornamen</div><div><b>${zahl(n.length)}</b>Nachnamen</div>${mehr && Z.set < 0 ? `<div><b>${aktiv}</b>${aktiv === 1 ? 'Gruppe' : 'Gruppen'}</div>` : ''}</div>
+  <p class="klein" style="margin-top:12px">${verhalten}${mehr ? ' Vor- und Nachname kommen immer aus derselben Gruppe.' : ''}</p>
+  ${mehr ? `<h3>Namensgruppen</h3><div class="chips"><button data-set="-1" aria-pressed="${Z.set < 0}">Alle</button>${an.map((x, i) => `<button data-set="${i}" aria-pressed="${Z.set === i}"${x ? '' : ' disabled style="opacity:.55;cursor:default"'}>${esc(setName(c, i))}</button>`).join('')}</div>
+  <div class="roll" style="margin-top:10px"><table class="mini"><thead><tr><th>Anteil</th>${kopf}</tr></thead><tbody>${an.map((_, i) => `<tr><th>${esc(setName(c, i))}</th>${zellen(x => proz(anteile(c, x)[i]))}</tr>`).join('')}</tbody></table></div>` : ''}
+  <div class="kopfzeile"><h3>Beispiele aus der Spiellogik</h3><button class="klein" id="wurf">Neu würfeln</button></div><ul class="proben" id="proben">${proben()}</ul>
+  <div class="zwei">${spalte('Häufigste Vornamen', v, 'v')}${spalte('Häufigste Nachnamen', n, 'n')}</div>
+  ${Z.alle ? `<div class="alle" tabindex="0" role="region" aria-label="Vollständige Liste">${(Z.alle === 'v' ? v : n).map(x => `<div><span>${esc(x[0])}</span><span>${proz(x[1])}</span></div>`).join('')}</div>` : ''}
+  ${a && (Z.set < 0 || !Z.set && a === 2) ? `<h3>Häufigste Vornamen je Jahrzehnt</h3><div class="roll"><table class="mini namen"><thead><tr><th>Rang</th>${kopf}</tr></thead><tbody>${[0, 1, 2, 3, 4, 5].map(i => `<tr><th>${i + 1}</th>${zellen(x => esc(vert(c, x, Z.set, 'v')[i]?.[0] || ''))}</tr>`).join('')}</tbody></table></div>` : ''}`;
+  for (const r of $('detail').querySelectorAll('.roll')) { const j = r.querySelector('th.jetzt'); if (j) r.scrollLeft = j.offsetLeft + j.offsetWidth - r.clientWidth + 8; }
+}
+$('detail').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'wurf') { $('proben').innerHTML = proben(); return; }
+  const wahl = b.dataset.alle ? `[data-alle="${b.dataset.alle}"]` : `[data-set="${b.dataset.set}"]`;
+  if (b.dataset.alle) Z.alle = Z.alle === b.dataset.alle ? null : b.dataset.alle; else Z.set = +b.dataset.set;
+  detail(); $('detail').querySelector(wahl)?.focus({ preventScroll: true });
+};
+function waehle(c) { Z.nat = c; Z.set = -1; Z.alle = null; detail(); male(); }
+
+// ---- Bedienleiste ----
+function knoepfe(id, liste, fn) {
+  $(id).innerHTML = liste.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join('');
+  const zeige = () => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === String(Z[id])); };
+  $(id).onclick = e => { const k = e.target.dataset.k; if (!k) return; Z[id] = id === 'dek' ? +k : k; zeige(); fn(); };
+  zeige();
+}
+knoepfe('dek', DEK.map(d => [d, d + 'er']), () => { detail(); male(); });
+knoepfe('mass', Object.entries(MASS).map(([k, m]) => [k, m.t]), male);
+const neu = () => tabelle(suche());
+knoepfe('liste', [['namen', 'Häufigste Namen'], ['wurf', 'Stärke der Pakete']], neu);
+knoepfe('zeile', [['paket', 'Namenspaket'], ['land', 'Land']], neu);
+knoepfe('umfang', [['eine', 'Gewähltes Jahrzehnt'], ['alle', 'Alle Jahrzehnte']], neu);
+knoepfe('quelle', [['jun', 'Nachwuchs'], ['f1', 'F1-Fahrern']], neu);
+$('suche').oninput = e => { Z.q = e.target.value; male(); };
+const alleV = new Set(), alleN = new Set();
+for (const c of CODES) { for (const d of DEK) for (const x of vert(c, d, -1, 'v')) alleV.add(x[0]); for (const r of P[c].regions) for (const x of r.last) alleN.add(x[0]); }
+$('intro').textContent = `${CODES.length} Nationen mit eigenem Paket, zusammen ${zahl(alleV.size)} verschiedene Vornamen und ${zahl(alleN.size)} verschiedene Nachnamen. Wähle ein Land auf der Karte oder in der Liste.`;
+$('fuss').innerHTML = `<p>Jedes Jahrzehnt steht für seine Mitte und für Fahrer mit 24 Jahren: Die 1950er zeigen den Jahrgang 1931. Prozentwerte sind Ziehwahrscheinlichkeiten. Gezählt ist jeder ziehbare Name, auch sehr seltene. Bei Ländern mit Jahrgangskurven schwankt die Zahl deshalb je Jahrzehnt.</p><p>Länder ohne eigenes Paket ziehen aus einem kleinen internationalen Ersatztopf. Ausnahmen sind Andorra mit dem spanischen und Nepal mit dem indischen Paket. Die DDR nutzt das deutsche Paket. Die Karte zeigt heutige Grenzen.</p><p>Spielversion ${META.version}, Stand ${META.stand}. Grenzen: Natural Earth.</p>`;
+detail(); male(); sicht(); new ResizeObserver(sicht).observe(svg);
+</script>
+</body>
+</html>

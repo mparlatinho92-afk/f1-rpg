@@ -6553,6 +6553,11 @@ Gemessen mit `tools/build-namenskarte.js` (Verteilungen rechnet die übernommene
 
 - **Ära wirkt nur in 12 von 118 Nationen:** 9 mit Jahrgangskurven (GBR, GER, ITA, FRA, USA, geliehen AUS, NZL, RSA, ZIM),
   bei SUI, SWE, CAN ändern sich nur die Gruppenanteile. Die übrigen 106 ziehen 1950 und 2030 dieselbe Verteilung.
-- **CZE enthält weibliche Nachnamen:** 46 Einträge wie Svobodova, Dvorakova, Nova, zusammen 2,9 % der Züge. SVK und POL: 0.
+- **CZE enthielt weibliche Nachnamen – behoben 20.12.2026:** Der Filter sperrte nur „-ová“ mit Akzent, die Rohdaten führen viele Namen ohne
+  (Svobodova, Dvorakova, dazu Adjektivnamen wie Nova, Cerna). Nachnamen 708 → 651, wirksam 321 → 316; Vornamen 453 → 445 (Lenka, Nguyen …).
+  ⚠ Messfalle: Die Endung allein reicht nicht, Svoboda, Smetana, Vrána und Sova sind männlich. SVK und POL: keine Fälle.
+- **Stärke der Pakete** (Nachwuchs, 1.000 Fahrer je Ära, vor der Nachnamen-Sperre): doppelte Nachnamen 1950er 100, 2020er 73, doppelte Vornamen
+  356 bzw. 167. 2020er: 33 der 73 kommen allein aus USA Angloamerikanisch (158 Fahrer, 291 wirksame von 1.043 Nachnamen).
+  Formel gegen 400 × 100 echte Würfe für CZE, GER, QAT: höchstens 0,3 Fahrer Abweichung.
 - **SUI Romandie ist flach:** 34 Nachnamen (16 im Pool, 18 im Schwanz) tragen 31 % der Züge, deshalb führen Martin und Favre vor Müller.
 - **HUN:** „Müller“ steht auch als Vorname im Schwanz (Gewicht 1).
