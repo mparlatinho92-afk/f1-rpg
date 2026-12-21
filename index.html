@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.123</title>
+    <title>F1 RPG v0.9.21.124</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -612,7 +612,7 @@
         }
         
         /* Tab-Buttons: OS-Button-Styling komplett deaktivieren */
-        #ltTab-race, #ltTab-quali, #rdTab-race, #rdTab-quali {
+        #ltTab-race, #ltTab-quali, #rdTab-race, #rdTab-quali, #rdTab-training {
             -webkit-appearance: none;
             appearance: none;
             background: transparent;
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.123 (aktuell) - 21.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.124 (aktuell) - 22.12.2026</div>
+                            <div>&#8226; NEU: Dev-Modus (nur index.html): Bewertung, Ansehen und Vertragsende im Fahrer-Steckbrief setzbar, mit Erklaertext und Vermerk am Wert</div>
+                            <div>&#8226; FIX: Training-Reiter im Rennfenster hatte als einziger einen Knopf-Rahmen</div>
+                            <div class="font-bold text-slate-400">v0.9.21.123 - 21.12.2026</div>
                             <div>&#8226; FIX: Pace-Abbau im Alter setzt später und sanfter ein, jeder Fahrer hat eine eigene biologische Uhr (±3 Jahre), Karriere-Verfall 2,2 → 1,0 pro Jahr — Weltmeister bis Mitte 30, längere Karrieren</div>
                             <div class="font-bold text-slate-400">v0.9.21.122 - 21.12.2026</div>
                             <div>&#8226; FIX: Altersrekorde jüngster und ältester Sieger und Polesetter zählen auch Zukunftssaisons (vom Spiel festgelegte Renntage galten als geschätzt und fielen heraus)</div>
@@ -4792,7 +4795,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.123';
+        const VERSION = '0.9.21.124';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -28345,6 +28348,90 @@
             return { seasonScore, raceCount: finishScores.length, gridCount: gridScores.length };
         }
 
+        // === DEV-MODUS (Sheet 22.12.2026, nur index.html) ===
+        // An, solange die Datendateien per <script src="data/…"> geladen werden — im Monolithen
+        // inliniert manage-v sie, dort bleibt er aus. Von Hand gesetzte Werte stehen am Fahrer in
+        // _dev = { score|rep|vertrag: { jahr, wert, alt } }. Bewertung: gilt in der Saison `jahr`
+        // anstelle der berechneten (evaluateDriverPerformance). Ansehen/Vertrag: direkt gesetzt,
+        // der Vermerk gilt, solange das Spiel den Wert nicht selbst geändert hat.
+        const IST_ENTWICKLUNG = (() => {
+            try {
+                const el = typeof document !== 'undefined' && document.querySelector('script[src^="data/"]');
+                return !!(el && typeof el.getAttribute === 'function' && /^data\//.test(String(el.getAttribute('src') || '')));
+            } catch (e) { return false; }
+        })();
+        function devWert(d, feld) {
+            const e = d && d._dev && d._dev[feld];
+            if (!e) return null;
+            if (feld === 'score')   return e.jahr === GAME_STATE.currentYear ? e.wert : null;
+            if (feld === 'rep')     return e.wert === d.reputation ? e.wert : null;
+            if (feld === 'vertrag') return e.wert === d.contractEnd ? e.wert : null;
+            return null;
+        }
+        function devMarke(d, feld) {
+            if (devWert(d, feld) == null) return '';
+            const bg = '#7C2D12';
+            return ` <span title="Im Dev-Modus von Hand gesetzt (${d._dev[feld].jahr})" style="font-size:0.7rem;line-height:1.2;font-weight:700;padding:1px 5px;border-radius:3px;background:${bg};color:${lesbareTextfarbe(bg)};vertical-align:middle;white-space:nowrap">🛠 Dev</span>`;
+        }
+        const DEV_FELDER = {
+            score:   { label: 'Bewertung (Saison)', min: 0, max: 100, hinweis: 'Ersetzt die berechnete Saisonbewertung (Teamsicht) bis zum Saisonende: zählt für Vertragsentscheidungen, Markt und Karriere-Ø. Greift ab dem ersten gefahrenen Wochenende.' },
+            rep:     { label: 'Ansehen',            min: 0, max: 100, hinweis: 'Setzt das Ansehen (Marktwert) sofort. Zum Saisonende rechnet das Spiel von diesem Wert aus weiter (Glättung mit der Saisonleistung).' },
+            vertrag: { label: 'Vertrag bis',        min: null, max: null, hinweis: 'Setzt das Ende des laufenden Vertrags. Bis zu diesem Jahr gilt der Fahrer als gebunden; Vertragsauflösung bei schwacher Leistung bleibt möglich.' }
+        };
+        function devKarte(d) {
+            if (!IST_ENTWICKLUNG || !d || (d.status && d.status !== 'active')) return '';
+            const jahr = GAME_STATE.currentYear;
+            const zeile = feld => {
+                const f = DEV_FELDER[feld];
+                if (feld === 'vertrag' && d._lifetimeContract) return '';
+                const ist = feld === 'score' ? (evaluateDriverPerformance(d.id)?.score ?? '') : feld === 'rep' ? (d.reputation ?? '') : (d.contractEnd ?? '');
+                const min = feld === 'vertrag' ? jahr : f.min, max = feld === 'vertrag' ? jahr + 10 : f.max;
+                const zurueck = d._dev && d._dev[feld] ? `<button class="btn-secondary px-2 py-1 rounded text-xs" onclick="devZuruecksetzen('${d.id}','${feld}')">↺ zurück</button>` : '';
+                return `<div class="mb-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-semibold" style="min-width:9rem">${f.label}${devMarke(d, feld)}</span>
+                        <input id="dev-${feld}-${d.id}" type="number" min="${min}" max="${max}" step="1" value="${ist}" class="px-2 py-1 rounded text-sm" style="width:5.5rem;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-color)">
+                        <button class="btn-primary px-2 py-1 rounded text-xs" onclick="devSetzen('${d.id}','${feld}')">Setzen</button>
+                        ${zurueck}
+                    </div>
+                    <div class="text-xs text-tertiary mt-1">${f.hinweis}</div>
+                </div>`;
+            };
+            return `<div class="card p-4 rounded-lg mb-4" style="border:1px dashed var(--border-color)">
+                <h4 class="font-bold mb-1">🛠 Dev-Modus</h4>
+                <div class="text-xs text-tertiary mb-3">Nur in index.html. Gesetzte Werte tragen den Vermerk 🛠 Dev, auch im Spielstand.</div>
+                ${zeile('score')}${zeile('rep')}${zeile('vertrag')}
+            </div>`;
+        }
+        window.devSetzen = function(id, feld) {
+            const d = GAME_STATE.drivers.find(x => x.id === id);
+            const inp = document.getElementById(`dev-${feld}-${id}`);
+            if (!d || !inp) return;
+            const jahr = GAME_STATE.currentYear;
+            const wert = Math.round(Number(inp.value));
+            const [min, max] = feld === 'vertrag' ? [jahr, jahr + 10] : [DEV_FELDER[feld].min, DEV_FELDER[feld].max];
+            if (!Number.isFinite(wert) || wert < min || wert > max) { alert(`${DEV_FELDER[feld].label}: erlaubt ${min}–${max}.`); return; }
+            d._dev = d._dev || {};
+            const alt = d._dev[feld] ? d._dev[feld].alt : (feld === 'rep' ? d.reputation : feld === 'vertrag' ? d.contractEnd : null);
+            d._dev[feld] = { jahr, wert, alt: alt ?? null };
+            if (feld === 'rep') d.reputation = wert;
+            if (feld === 'vertrag') d.contractEnd = wert;
+            saveGame();
+            openDriverProfile(id);
+        };
+        window.devZuruecksetzen = function(id, feld) {
+            const d = GAME_STATE.drivers.find(x => x.id === id);
+            if (!d || !d._dev || !d._dev[feld]) return;
+            const e = d._dev[feld];
+            // Nur zurückdrehen, solange das Spiel den Wert nicht selbst weitergeschrieben hat
+            if (feld === 'rep' && d.reputation === e.wert && e.alt != null) d.reputation = e.alt;
+            if (feld === 'vertrag' && d.contractEnd === e.wert && e.alt != null) d.contractEnd = e.alt;
+            delete d._dev[feld];
+            if (!Object.keys(d._dev).length) delete d._dev;
+            saveGame();
+            openDriverProfile(id);
+        };
+
         function evaluateDriverPerformance(driverId) {
             const driver = GAME_STATE.drivers.find(d => d.id === driverId);
             if (!driver) return null;
@@ -28387,7 +28474,8 @@
             // Zufriedenheit = Leistung relativ zum Auto, skaliert als Glockenkurve (v0.9.18.20).
             // Die frühere Stufen-Anpassung (±0,04/±0,08 auf das Feld-Abschneiden) ist ersetzt.
             const _rel = leistungRelativZumAuto(driverId);
-            const score = skalierteBeurteilung(_rel);
+            const _devScore = devWert(driver, 'score');   // Dev-Modus: von Hand gesetzte Saisonbewertung
+            const score = _devScore ?? skalierteBeurteilung(_rel);
             if (score === null) return null;
 
             // Schutz für junge Fahrer und Rohdiamanten: KEIN Mindestwert mehr in der Bewertung
@@ -43395,7 +43483,7 @@ Empfohlene Wertebereiche:
                         ${(() => { if (isCurrentlyActive && !driver._lifetimeContract && _isLockedOwner(driver)) driver._lifetimeContract = true; return ''; })()}
                         ${isCurrentlyActive && (driver.contractEnd || driver._lifetimeContract) ? `
                         <div class="p-2 bg-secondary rounded-lg" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:4rem">
-                            <div class="${driver._lifetimeContract ? 'text-base md:text-lg' : 'text-xl md:text-2xl'} font-bold">${driver._lifetimeContract ? 'für immer' : driver.contractEnd}</div>
+                            <div class="${driver._lifetimeContract ? 'text-base md:text-lg' : 'text-xl md:text-2xl'} font-bold">${driver._lifetimeContract ? 'für immer' : driver.contractEnd + devMarke(driver, 'vertrag')}</div>
                             <div class="text-xs md:text-sm text-tertiary">Vertrag bis</div>
                         </div>
                         ` : ''}
@@ -43657,7 +43745,7 @@ Empfohlene Wertebereiche:
                                 <div class="text-sm text-tertiary mb-1">${_letzte ? 'Letzte Saison' : 'Saison'} ${_scoreJahr}</div>
                                 ${seasonScore != null ? `
                                     <div class="text-3xl font-bold mb-1" style="color: ${getScoreColor(seasonScore)}">
-                                        ${getScoreEmoji(seasonScore)} ${seasonScore}
+                                        ${getScoreEmoji(seasonScore)} ${seasonScore}${_letzte ? '' : devMarke(driver, 'score')}
                                     </div>
                                     <div class="text-xs text-tertiary">${perfEval?.ratingText || (seasonScore >= 75 ? 'Hervorragend' : seasonScore >= 55 ? 'Gut' : seasonScore >= 40 ? 'Durchschnitt' : 'Schwach')}</div>
                                 ` : `<div class="text-2xl text-tertiary" title="Noch keine Bewertung in dieser Saison">?</div>`}
@@ -44556,6 +44644,7 @@ Empfohlene Wertebereiche:
                 </div>
                 ` : ''}
 
+                ${devKarte(driver)}
                 <!-- Ansehen / Reputation (Welle 2) -->
                 ${(() => {
                     // Aktive UND ehemalige Fahrer: Ansehen-Diagramm bleibt aus statistischen Gründen
@@ -44625,7 +44714,7 @@ Empfohlene Wertebereiche:
                         <div class="flex items-center gap-2 mb-2">
                             <h4 class="font-bold">${tier.e} Ansehen</h4>
                             <span class="font-semibold text-sm" style="color:${tier.c}">&middot; ${tier.t}</span>
-                            <span class="ml-auto font-mono font-bold" style="color:${tier.c}">${rep}/100${seeded ? ' <span style="opacity:.6;font-weight:400">(Prognose)</span>' : ''}</span>
+                            <span class="ml-auto font-mono font-bold" style="color:${tier.c}">${rep}/100${devMarke(_rdrv, 'rep')}${seeded ? ' <span style="opacity:.6;font-weight:400">(Prognose)</span>' : ''}</span>
                         </div>
                         <div style="height:8px;border-radius:4px;background:rgba(148,163,184,0.25);overflow:hidden">
                             <div style="height:100%;width:${rep}%;background:${tier.c};transition:width .3s"></div>
@@ -47797,7 +47886,7 @@ Empfohlene Wertebereiche:
             html += '<div class="mb-3">';
             html += '<div class="flex justify-between mb-1">';
             html += '<span>Zufriedenheit' + scoreNote + '</span>';
-            html += '<span class="font-bold" style="color: ' + color + '">' + eval_.ratingEmoji + ' ' + statusText + ' (' + score + '/100)</span>';
+            html += '<span class="font-bold" style="color: ' + color + '">' + eval_.ratingEmoji + ' ' + statusText + ' (' + score + '/100)' + devMarke(driver, 'score') + '</span>';
             html += '</div>';
             html += '<div style="width: 100%; height: 12px; background: #333; border-radius: 6px; overflow: hidden;">';
             html += '<div style="width: ' + score + '%; height: 100%; background: ' + color + ';"></div>';
@@ -47828,7 +47917,7 @@ Empfohlene Wertebereiche:
             // Vertragsende
             html += '<div class="flex justify-between">';
             html += '<span class="text-tertiary">Vertragsende:</span>';
-            html += '<span>' + (driver.contractEnd || 'Unbekannt') + '</span></div>';
+            html += '<span>' + (driver.contractEnd || 'Unbekannt') + devMarke(driver, 'vertrag') + '</span></div>';
             
             // Status
             html += '<div class="flex justify-between">';
