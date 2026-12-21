@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.119</title>
+    <title>F1 RPG v0.9.21.120</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.119 (aktuell) - 21.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.120 (aktuell) - 21.12.2026</div>
+                            <div>&#8226; FIX: Fahrer-IDs werden garantiert eindeutig vergeben, auch bei vielen neuen Fahrern im selben Moment und bei Namensvettern</div>
+                            <div class="font-bold text-slate-400">v0.9.21.119 - 21.12.2026</div>
                             <div>&#8226; NEU: Konstrukteurs-Matrix im Saisonverlauf, je Rennen das beste Team-Ergebnis, mit Hinweis</div>
                             <div>&#8226; FIX: Fahrer mit nur DNS/DNQ in einer Saison fehlten in der Fahrer-Matrix</div>
                             <div>&#8226; FIX: Team-Steckbrief nach dem letzten Rennen: ausgestiegene Teams wie March 1978 hießen 'Ehemaliges Team' und zeigten ihre Saison nicht</div>
@@ -4784,7 +4786,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.119';
+        const VERSION = '0.9.21.120';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -12355,6 +12357,29 @@
 
         // Einziger Erzeuger erfundener Fahrer. Haengt _genInfo an (Weg/Grund), damit der Warnhinweis
         // „erfundene Fahrer in echten Jahren" spaeter sagen kann, warum er noetig war (Nutzer 10.12.2026).
+        // === EINDEUTIGE FAHRER-IDS (21.12.2026) ===
+        // Format unveraendert: <art>-[<kuerzel>-]<Millisekunde>-<Zufallszahl>. Bisher hing die Eindeutigkeit allein an der
+        // Zufallszahl: beim Saisonwechsel entstehen bis zu 39 Fahrer in derselben Millisekunde (Spielstand 1964), Namensvettern
+        // und echte Fahrer mit gleichem Kuerzel (JACKIE = Stewart und Oliver) teilen sich auch das Kuerzel (BEFUNDE 21.12.2026 (3)).
+        // Jede in dieser Sitzung vergebene ID wird gemerkt; beim ersten Aufruf und nach dem Laden eines Spielstands kommen die
+        // IDs des Spielstands dazu. Ist eine Kombination vergeben, wird neu gezogen, nach 50 Versuchen mit Zaehler.
+        // Merkliste an der Funktion selbst (Funktionsdeklarationen stehen ab Skriptbeginn bereit, ein const davor nicht).
+        function eindeutigeFahrerId(art, kuerzel = null, spanne = 10000) {
+            const _vergebeneFahrerIds = eindeutigeFahrerId._ids || (eindeutigeFahrerId._ids = new Set());
+            if (eindeutigeFahrerId._stand !== GAME_STATE) {
+                eindeutigeFahrerId._stand = GAME_STATE;
+                const jw = GAME_STATE && GAME_STATE.juniorWorld;
+                for (const d of [...((GAME_STATE && GAME_STATE.drivers) || []), ...((GAME_STATE && GAME_STATE.reservePool) || []), ...((jw && jw.drivers) || [])])
+                    if (d && d.id) _vergebeneFahrerIds.add(String(d.id));
+            }
+            const kopf = art + '-' + (kuerzel ? kuerzel + '-' : '') + Date.now() + '-';
+            let id = null;
+            for (let i = 0; i < 50 && (!id || _vergebeneFahrerIds.has(id)); i++) id = kopf + Math.floor(Math.random() * spanne);
+            for (let n = spanne; _vergebeneFahrerIds.has(id); n++) id = kopf + n;
+            _vergebeneFahrerIds.add(id);
+            return id;
+        }
+
         function generateDriver(teamId, year, isRookie = true, nationSource = 'decade', nationVorgabe = null) {
             const d = _generateDriverRoh(teamId, year, isRookie, nationSource, nationVorgabe);
             _erfundenMarkieren(d, teamId, year);
@@ -12416,7 +12441,7 @@
                 const currentPace = _vorlage ? _vorlage.paces[0] : potentialPace - (12 + Math.floor(Math.random() * 6));
 
                 return {
-                    id: 'gen-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                    id: eindeutigeFahrerId('gen'),
                     name: `${firstName} ${lastName}`,
                     team: teamId,
                     nation: nation,
@@ -12454,7 +12479,7 @@
                 const potentialPace = currentPace;
 
                 return {
-                    id: 'exp-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                    id: eindeutigeFahrerId('exp'),
                     name: `${firstName} ${lastName}`,
                     team: teamId,
                     nation: nation,
@@ -16179,7 +16204,7 @@
                 const _debutPot = _prSrc ? _prSrc[1] : Math.min(99, (pace || 70) + Math.floor(Math.random() * 12));
                 const pot = _vorDebut ? Math.max(p, preDebutPace(_debutPot, _histDebut, year)) : _debutPot;
                 return {
-                    id: 'reserve-' + shortId + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    id: eindeutigeFahrerId('reserve', shortId, 1000),
                     histId: resolvedHistId, name, team: null,
                     isIndyOnly: _dIsIndy,
                     nation: nation || (_dIsIndy ? '🇺🇸' : '🏁'),
@@ -18094,7 +18119,7 @@
             const w = _nd.werte, geburt = GAME_STATE.currentYear - _nd.alter;
 
             const driver = {
-                id: 'custom-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                id: eindeutigeFahrerId('custom'),
                 name,
                 team: null,
                 nation: _nd.nation,
@@ -18175,7 +18200,7 @@
                 const pot = pr ? pr[1] : Math.min(99, (pace || 70) + Math.floor(Math.random() * 12));
 
                 GAME_STATE.reservePool.push({
-                    id: 'reserve-' + resolvedHistId + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    id: eindeutigeFahrerId('reserve', resolvedHistId, 1000),
                     histId: resolvedHistId, name, team: null,
                     nation: nation || '🏁',
                     number: null, // wird von assignSeasonNumbers() nach Ära gesetzt
@@ -18261,7 +18286,7 @@
                 if (!name) return; // Einträge ohne Namen überspringen
 
                 GAME_STATE.reservePool.push({
-                    id: 'reserve-' + histId + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    id: eindeutigeFahrerId('reserve', histId, 1000),
                     histId,
                     name,
                     team: null,
