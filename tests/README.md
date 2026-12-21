@@ -769,6 +769,10 @@ Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückke
 
 `SIMCORE_FROM_INDEX=1 node tests/teilsaison-block.js [Jahre] [Läufe]`: Teams mit realer Teilsaison fahren ab 1980 nur innerhalb der realen Spanne, nach einem Ausstieg hängt kein Fahrer mehr am Team.
 
+## Fahrer-IDs — `fahrer-ids.js` (21.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/fahrer-ids.js [Startjahr=1964] [Saisons=6]` (~1 Min.): Stresstest `eindeutigeFahrerId` (5.000 IDs je Art, auch mit gleichem Kürzel wie bei Namensvettern, Vergleich mit der alten Formel), `generateDriver` 3.000-mal, Saisonkette — keine ID doppelt, keine ID mit zwei Namen. Ohne `SIMCORE_FROM_INDEX=1` fehlt die Funktion im Monolithen bis v0.9.21.119.
+
 ## Team-Steckbrief — `team-steckbrief.js` (21.12.2026)
 
 `node tests/team-steckbrief.js <Spielstand.json> <Team> [Team …]` (Browser, ~40 s), `BILD=Datei.png` für ein Bild des ersten Teams: öffnet die Steckbriefe, gibt Titel („Ehemaliges Team“, „steigt nach JJJJ aus“), Textlänge und bei kurzen Steckbriefen den Text aus, zählt pageerror. Prüffall: Spielstand nach dem letzten Rennen, ausgestiegenes Team (March 1978).

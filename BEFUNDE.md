@@ -6389,6 +6389,14 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 21.12.2026 (3): Fahrer-IDs eindeutig absichern (`fahrer-ids.js`)
+
+- **Spielstände** (11 Stände im Download-Ordner, rund 2.300 IDs der Arten gen/exp/custom/reserve): 0 IDs mit zwei Personen, 0 Namensvettern (gleicher Name, verschiedenes Geburtsjahr). Aber 98 % der IDs teilen ihre Millisekunde mit anderen, beim Saisonwechsel bis zu 39 in derselben (Spielstand 1964, 2025: 21). Eindeutig blieben sie nur durch Zufallszahl (reserve bis 1.000, gen bis 10.000) und Namenskürzel — Namensvettern und echte Fahrer mit gleichem Kürzel (JACKIE = Stewart und Oliver) teilen das Kürzel.
+- **Alte Formel unter Last** (5.000 IDs in einem Rutsch): reserve mit gleichem Kürzel 3.119 doppelt, gen/exp/custom 563–577 doppelt. **Neu** (`eindeutigeFahrerId`, merkt jede vergebene ID der Sitzung plus die des geladenen Spielstands, zieht bei Kollision neu): 0. generateDriver 3.000-mal: 0. Saisonkette 1964–1970: 0 doppelte IDs, 0 IDs mit zwei Namen.
+- Format unverändert (`<art>-[<kürzel>-]<ms>-<zahl>`), `_isGeneratedId` prüft nur die Art. Alte Spielstände unverändert.
+- Gegenproben: `ticker-paritaet --alle 40` erfüllt, `besitzer-treue 1974` grün, `indy-500-vs-gp` grün, `saison-anzeigen`/`bewertung-archiv` (Spielstand 2025) und `pool-entlassene` 0 Fehler, `vakuum-batch --alle 5` Spearman 0,829, starkes Drittel |Δ| 3,77 Pp. (im Bereich), `notnagel-waechter` 1972/2008 je 0 erfunden.
+  ⚠ Messfalle: `notnagel-waechter.js` überspringt Läufe, deren Datei in `tests/output/notnagel/` schon liegt („schon da, übersprungen“) — für eine Gegenprobe in einem leeren Arbeitsordner starten (das Ausgabeverzeichnis hängt am cwd).
+
 ### 21.12.2026 (2): Namensvettern je Namenspaket (Namenskarte, „Stärke der Pakete“)
 
 - Neue Spalte „Voller Name doppelt“ unter „Echte Häufigkeit: 1.000 Fahrer der Ära“: erwartete Fahrer, deren Vor- UND Nachname im selben Paket schon vergeben ist. Vor- und Nachname werden je Gruppe unabhängig gezogen; Länder mit mehreren Gruppen = Summe der Gruppen.
