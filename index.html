@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.120</title>
+    <title>F1 RPG v0.9.21.121</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.120 (aktuell) - 21.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.121 (aktuell) - 21.12.2026</div>
+                            <div>&#8226; NEU: Rekorde und Platzierungen in den Rekordlisten im Fahrer- und Team-Steckbrief (Knopf oben rechts), umschaltbar auf Ära, laufende Serien gekennzeichnet, Klick springt zur Rekordliste</div>
+                            <div class="font-bold text-slate-400">v0.9.21.120 - 21.12.2026</div>
                             <div>&#8226; FIX: Fahrer-IDs werden garantiert eindeutig vergeben, auch bei vielen neuen Fahrern im selben Moment und bei Namensvettern</div>
                             <div class="font-bold text-slate-400">v0.9.21.119 - 21.12.2026</div>
                             <div>&#8226; NEU: Konstrukteurs-Matrix im Saisonverlauf, je Rennen das beste Team-Ergebnis, mit Hinweis</div>
@@ -4786,7 +4788,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.120';
+        const VERSION = '0.9.21.121';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -39646,7 +39648,8 @@
                 ? (def.minDen && !ignored ? allRows.filter(r => r._den >= def.minDen) : allRows)[0] : null;
             const decBest = shown[0];
 
-            const listHtml = top.length ? top.map((r, i) => {
+            const _mark = _recMarkieren && _recMarkieren.scope === def.scope ? _recMarkieren : null;
+            const zeileHtml = (r, i) => {
                 const _istAktiv = istAktiv(r);
                 // Serie noch offen: im Rekord-Blick, wenn die längste Serie zugleich die laufende ist;
                 // im Blick „Laufende Serien", wenn sie der persönliche Rekord ist
@@ -39660,14 +39663,19 @@
                 // Nur bei Quelle „Alles" relevant: 📜🏎️ = der Wert mischt reale und simulierte Jahre
                 const mix = (stATSSource === 'all' && r.origin === 'both')
                     ? ' <span title="reale und simulierte Jahre zusammengefasst">📜🏎️</span>' : '';
-                return '<div class="flex justify-between items-baseline gap-2 py-1 border-t border-custom">'
+                const _hier = _mark && _rekTrifft(r, _mark);
+                return '<div class="flex justify-between items-baseline gap-2 py-1 border-t border-custom"' + (_hier ? ' style="background:var(--bg-secondary);outline:1px solid var(--accent-main);border-radius:4px"' : '') + '>'
                     + '<span class="text-tertiary text-xs" style="width:1.2rem">' + (i + 1) + '.</span>'
                     + '<span class="flex-1 font-bold ' + (def.scope === 'team' ? 'team-link' : 'driver-link') + '" '
                     + 'style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" ' + link + '>' + _activeName(r.name, _istAktiv) + mix + '</span>' + serie
                     + (r.detail ? '<span class="text-xs text-tertiary">' + r.detail + '</span>' : '')
                     + '<span class="font-bold ' + (def.neg ? 'text-red-500' : 'accent-gold') + '" style="min-width:3.5rem;text-align:right">' + fmt(r) + '</span>'
                     + '</div>';
-            }).join('') : '<div class="text-tertiary text-sm py-3">' + (laufend ? 'Zurzeit läuft keine Serie ab 2 Rennen.'
+            };
+            // Aus dem Steckbrief gesprungen und nicht unter den ersten: eigene Zeile anhaengen
+            const _markIdx = _mark ? shown.findIndex(r => _rekTrifft(r, _mark)) : -1;
+            const _markExtra = _markIdx >= top.length ? '<div class="text-tertiary text-xs py-0.5">…</div>' + zeileHtml(shown[_markIdx], _markIdx) : '';
+            const listHtml = top.length ? top.map(zeileHtml).join('') + _markExtra : '<div class="text-tertiary text-sm py-3">' + (laufend ? 'Zurzeit läuft keine Serie ab 2 Rennen.'
                 : _recNurAktiv.rekorde ? 'Niemand Aktives in diesem Zeitraum.' : 'Noch keine Daten in diesem Zeitraum.') + '</div>';
 
             let footer = '';
@@ -39696,12 +39704,141 @@
             if (def.warn) footer += '<div class="text-xs mt-1" style="color:#FBBF24">⚠ ' + def.warn + '</div>';
             if (def.def) footer += '<div class="text-xs text-tertiary mt-1" style="opacity:.75">' + def.def + '</div>';
 
-            return '<div class="card p-3 rounded-xl">'
+            return '<div class="card p-3 rounded-xl" id="rek-' + def.id + '">'
                  + '<div class="flex justify-between items-start gap-2 mb-1"><div class="font-bold">' + (laufend ? def.label.replace('Längste ', '') : def.label) + '</div>'
                  + '<button onclick="toggleRecordOrder(\'' + def.id + '\')" class="text-xs px-2 py-1 rounded bg-secondary" style="white-space:nowrap" '
                  + 'title="Reihenfolge umdrehen" aria-label="Reihenfolge umdrehen">' + (umgekehrt ? '▲ umgekehrt' : '▼') + '</button></div>'
                  + listHtml + footer + '</div>';
         }
+
+        // ═══ REKORDE IM STECKBRIEF (21.12.2026, Sheet-Punkt) ═══════════════
+        // Knopf „🏅 Rekorde“ oben rechts in Fahrer- und Team-Steckbrief. Liest DENSELBEN Scan wie der Reiter
+        // Statistik › Rekorde (_recordsCache je Quelle, Töpfe 'all' und je Jahrzehnt, jede Liste vollständig
+        // und schon sortiert). Rekord = Platz 1 (geteilt möglich, negative mit 👎), Platzierung = Platz 2–10
+        // in positiven Listen. Rang wie im Wettkampf: 1 + Zahl der Einträge mit besserem Wert.
+        // Quoten-Listen mit Mindestmenge zählen nur Einträge über der Schwelle, wie die Karten.
+        const _rekSteck = { ansicht: 'allzeit', laeuft: false };
+        let _recMarkieren = null;   // { scope, keys:[], name } – Zeile in den Rekordkarten hervorheben (Sprung aus dem Steckbrief)
+        function _rekWer(scope, obj) {
+            const keys = new Set();
+            for (const v of [obj.id, obj.histId, scope === 'team' ? obj.name : null]) if (v) {
+                keys.add(String(v)); if (scope === 'team') keys.add(teamSlug(v));
+            }
+            return { scope, keys: [...keys], name: _nrm(obj.name || ''), anzeige: String(obj.name || '') };
+        }
+        function _rekTrifft(r, wer) {
+            return wer.keys.includes(String(r.key)) || (!!wer.name && _nrm(r.name || '') === wer.name);
+        }
+        // Einträge eines Topfs für einen Fahrer/ein Team: [{ def, rang, von, row, geteilt }]
+        function _rekRaenge(topf, defs, wer) {
+            const out = [];
+            for (const def of defs) {
+                if (def.hidden || def.scope !== wer.scope) continue;
+                let rows = (topf && topf[def.id]) || [];
+                if (def.minDen && !_recIgnoreThr[def.id]) rows = rows.filter(r => r._den >= def.minDen);
+                const row = rows.find(r => _rekTrifft(r, wer));
+                if (!row) continue;
+                const besser = rows.filter(r => def.asc ? r.value < row.value : r.value > row.value).length;
+                const gleich = rows.filter(r => r.value === row.value).length;
+                out.push({ def, rang: besser + 1, von: rows.length, row, geteilt: gleich > 1 });
+            }
+            return out;
+        }
+        function rekordeKnopf(scope, obj) {
+            const wer = encodeURIComponent(JSON.stringify(_rekWer(scope, obj)));
+            return `<button onclick="rekordeSteckbrief(this)" data-wer="${wer}" title="Rekorde und Platzierungen in den Rekordlisten"
+                    style="flex-shrink:0;font-size:0.7rem;padding:3px 8px;border-radius:6px;background:var(--bg-secondary);border:1px solid var(--border-color);color:var(--text-secondary);cursor:pointer">
+                    🏅 Rekorde
+                </button>
+                <div class="rek-steck" style="display:none;position:absolute;right:0;top:2.5rem;z-index:11;width:min(380px,90vw)"></div>`;
+        }
+        window.rekordeSteckbrief = function (btn) {
+            const p = btn.nextElementSibling, auf = p.style.display !== 'none';
+            p.style.display = auf ? 'none' : 'block'; btn.style.opacity = auf ? '1' : '0.6';
+            if (!auf) _rekPanel(p, JSON.parse(decodeURIComponent(btn.dataset.wer)));
+        };
+        window.rekordeSteckbriefWahl = function (el, feld, wert) {
+            const p = el.closest('.rek-steck'), wer = JSON.parse(decodeURIComponent(p.dataset.wer));
+            if (feld === 'quelle') stATSSource = wert; else _rekSteck.ansicht = wert;
+            _rekPanel(p, wer);
+        };
+        async function _rekPanel(p, wer) {
+            p.dataset.wer = encodeURIComponent(JSON.stringify(wer));
+            const chip = (feld, wert, txt, an) => `<button onclick="rekordeSteckbriefWahl(this,'${feld}','${wert}')" class="px-2 py-0.5 rounded text-xs ${an ? 'btn-primary' : ''}"
+                style="${an ? '' : 'background:var(--bg-secondary);color:var(--text-secondary);'}border:1px solid var(--border-color)">${txt}</button>`;
+            const kopf = `<div class="flex gap-1 flex-wrap mb-1">${chip('quelle', 'all', '🌍 Alles', stATSSource === 'all')}${chip('quelle', 'sim', '🏎️ Simuliert', stATSSource === 'sim')}${chip('quelle', 'real', '📜 Real', stATSSource === 'real')}</div>
+                <div class="flex gap-1 flex-wrap mb-2">${chip('ansicht', 'allzeit', 'Allzeit', _rekSteck.ansicht !== 'aera')}${chip('ansicht', 'aera', 'Ära (Jahrzehnt)', _rekSteck.ansicht === 'aera')}</div>`;
+            const rahmen = inhalt => `<div class="card p-3 rounded-lg text-sm" style="margin-top:8px;max-height:60vh;overflow-y:auto">${kopf}${inhalt}</div>`;
+            let scan = _recordsCache.get(stATSSource);
+            if (!scan) {
+                p.innerHTML = rahmen('<div class="text-tertiary" data-rek-lauf>Rekorde werden berechnet …</div>');
+                if (_rekSteck.laeuft) return;
+                _rekSteck.laeuft = true;
+                try {
+                    const quelle = stATSSource;
+                    const s = await _scanAllRaces(quelle, (done, total, year) => {
+                        const el = p.querySelector('[data-rek-lauf]'); if (el) el.textContent = `Rekorde werden berechnet … Saison ${year} (${done + 1}/${total})`;
+                    });
+                    if (s) _recordsCache.set(quelle, s);
+                } finally { _rekSteck.laeuft = false; }
+                scan = _recordsCache.get(stATSSource);
+                if (!scan) { p.innerHTML = rahmen('<div class="text-tertiary">Keine Rennen für diese Quelle.</div>'); return; }
+            }
+            const { results, defs } = scan;
+            // Laufende Serie: nur Serien-Listen (kind 'streak'), nur wer noch aktiv ist und solange die Quelle bis heute reicht
+            // (wie ▶ läuft in den Karten). Zählrekorde wie Siege haben keine Serie.
+            const _akt = _recordActiveSet(wer.scope === 'team');
+            const _aktiv = _serienOffen() && (wer.keys.some(k => _akt.has(k)) || _akt.has('n:' + wer.name));
+            const serie = (e) => {
+                if (e.def.kind !== 'streak' || !_aktiv || !(e.row.run >= 2)) return '';
+                return (e.row.run === e.row.value && e.row.runFrom === e.row.from)
+                    ? ' <span class="text-xs accent-green" title="Serie läuft noch">▶ läuft</span>'
+                    : ' <span class="text-xs accent-green" title="Laufende Serie, kürzer als die Bestmarke">▶ aktuell ' + e.row.run + ' seit ' + e.row.runFrom + '</span>';
+            };
+            const fmt = (def, r) => def.fmtValue ? def.fmtValue(r) : (def.pct ? (r.value * 100).toFixed(1).replace('.', ',') + ' %' : Math.round(r.value));
+            const zeile = (e, dek) => {
+                const args = `'${e.def.id}','${dek}'`;
+                const platz = e.rang === 1 ? (e.def.neg ? '👎' : '🏅') : e.rang + '.';
+                return `<div class="flex justify-between items-baseline gap-2 py-1 border-t border-custom cursor-pointer" onclick="rekordSprung(this,${args})" title="In der Rekordliste zeigen">
+                    <span style="min-width:1.8rem" class="font-bold ${e.rang === 1 && !e.def.neg ? 'accent-gold' : ''}">${platz}</span>
+                    <span class="flex-1">${e.def.label}${e.geteilt && e.rang === 1 ? ' <span class="text-tertiary text-xs">(geteilt)</span>' : ''}${e.row.detail ? ` <span class="text-tertiary text-xs">${e.row.detail}</span>` : ''}${serie(e)}</span>
+                    <span class="font-bold">${fmt(e.def, e.row)}</span>
+                    <span class="text-tertiary text-xs" style="min-width:4.2rem;text-align:right">${e.rang === 1 ? 'Rekord' : 'Platz ' + e.rang}<br>von ${e.von}</span>
+                </div>`;
+            };
+            const block = (topf, dek) => {
+                const r = _rekRaenge(topf, defs, wer);
+                const rek = r.filter(e => e.rang === 1).sort((a, b) => !!a.def.neg - !!b.def.neg);
+                const plz = r.filter(e => !e.def.neg && e.rang >= 2 && e.rang <= 10).sort((a, b) => a.rang - b.rang);
+                if (!rek.length && !plz.length) return '';
+                return (rek.length ? `<div class="text-xs text-tertiary mt-1">Rekorde</div>${rek.map(e => zeile(e, dek)).join('')}` : '')
+                    + (plz.length ? `<div class="text-xs text-tertiary mt-2">Platzierungen (Top 10)</div>${plz.map(e => zeile(e, dek)).join('')}` : '');
+            };
+            let inhalt;
+            if (_rekSteck.ansicht === 'aera') {
+                const deks = Object.keys(results).filter(k => k !== 'all').map(Number).sort((a, b) => a - b);
+                inhalt = deks.map(d => { const b = block(results[d], d); return b ? `<div class="font-bold mt-2">${d}er</div>${b}` : ''; }).join('');
+            } else inhalt = block(results.all, 'all');
+            p.innerHTML = rahmen((inhalt || `<div class="text-tertiary">Kein Rekord und keine Top-10-Platzierung in dieser Quelle${_rekSteck.ansicht === 'aera' ? ' und in keinem Jahrzehnt' : ''}.</div>`)
+                + '<div class="text-xs text-tertiary mt-2">Klick führt zur Rekordliste.</div>');
+        }
+        // Sprung zur Karte in Statistik › Rekorde, Zeile des Fahrers/Teams hervorgehoben
+        window.rekordSprung = function (el, defId, dek) {
+            const wer = JSON.parse(decodeURIComponent(el.closest('.rek-steck').dataset.wer));
+            _recMarkieren = wer;
+            stATSDecade = dek === 'all' ? 'all' : Number(dek);
+            stATSScope = wer.scope; _recArt = 'all'; _recAnsicht = 'rekorde'; _recNurAktiv.rekorde = false; _recUmgekehrt[defId] = false;
+            stATSSubTab = 'records';
+            if (typeof closeDriverProfile === 'function') try { closeDriverProfile(); } catch (e) {}
+            if (typeof closeTeamProfile === 'function') try { closeTeamProfile(); } catch (e) {}
+            switchTab('stATS');
+            requestAnimationFrame(() => {
+                const k = document.getElementById('rek-' + defId); if (!k) return;
+                k.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+                k.style.outline = '2px solid var(--accent-main)'; k.style.outlineOffset = '2px';
+                setTimeout(() => { k.style.outline = ''; }, 2500);
+            });
+        };
 
         // Quelle „Real" endet am Spielstart: Sobald im Spiel gefahren wurde, sagt sie nichts mehr
         // darüber, ob eine Serie noch läuft.
@@ -39806,7 +39943,9 @@
                 .map(def => _renderRecordCard(def, bucket[def.id] || [], allB[def.id] || [])).join('');
             const span = (laufend || stATSDecade === 'all') ? meta.from + '–' + meta.to : stATSDecade + '–' + (Number(stATSDecade) + 9);
 
-            return head + ansichtBar
+            const markBar = _recMarkieren ? '<div class="text-sm mb-2 flex items-center gap-2 flex-wrap"><span class="text-secondary">Hervorgehoben:</span> <b>'
+                + (_recMarkieren.anzeige || '') + '</b><button onclick="_recMarkieren = null; renderContent()" class="text-xs px-2 py-1 rounded bg-secondary">✕ Markierung aufheben</button></div>' : '';
+            return head + ansichtBar + markBar
                 + '<div class="flex gap-2 mb-2 flex-wrap">' + _scanScopeChips(scopeCounts) + '</div>' + artBar
                 + (laufend ? '' : '<div class="flex gap-2 mb-3 flex-wrap">' + chips + '</div>')
                 + '<div class="text-sm text-tertiary mb-3">Quelle: '
@@ -43144,6 +43283,7 @@ Empfohlene Wertebereiche:
                             </div>
                         ` : ''}
                     </div>
+                    <div style="position:relative;flex-shrink:0">${rekordeKnopf('driver', { id: driverId, histId: driver.histId || stATSId, name: driver.name })}</div>
                 </div>
 
                 ${(() => {
@@ -46354,6 +46494,7 @@ Empfohlene Wertebereiche:
                             </div>
                             <div class="text-sm text-tertiary">${_firstYear || '?'} – ${_lastYear || '?'}</div>
                         </div>
+                        <div style="position:relative;flex-shrink:0;margin-left:auto;align-self:flex-start">${rekordeKnopf('team', { id: team.id, histId: stATSId, name: team.name })}</div>
                     </div>
                     
                     <!-- All-Time StATS -->
@@ -46402,7 +46543,7 @@ Empfohlene Wertebereiche:
                                 <span class="text-2xl">${renderFlag(team.nation, team.name, teamFlagYear)}</span>
                                 <div class="text-3xl font-bold" style="${(f => f ? f + ';display:inline-block;padding:2px 12px;border-radius:6px' : 'color: ' + lesbareTextfarbe(team.color))(teamNamensFeld(getTeamColors(team.id, teamFlagYear, team.color), true))}">${team.name}</div>
                             </div>
-                            ${(() => {
+                            <div class="flex gap-1 items-start" style="position:relative;flex-shrink:0">${rekordeKnopf('team', { id: team.id, histId: stATSId, name: team.name })}${(() => {
                                 const tHistCheck = (GAME_STATE.history || []).some(s => (s.teams || []).some(t => t.id === team.id || (stATSId && t.histId === stATSId)));
                                 if (!tHistCheck) return '';
                                 const tHist2 = [];
@@ -46431,7 +46572,7 @@ Empfohlene Wertebereiche:
                                     📈 Verlauf
                                 </button>
                                 <div style="display:none;position:absolute;right:0;top:2.5rem;z-index:10;width:min(340px,85vw)">${panelHtml}</div>`;
-                            })()}
+                            })()}</div>
                         </div>
                         ${!isCurrentlyActive ? `<div class="text-sm text-secondary mb-1">${GAME_STATE.currentYear} nicht mehr am Start</div>` : `
                         <div class="text-sm text-secondary mb-1">
