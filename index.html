@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.121</title>
+    <title>F1 RPG v0.9.21.122</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.121 (aktuell) - 21.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.122 (aktuell) - 21.12.2026</div>
+                            <div>&#8226; FIX: Altersrekorde jüngster und ältester Sieger und Polesetter zählen auch Zukunftssaisons (vom Spiel festgelegte Renntage galten als geschätzt und fielen heraus)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.121 - 21.12.2026</div>
                             <div>&#8226; NEU: Rekorde und Platzierungen in den Rekordlisten im Fahrer- und Team-Steckbrief (Knopf oben rechts), umschaltbar auf Ära, laufende Serien gekennzeichnet, Klick springt zur Rekordliste</div>
                             <div class="font-bold text-slate-400">v0.9.21.120 - 21.12.2026</div>
                             <div>&#8226; FIX: Fahrer-IDs werden garantiert eindeutig vergeben, auch bei vielen neuen Fahrern im selben Moment und bei Namensvettern</div>
@@ -4788,7 +4790,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.121';
+        const VERSION = '0.9.21.122';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -39064,7 +39066,10 @@
                 }
             };
             const ageAt = (key, dateStr, dateApprox) => {
-                if (!dateStr || dateApprox) return null;      // konstruierter Renntag zählt nicht
+                // Konstruierte Renntage (Zukunftssaisons, _synthRaceDates) zählen voll: in der Fiktion legt das Spiel den
+                // Tag fest, wie den Geburtstag erfundener Fahrer (getDriverBirthDate). Bis v0.9.21.121 verworfen — dann
+                // standen bei jüngster/ältester Sieger und Polesetter nach dem echten Kalender nur reale Fahrer (Nutzer 21.12.2026).
+                if (!dateStr) return null;
                 const dob = dobOf(key);
                 if (!dob || !dob.date || dob.approx) return null;  // 01.01.-Platzhalter zählt nicht
                 return _ageParts(dob.date, dateStr);
