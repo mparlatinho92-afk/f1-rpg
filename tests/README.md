@@ -825,3 +825,6 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 
 ## Alters-Rekorde und konstruierte Renntage — `alters-rekorde-renntag.js` (21.12.2026)
 Browser. `node tests/alters-rekorde-renntag.js <Spielstand.json> [index.html]`. Rekord-Scan zweimal: normal und mit jedem simulierten Rennen als konstruierter Renntag (wie Zukunftssaisons). Die sechs Alters-Listen müssen gleich sein. Mit zweitem Argument eine alte index.html (A/B). ~1 min.
+
+## Pace-Abbau nach Alter in die Zukunft — `alter-abbau-dauerlauf.js` (21.12.2026)
+sim-core. `SIMCORE_FROM_INDEX=1 node tests/alter-abbau-dauerlauf.js [Start=2025] [Saisons=60] [MessAb=Start+15]`. Pace-Δ zum Folgejahr je Altersband (alle / Spitze), Weltmeister-Alter, Karrierelänge, Alter der Spitzenfahrer in der letzten Saison — mit den realen Werten in der Ausgabe. 120 Saisons ≈ 26 s; 4 Läufe parallel, Spanne berichten (ein Lauf streut bei 35+ um 1–3 Punkte). Ohne `SIMCORE_FROM_INDEX` = letzter Monolith (A/B). Varianten ohne Code-Eingriff über `SIMCORE_PATCH`.

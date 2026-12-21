@@ -6389,6 +6389,37 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 21.12.2026 (6): Pace-Abbau im Alter zu früh, zu steil, für alle gleich (`alter-abbau-dauerlauf.js`, eingebaut)
+Nutzer (500-Saisons-Stand 2024–2523): ältester generierter Weltmeister 32/33, kaum Karrieren über 15 Jahre, „ab einem Alter baut jeder ab".
+**Real (PACE_RATINGS 1980–2025, Pace-Δ zum Folgejahr, nur wer weiterfährt):** 26–28 ±0 · 29–31 −1,1 · 32–34 −1,1 · 35–37 −1,4 · 38+ −4,1. Weltmeister-Alter P10/P50/P90/Max 24/30/35/39. Karrieren (Debüt 1980–2005) ≥ 15 Saisons 6,3 %, Spitze (Peak ≥ P90) Alter in der letzten Saison P50 38, Max 43.
+**500-Saisons-Stand (ab 2060):** 29–31 **−3,6** · 32–34 **−7,1** · 35–37 −6,6; Spitzenfahrer verlieren von 29 bis 35 Ø 31 Punkte zum eigenen Peak. Weltmeister 25/28/31/**33**, ≥ 15 Saisons **0,8 %**, Spitze letzte Saison P50 34, Max 38. Abgänge ab 32: 221 Entlassungen, 17 Alters-Rücktritte — sie gehen, weil sie zu langsam sind, nicht wegen des Alters.
+**Ursache:** `ageDeclineRate` setzte am Ära-Median `ERA_RETIREMENT_AGE` + 1 ein (Zukunft: 29) — dem rechtszensierten Wert, den Rücktritt und `_noRenew` seit 10.10.2026 um `ERA_ALTERSKURVE_SPAETER` (+4 ab 2015) verschoben bekamen, der Pace-Abbau nicht. Anstieg 1,1 je Jahr über dem Einsatz kam zum Karriere-Verfall (2,2/Jahr ab Karrierejahr 5) hinzu. Jeder Fahrer mit derselben Uhr.
+**Eingebaut:** Einsatz + `ERA_ALTERSKURVE_SPAETER`; `biologischeUhr(driver)` — fester Versatz je Fahrer (Hash von histId/ID/Name, Dreieck ±3 Jahre); `AGE_DECLINE_SLOPE` 1,1 → 0,4.
+`alter-abbau-dauerlauf.js 2025 120 2045`, je 2–4 Läufe (Spanne), Δ alle 29–31 / 32–34 / 35–37 / 38+ · Weltmeister P50/P90/Max · ≥ 15 Saisons · Spitze letzte Saison P50/Max:
+| Stand | Δ | Weltmeister | ≥ 15 | Spitze Ende |
+|---|---|---|---|---|
+| vorher (4 Läufe) | −3,6 / −7,1 / −6 bis −9 / – | 28 / 30–31 / 32–33 | 0,8–1,4 % | 34–35 / 37–38 |
+| Einsatz + Uhr, Anstieg 1,1 (4) | −1,5 / −3,4 / −5,6 / −4 bis −7 | 28 / 30–32 / 33–34 | 3,2–5,7 % | 36–37 / 39–43 |
+| Anstieg 0,6 (2) | −1,5 / −2,9 / −4,2 / −5,4 | 29 / 32 / 34–35 | 4,3–4,9 % | 36–37 / 40–42 |
+| **Anstieg 0,4 (2, eingebaut)** | −1,6 / −2,6 / −3,6 / −4,2 | 27–28 / 31–32 / 34–37 | 5,1–6,7 % | 36–37 / 40–44 |
+| real | −1,1 / −1,1 / −1,4 / −4,1 | 30 / 35 / 39 | 6,3 % | 38 / 43 |
+- **Rest-Abstand mit Anstieg 0,4:** 32–37 um 1,5–2 Punkte/Jahr zu steil, Weltmeister P90 31–32 statt 35. Den Boden setzt der altersunabhängige Karriere-Verfall `PACE_CAREER_DECLINE` 2,2 (Anstieg 0,6 → 0,4 bringt bei 32–34 nur noch 0,3).
+- **Karriere-Verfall 2,2 → 1,0 (Nutzer: „das noch angehen", eingebaut):** Dauerlauf 2025 + 120, je 2 Läufe, Δ 29–31 / 32–34 / 35–37 / 38+ · Weltmeister P10/P50/P90/Max · ≥ 15 Saisons · Spitze Ende P50/Max:
+  | Verfall | Δ | Weltmeister | ≥ 15 | Spitze Ende |
+  |---|---|---|---|---|
+  | 2,2 | −1,6 / −2,6 / −3,6 / −4,2 | 24–26 / 27–28 / 31–32 / 34–37 | 5,1–6,7 % | 36–37 / 40–44 |
+  | 1,5 | −1,0 / −2,0 / −2,9 / −3,9 | 25 / 29 / 32–33 / 33–36 | 7,5–9,8 % | 37–38 / 42–43 |
+  | **1,0** | −0,6 / −1,5 / −2,4 / −3,5 | 25–26 / 29–30 / 34 / 36–38 | 8,2–9,3 % | 37–38 / 42–43 |
+  | real | −1,1 / −1,1 / −1,4 / −4,1 | 24 / 30 / 35 / 39 | 6,3 % | 38 / 43 |
+  `karriere-peak-sim.js 1980 90` (je 2 Läufe, n 43–57 Karrieren): Pace je Karrierejahr 6 → 10 in % des Peaks mit 2,2 100 → 89, mit 1,0 100 → 96, **real 94 → 90** (je −4 Punkte bei 1,0 und real). „Abbau nach dem Zenit" 1,33–1,45 → 0,69–0,75 /Jahr (real 2,95 — Regression zur Mitte, s. o.). Sieg in der letzten Saison 3,8–5,3 → 7,0–16,7 % (real 8,4), Formstand am Ende 23–28 → 25–33 % (real 22). Der Code-Kommentar „1,5 in jeder Kennzahl schlechter" stammt vom alten Altersabbau und gilt nicht mehr.
+  **Inflation?** Feld-Pace je 20 Jahre über 200 Saisons (2 Läufe je Variante): 2,2 Ø 76–80 / Top 5 88–94, 1,0 Ø 78–82 / Top 5 89–95 — Niveau ~2 Punkte höher, kein Davonlaufen. `karriere-peak-sim` meldet Drift 1980er → 2060er +1,0/+2,2 (2,2) und +3,6/+4,4 (1,0).
+  Historisch (Einzelläufe mit 1,0): ab 1980 Δ −1,2 / −2,3 / −1,9 / −1,7, Weltmeister 25/29/36/39; ab 1950 −0,3 / −1,1 / −2,2 / −1,8, Weltmeister 24/31/36/44. Reale Fahrer nach dem Datenende: Verstappen 96 (28) → 84 (37), Russell 97 (27) → 84 (37).
+  ⚠ Rest: 35–37 noch ~1 Punkt/Jahr steiler als real, 29–31 jetzt etwas flacher; ≥ 15 Saisons leicht über real.
+- **Historisch** (Einzelläufe, A/B Monolith v0.9.21.122 gegen Arbeitskopie): ab 1980 Δ 29–31 / 32–34 / 35–37 / 38+ −1,5/−1,5/−1,5/−5,2 → −1,7/−2,3/−2,2/−1,2, Weltmeister 28/35/39 → 30/34/38; ab 1950 −0,4/−0,9/−1,3/−3,7 → −0,1/−1,1/−2,7/−2,3, Weltmeister 30/35/48 → 31/36/47. Im Rauschen bis auf 38+ (n 15–85), dort jetzt flacher; über 40 greift weiter `ageCeiling`.
+- Reale Fahrer nach dem Datenende (`pace-dauerlauf.js 2025 11 2`): Verstappen 96 (28) → 73 (37), vorher 62 mit 35 (BEFUNDE 26.11.2026). `ticker-paritaet --alle 40` erfüllt.
+- **Messfalle:** Im Dauerlauf schreibt sim-core keine `GAME_STATE.history` — Weltmeister aus `driverStandings` vor `processSeasonEndEvents` nehmen. Generierte Stammfahrer gibt es erst ab ~2035 → Messung ab Start + 15.
+- ⚠ Beide Seiten zählen nur, wer im Folgejahr noch fährt (Auslese: wer abbaut, fliegt) — für den Vergleich gleich, absolut zu günstig.
+
 ### 21.12.2026 (5): Alters-Rekorde ohne Zukunftssaisons (`alters-rekorde-renntag.js`)
 Nutzer (500-Saisons-Stand bis 2524): bei einigen Alters-Rekorden nur reale Fahrer. **Ursache war die Rekordrechnung, nicht die Simulation:** Zukunftssaisons bekommen ihre Renntage aus `_synthRaceDates` (gleichmäßig im Monat, `_dateSynth`), und `_mkAge` verwarf jedes Rennen mit konstruiertem Tag. Jüngster/ältester **Rennsieger und Polesetter** sahen deshalb kein Rennen nach dem echten Kalender. **Weltmeister-Alter waren nie betroffen** (hängen am Entscheidungstag `titleClinch`, nicht als geschätzt markiert) — dass dort generierte Champions nur 32–33 Jahre erreichen, ist eine Frage von Abbau und Karriereende, nicht der Rechnung.
 - Fix: konstruierte Renntage zählen voll, wie der feste Geburtstag erfundener Fahrer (`getDriverBirthDate`). Kein Eingriff in Spielstände; der Scan rechnet neu.
