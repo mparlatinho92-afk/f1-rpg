@@ -6389,6 +6389,26 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 22.12.2026: Dev-Modus im Fahrer-Steckbrief (`dev-modus.js`, eingebaut)
+
+Sheet: „nur für Index: Dev-Modus … Bewertung und Ansehen der aktuellen Saison und Vertragslänge aktueller Vertrag beliebig
+manipulierbar“, je mit Hinweis. Nutzer 22.12.2026: Hinweis = Erklärtext am Eingabefeld **und** Vermerk „🛠 Dev“ am Wert;
+Bewertung bleibt bis Saisonende fest.
+
+- **Erkennung ohne manage-v-Eingriff:** `IST_ENTWICKLUNG` = es gibt ein `<script src="data/…">`. manage-v inliniert alle
+  data-Dateien, der Monolith v0.9.21.123 hat 0 solche Tags. `sim-core.js` liefert für `querySelector` ein Schein-Element →
+  zusätzlich `getAttribute('src')` prüfen, sonst wäre der Dev-Modus dort „an“ (harmlos, aber falsch).
+- **Bewertung:** Eine Stelle reicht — `evaluateDriverPerformance` (22 Aufrufer: Steckbrief, Vertragsstatus, Markt,
+  `updateDriverCareerScores`, `prepareSeasonEndSnapshot`). `skalierteBeurteilung` hat sonst nur Ansehen (eigener Saisonwert)
+  und Archiv-Nachrechnung als Aufrufer. Grenze: vor dem ersten Wochenende liefert die Funktion `null` (keine Rennen), der
+  gesetzte Wert greift erst danach — steht im Erklärtext.
+- **Ansehen/Vertrag** werden direkt gesetzt; der Vermerk gilt, solange `reputation`/`contractEnd` gleich dem gesetzten Wert
+  ist (Saisonende-EMA bzw. Vertragslogik beendet ihn von selbst). „Zurück“ stellt den alten Wert nur her, solange das Spiel
+  ihn nicht weitergeschrieben hat.
+- Test 2025_R8 (Pérez): Bewertung 50 → 88 in `evaluateDriverPerformance`, `saisonBewertung` und Saisonende-Score; Ansehen
+  64 → 15, Vertrag 2025 → 2029; 8 Vermerke (5 Anzeigen + 3 in der Karte); Zurücksetzen stellt 50/64/2025 her; Eingaben
+  140 bzw. Vorjahr abgewiesen; pageerror 0. `ticker-paritaet.js --alle 40`: erfüllt.
+
 ### 21.12.2026 (6): Pace-Abbau im Alter zu früh, zu steil, für alle gleich (`alter-abbau-dauerlauf.js`, eingebaut)
 Nutzer (500-Saisons-Stand 2024–2523): ältester generierter Weltmeister 32/33, kaum Karrieren über 15 Jahre, „ab einem Alter baut jeder ab".
 **Real (PACE_RATINGS 1980–2025, Pace-Δ zum Folgejahr, nur wer weiterfährt):** 26–28 ±0 · 29–31 −1,1 · 32–34 −1,1 · 35–37 −1,4 · 38+ −4,1. Weltmeister-Alter P10/P50/P90/Max 24/30/35/39. Karrieren (Debüt 1980–2005) ≥ 15 Saisons 6,3 %, Spitze (Peak ≥ P90) Alter in der letzten Saison P50 38, Max 43.

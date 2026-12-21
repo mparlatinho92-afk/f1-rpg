@@ -823,6 +823,9 @@ Messfalle: Die Anzahl Vornamen zählt jeden ziehbaren Namen, auch mit winzigem G
 ## Rekorde im Steckbrief — `rekorde-steckbrief.js` (21.12.2026)
 Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--bild=Datei.png]`. Rechnet den Rekord-Scan, nimmt Platz 1 und Platz 4 ausgewählter Listen (Poles, Siegesserie, Siegquote, Hattricks, jüngster Sieger, Team-Siege, Team-Siegquote, Doppelsiege), öffnet deren Steckbrief, klickt „🏅 Rekorde" und vergleicht jede Zeile (Liste, Rang, „von N") mit einem unabhängig gerechneten Rang; prüft das Kennzeichen laufender Serien (nur Serien-Listen, gegen run/runFrom des Scans), die Ära-Ansicht und den Sprung zu Statistik › Rekorde. Laufzeit je Spielstand ~1–2 min (der Scan dominiert). Zwei Spielstände parallel starten.
 
+## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
+Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
+
 ## Alters-Rekorde und konstruierte Renntage — `alters-rekorde-renntag.js` (21.12.2026)
 Browser. `node tests/alters-rekorde-renntag.js <Spielstand.json> [index.html]`. Rekord-Scan zweimal: normal und mit jedem simulierten Rennen als konstruierter Renntag (wie Zukunftssaisons). Die sechs Alters-Listen müssen gleich sein. Mit zweitem Argument eine alte index.html (A/B). ~1 min.
 
