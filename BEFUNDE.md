@@ -6389,6 +6389,15 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 21.12.2026 (4): Rekorde im Steckbrief (`rekorde-steckbrief.js`)
+Knopf „🏅 Rekorde" oben rechts in Fahrer- und Team-Steckbrief (auch im Zweig „Ehemaliges Team"). Kein zweiter Rechenweg: das Fenster liest `_recordsCache` des Reiters Statistik › Rekorde, rechnet beim ersten Öffnen selbst und legt das Ergebnis dort ab.
+- **Rekord** = Platz 1 einer Liste (geteilt markiert, negative mit 👎); **Platzierung** = Platz 2–10 in positiven Listen. Rang im Wettkampf-Sinn: 1 + Zahl der Einträge mit besserem Wert. Quoten mit Mindestmenge zählen nur Einträge über der Schwelle, sonst wiche der Rang von der Karte ab.
+- **Ära** = je Jahrzehnt-Topf des Scans; Serien über eine Dekadengrenze stehen wie in den Karten in beiden Jahrzehnten.
+- Messung: Spielstand 2025 (Quelle Alles) 8 Steckbriefe / 72 Zeilen, Spielstand 1978 (Quelle Simuliert) 10 / 110 Zeilen, je **0 Abweichungen** gegen einen unabhängig gerechneten Rang (erste Zeile gleichen Werts in der sortierten Liste). Sprung zu Statistik › Rekorde mit hervorgehobener Zeile geprüft, pageerror 0.
+- **Laufende Serien** (Nutzerwunsch): nur bei Serien-Listen (Siegesserie, Punkte in Folge, Team-Siegesserie), nie bei Zählrekorden. „▶ läuft" = die Bestmarke selbst läuft noch; „▶ aktuell N seit J" = eine kürzere Serie ab 2 läuft. Nur für Aktive und nur, wenn die Quelle bis heute reicht (`_serienOffen`, wie die Karten). Gemessen: 2025 1 Kennzeichen (Gennaro, Punkte in Folge aktuell 3), 1978 3 (Lauda 2×, Tyrrell), 0 Abweichungen vom Scan. Der Fall „▶ läuft" (Bestmarke läuft) kam in beiden Spielständen bei den Testkandidaten nicht vor, die Bedingung ist dieselbe wie in den Karten.
+- **Messfalle:** Ein Team ohne Spielsaison (Vanwall im Spielstand 2025) rendert über den Zweig `_ehemalig` mit eigenem Kopf — der Knopf fehlte dort zuerst. Testkandidaten deshalb immer auch aus realen Teams ziehen.
+- **Negativ:** Aktive Knöpfe über `lesbareTextfarbe(--accent-main)` lieferten blasse Schrift auf Blau; die Klasse `btn-primary` ist lesbar.
+
 ### 21.12.2026 (3): Fahrer-IDs eindeutig absichern (`fahrer-ids.js`)
 
 - **Spielstände** (11 Stände im Download-Ordner, rund 2.300 IDs der Arten gen/exp/custom/reserve): 0 IDs mit zwei Personen, 0 Namensvettern (gleicher Name, verschiedenes Geburtsjahr). Aber 98 % der IDs teilen ihre Millisekunde mit anderen, beim Saisonwechsel bis zu 39 in derselben (Spielstand 1964, 2025: 21). Eindeutig blieben sie nur durch Zufallszahl (reserve bis 1.000, gen bis 10.000) und Namenskürzel — Namensvettern und echte Fahrer mit gleichem Kürzel (JACKIE = Stewart und Oliver) teilen das Kürzel.
