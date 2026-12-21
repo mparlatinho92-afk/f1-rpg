@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.122</title>
+    <title>F1 RPG v0.9.21.123</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.122 (aktuell) - 21.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.123 (aktuell) - 21.12.2026</div>
+                            <div>&#8226; FIX: Pace-Abbau im Alter setzt später und sanfter ein, jeder Fahrer hat eine eigene biologische Uhr (±3 Jahre), Karriere-Verfall 2,2 → 1,0 pro Jahr — Weltmeister bis Mitte 30, längere Karrieren</div>
+                            <div class="font-bold text-slate-400">v0.9.21.122 - 21.12.2026</div>
                             <div>&#8226; FIX: Altersrekorde jüngster und ältester Sieger und Polesetter zählen auch Zukunftssaisons (vom Spiel festgelegte Renntage galten als geschätzt und fielen heraus)</div>
                             <div class="font-bold text-slate-400">v0.9.21.121 - 21.12.2026</div>
                             <div>&#8226; NEU: Rekorde und Platzierungen in den Rekordlisten im Fahrer- und Team-Steckbrief (Knopf oben rechts), umschaltbar auf Ära, laufende Serien gekennzeichnet, Klick springt zur Rekordliste</div>
@@ -4790,7 +4792,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.122';
+        const VERSION = '0.9.21.123';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -7618,14 +7620,35 @@
         // Hoeher NICHT ohne neue Messung — daruber schiesst man ueber den real
         // belegten Abbau hinaus.
         const PACE_PEAK_YEAR      = 4;    // Zenit im vierten F1-Jahr
-        const PACE_CAREER_DECLINE = 2.2;  // Potenzial-Verfall pro Jahr danach
+        // 21.12.2026: 2,2 → 1,0. Mit der späteren, je Fahrer versetzten Altersrate (ageDeclineRate) war 2,2 der
+        // altersunabhängige Boden: Δ 32–34 −2,6 statt real −1,1, Weltmeister P90 31–32 statt 35. Mit 1,0 (Dauerlauf ab 2025,
+        // 2 × 120 Saisons) 29–31 −0,6 / 32–34 −1,4 / 35–37 −2,4 / 38+ −3,5, Weltmeister 29–30 / 34 / 36–38 (real 30/35/39);
+        // karriere-peak-sim 1980+90: Karrierejahr 6 → 10 100 → 96 % des Peaks (real 94 → 90, mit 2,2: 100 → 89).
+        // Feld-Pace über 200 Saisons stabil, Ø ~2 Punkte höher (BEFUNDE.md 21.12.2026 (6)).
+        const PACE_CAREER_DECLINE = 1.0;  // Potenzial-Verfall pro Jahr danach
 
         const AGE_DECLINE_OFFSET = 1;    // Zenit-Ende = ERA_RETIREMENT_AGE + 1 (steiler: 40er klar unter Rivalen)
-        const AGE_DECLINE_SLOPE  = 1.1;  // Pace-Verlust/Jahr je Jahr über dem Zenit
+        const AGE_DECLINE_SLOPE  = 0.4;  // Pace-Verlust/Jahr je Jahr über dem Zenit (1,1 bis 21.12.2026: Δ 32–34 −7,1 statt real −1,1)
         const AGE_DECLINE_CAP    = 9;    // Deckel Verfall/Jahr
-        function ageDeclineRate(age, year) {
+        // Biologische Uhr (21.12.2026, Nutzer: „nicht jeder baut ab demselben Alter ab"): fester Versatz je Fahrer,
+        // aus histId/ID/Name gehasht, Dreieck zwischen −UHR und +UHR (Summe zweier Gleichverteilungen). Gleicher Fahrer,
+        // gleicher Versatz in jeder Saison und jedem Spielstand — kein Würfel, der zwischen Saisons springt.
+        const AGE_DECLINE_UHR = 3;
+        function biologischeUhr(driver) {
+            const k = driver && String(driver.histId || driver.id || driver.name || '');
+            if (!k) return 0;
+            let h = 2166136261;
+            for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+            const u1 = (h & 0xffff) / 0xffff, u2 = (h >>> 16) / 0xffff;
+            return (u1 + u2 - 1) * AGE_DECLINE_UHR;
+        }
+        // Einsatz wie Alters-Rücktritt und Nicht-Verlängerung: ab 2015 um ERA_ALTERSKURVE_SPAETER später (21.12.2026).
+        // Vorher hing der Pace-Abbau am rechtszensierten Ära-Median allein — 500 Saisons: Δ 29–31 −3,6 / 32–34 −7,1
+        // (real −1,1 / −1,1), ältester generierter Weltmeister 33 (BEFUNDE.md 21.12.2026 (6)).
+        function ageDeclineRate(age, year, driver) {
             if (!age || age <= 0) return 0;
-            const peakEnd = (getEraValue(ERA_RETIREMENT_AGE, year) || 30) + AGE_DECLINE_OFFSET;
+            const spaeter = (typeof ERA_ALTERSKURVE_SPAETER !== 'undefined') ? getEraValue(ERA_ALTERSKURVE_SPAETER, year) || 0 : 0;
+            const peakEnd = (getEraValue(ERA_RETIREMENT_AGE, year) || 30) + AGE_DECLINE_OFFSET + spaeter + biologischeUhr(driver);
             const over = age - peakEnd;
             if (over <= 0) return 0;
             return Math.min(AGE_DECLINE_CAP, over * AGE_DECLINE_SLOPE);
@@ -31640,7 +31663,7 @@
                                 // Ära-relative Altersbremse (HOCH#3) dominiert für überalterte Fahrer:
                                 // ein durchgehend startender Veteran rostet nicht (gap≈1), fällt aber
                                 // biologisch – sonst Champions mit 40/41 (Schumi-Befund).
-                                const _ageRate = ageDeclineRate(driver.birthYear ? newYear - driver.birthYear : 0, newYear);
+                                const _ageRate = ageDeclineRate(driver.birthYear ? newYear - driver.birthYear : 0, newYear, driver);
                                 // Nach dem Datenende mit offener Karriere (reicht bis ans Datenende, wie
                                 // processSeasonEndEvents) fährt der Fahrer weiter: kein Rost für das laufende
                                 // Jahr (Abstand ≈ 1), nur für echte Pausen darüber; Alter wie beim generierten
@@ -31705,7 +31728,7 @@
                     // realen und generierten Fahrern. Aufbau unter dem Zenit via developDriverPace.
                     const age = driver.birthYear ? newYear - driver.birthYear : 30;
                     const pot = driver.potentialPace || Math.min(98, driver.pace + 15);
-                    const _ageRate = ageDeclineRate(age, newYear);
+                    const _ageRate = ageDeclineRate(age, newYear, driver);
                     if (_ageRate > 0) {
                         driver.pace = Math.max(50, driver.pace - _ageRate);
                         // v0.9.18.5: das POTENZIAL muss mitfallen. Vorher sank hier
@@ -31742,7 +31765,7 @@
                 if (!d.birthYear) return;
                 if (d.histId && typeof PACE_RATINGS !== 'undefined'
                     && PACE_RATINGS[d.histId]?.[String(newYear)]) return;
-                const _r = ageDeclineRate(newYear - d.birthYear, newYear);
+                const _r = ageDeclineRate(newYear - d.birthYear, newYear, d);
                 if (_r > 0) {
                     d.pace = Math.max(45, (d.currentPace || d.pace || 70) - _r);
                     d.currentPace = d.pace;
