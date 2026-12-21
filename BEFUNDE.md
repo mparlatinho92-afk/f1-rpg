@@ -6389,6 +6389,13 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 21.12.2026 (5): Alters-Rekorde ohne Zukunftssaisons (`alters-rekorde-renntag.js`)
+Nutzer (500-Saisons-Stand bis 2524): bei einigen Alters-Rekorden nur reale Fahrer. **Ursache war die Rekordrechnung, nicht die Simulation:** Zukunftssaisons bekommen ihre Renntage aus `_synthRaceDates` (gleichmäßig im Monat, `_dateSynth`), und `_mkAge` verwarf jedes Rennen mit konstruiertem Tag. Jüngster/ältester **Rennsieger und Polesetter** sahen deshalb kein Rennen nach dem echten Kalender. **Weltmeister-Alter waren nie betroffen** (hängen am Entscheidungstag `titleClinch`, nicht als geschätzt markiert) — dass dort generierte Champions nur 32–33 Jahre erreichen, ist eine Frage von Abbau und Karriereende, nicht der Rechnung.
+- Fix: konstruierte Renntage zählen voll, wie der feste Geburtstag erfundener Fahrer (`getDriverBirthDate`). Kein Eingriff in Spielstände; der Scan rechnet neu.
+- Messung (jedes simulierte Rennen künstlich als konstruiert markiert, Quelle Simuliert): Spielstand 1978 alt Sieger 38→**0**, Pole 35→**0**, Titel 8→8; neu alle 6 Listen identisch. Spielstand 2025 neu identisch (Sieger 66, Pole 59, Titel 17). pageerror 0.
+- **500-Saisons-Stand (2024–2523, Quelle Simuliert):** Einträge in den Listen alt → neu: jüngster/ältester Sieger 7 → **763** (756 davon nach 2026), Polesetter 5 → **724**, Weltmeister 215 → 215 (unverändert). Rechenzeit 17 s.
+- **Beobachtung für den offenen Alters-Punkt** (gleicher Stand, nach dem Fix): ältester generierter Sieger **34 J** (Hamilton 40 J ist real, 2025), ältester Polesetter 35 J, ältester Weltmeister 33 J (Røed 2340), die nächsten vier 32 J. Jüngste: Sieger/Pole 18 J, Weltmeister 21 J. In 500 Jahren gewinnt also niemand über 34 — die Obergrenze kommt aus Abbau/Karriereende, nicht aus der Rekordrechnung.
+
 ### 21.12.2026 (4): Rekorde im Steckbrief (`rekorde-steckbrief.js`)
 Knopf „🏅 Rekorde" oben rechts in Fahrer- und Team-Steckbrief (auch im Zweig „Ehemaliges Team"). Kein zweiter Rechenweg: das Fenster liest `_recordsCache` des Reiters Statistik › Rekorde, rechnet beim ersten Öffnen selbst und legt das Ergebnis dort ab.
 - **Rekord** = Platz 1 einer Liste (geteilt markiert, negative mit 👎); **Platzierung** = Platz 2–10 in positiven Listen. Rang im Wettkampf-Sinn: 1 + Zahl der Einträge mit besserem Wert. Quoten mit Mindestmenge zählen nur Einträge über der Schwelle, sonst wiche der Rang von der Karte ab.
