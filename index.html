@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.124</title>
+    <title>F1 RPG v0.9.21.125</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.124 (aktuell) - 22.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.125 (aktuell) - 24.12.2026</div>
+                            <div>&#8226; NEU: Echte Jahre mit hoechstens 2 Meldungen setzen die Pace nicht mehr fest, Alter und Rost laufen weiter</div>
+                            <div>&#8226; FIX: Historisches Karriereende greift auch im Reserve-Pool (keine Comebacks Jahre nach dem echten Ende)</div>
+                            <div>&#8226; FIX: Abgaenge in den Pool beim Saisonwechsel stehen im Saisonarchiv</div>
+                            <div>&#8226; FIX: Ersatz nach Todesfall oder Entlassung steht in der Chronik nur noch einmal</div>
+                            <div class="font-bold text-slate-400">v0.9.21.124 - 22.12.2026</div>
                             <div>&#8226; NEU: Dev-Modus (nur index.html): Bewertung, Ansehen und Vertragsende im Fahrer-Steckbrief setzbar, mit Erklaertext und Vermerk am Wert</div>
                             <div>&#8226; FIX: Training-Reiter im Rennfenster hatte als einziger einen Knopf-Rahmen</div>
                             <div class="font-bold text-slate-400">v0.9.21.123 - 21.12.2026</div>
@@ -4795,7 +4800,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.124';
+        const VERSION = '0.9.21.125';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11496,6 +11501,7 @@
             });
             const back = GAME_STATE.drivers.filter(d => d._gridFiller && !_istTot(d));
             back.forEach(d => {
+                _abgangInsArchiv(d, d.team, 'Aushilfe, Einsatz beendet');
                 d.team = null; d.isPrivateer = false; d._gridFiller = false;
                 d._tailFiller = false;   // sonst schleppt die Markierung sich ueber Jahre mit
                 d.scheduledRaces = null; d.isReserve = true;
@@ -11602,6 +11608,7 @@
         function pruneZeroEntryDrivers(year) {
             const removed = _findZeroEntryDrivers(GAME_STATE.drivers, GAME_STATE.teams, GAME_STATE.races);
             removed.forEach(d => {
+                _abgangInsArchiv(d, d.team, `keine Meldung für ${year}`);
                 d.team = null; d.scheduledRaces = null; d.isReserve = true;
                 d.isPrivateer = false; d.homeOnly = false;
                 if (!(GAME_STATE.reservePool || []).find(x => x.id === d.id)) {
@@ -12739,7 +12746,7 @@
                 Object.assign(p, { status: 'active', team: null, isPrivateer: false, isReserve: true, poolGroup: 'A',
                     dismissedFromSim: true, scheduledRaces: null, lastRacedYear: p.lastRacedYear || seit, _comeback: nextYear,
                     _dismissedFromTeam: null, _movedThisSeason: false });
-                const pr = p.histId && typeof PACE_RATINGS !== 'undefined' ? PACE_RATINGS[p.histId]?.[String(nextYear)] : null;
+                const pr = p.histId ? echterJahreswert(p.histId, nextYear, p.currentPace ?? p.pace) : null;
                 if (pr) { p.pace = pr[0]; p.currentPace = pr[0]; p.potentialPace = pr[1]; }
                 else {
                     // Rost: 2 Pace je Saison Pause
@@ -17782,7 +17789,7 @@
             driver.debutYear = driver.debutYear || GAME_STATE.currentYear;
             // PACE_RATINGS beim Einsetzen aktualisieren (Pool-Wert könnte veraltet sein)
             if (driver.histId && typeof PACE_RATINGS !== 'undefined') {
-                const _prAssign = PACE_RATINGS[driver.histId]?.[String(GAME_STATE.currentYear)] ?? null;
+                const _prAssign = echterJahreswert(driver.histId, GAME_STATE.currentYear, driver.currentPace ?? driver.pace);
                 if (_prAssign) {
                     driver.pace = _prAssign[0] - folgeschadenAbzug(driver);
                     driver.currentPace = driver.pace;
@@ -24675,6 +24682,7 @@
             updateDriverReputations();       // Welle 2: Reputation VOR processTeamChanges aktualisieren
             processDriverPaceDevelopment();
             checkCareerEnds();
+            poolKarriereEnden();
 
             // === KONSTRUKTEUR-AUFLÖSUNG: Stirbt mit Gründer ===
             // Wenn Gründerfahrer nicht mehr aktiv → restliche Fahrer werden Free Agents
@@ -27602,6 +27610,35 @@
             return COCKPIT_BINDUNG_TOP + (1 - COCKPIT_BINDUNG_TOP) * p;
         }
 
+        // === HISTORISCHES KARRIEREENDE AUCH IM POOL (23.12.2026, tests/stilles-verschwinden.js) ===
+        // checkCareerEnds sieht nur Fahrer mit Cockpit. Wer nach seinem echten letzten Jahr ohne Sitz im Pool lag,
+        // blieb dort bis zur Altersgrenze und kam Jahre später zurück: Nutzerstand 1980 John Miles (real bis 1970)
+        // 1979 mit 6 Rost bei Alfa, 19 Comebacks nach ≥ 4 Jahren, alle nach dem echten Ende; Start 1966, 2 × 6 Saisons
+        // im Schnitt 6,3 solche Pool-Geister je Saison. Gleiche Staffel wie im Feld, aber erst NACH dem echten Ende
+        // (davor kann er real noch fahren) und ohne Erfolgsdämpfung: im Pool hält kein Cockpit.
+        function poolKarriereEnden() {
+            if (!simRule('careerEnd') || typeof HIST_DRIVERS === 'undefined') return 0;
+            const jahr = GAME_STATE.currentYear, chance = [0, 0.62, 0.83];
+            let n = 0;
+            for (const d of GAME_STATE.reservePool || []) {
+                if (!d || !d.histId || (d.status && d.status !== 'active') || d._andereSerie || d.team) continue;
+                if ((GAME_STATE.drivers || []).some(x => x.id === d.id)) continue;   // steht doch im Kader
+                const f1Ende = HIST_DRIVERS[d.histId]?.[7] ?? null, eloEnde = getLastPaceYear(d.histId, 9999);
+                if (Math.max(f1Ende ?? 0, eloEnde ?? 0) >= _echteDatenBis()) continue;   // Karriere offen
+                const ende = (f1Ende !== null && eloEnde !== null) ? Math.min(f1Ende, eloEnde) : (f1Ende ?? eloEnde);
+                if (ende === null || jahr - ende < 1) continue;
+                if (Math.random() >= (chance[jahr - ende] ?? 0.97)) continue;
+                d.status = 'retired'; d.retirementYear = jahr; d.retirementReason = 'career_end';
+                const _gef = d.lastRacedYear || null;
+                GAME_STATE.seasonRetirements.push({ driver: d.id, name: d.name, histId: d.histId, type: 'career_end',
+                    age: d.birthYear ? jahr - d.birthYear : null,
+                    reason: `Historisches Karriereende (Elo bis ${ende}), ohne Cockpit${_gef ? ' seit ' + _gef : ''}`, ausPool: true });
+                n++;
+            }
+            if (n) logInfo('CAREER', `🏁 ${n} Fahrer im Reserve-Pool beenden ihre Karriere (nach dem echten Ende)`);
+            return n;
+        }
+
         // === KARRIEREENDE CHECK (4 Typen: Tod, Alter, Entlassung, Aufgabe) ===
         function checkCareerEnds() {
             if (!simRule('careerEnd')) {
@@ -28111,7 +28148,7 @@
                         GAME_STATE.reservePool = GAME_STATE.reservePool.filter(x => x !== cand);
                         const nd = { ...cand, team: t.id, isReserve: false, contractEnd: year + 1 };
                         if (nd.histId && typeof PACE_RATINGS !== 'undefined') {
-                            const pr = PACE_RATINGS[nd.histId]?.[String(year)] ?? null;
+                            const pr = echterJahreswert(nd.histId, year, nd.currentPace ?? nd.pace);
                             if (pr) { nd.pace = pr[0]; nd.currentPace = pr[0]; nd.potentialPace = pr[1]; }
                         }
                         GAME_STATE.drivers.push(nd);
@@ -28979,7 +29016,7 @@
                             contractEnd: currentYear + 1 + Math.floor(Math.random() * 2) };
                         // Pace-Update beim Cockpit-Antritt
                         if (_nd.histId && typeof PACE_RATINGS !== 'undefined') {
-                            const _prN = PACE_RATINGS[_nd.histId]?.[String(currentYear + 1)] ?? null;
+                            const _prN = echterJahreswert(_nd.histId, currentYear + 1, _nd.currentPace ?? _nd.pace);
                             if (_prN) { _nd.pace = _prN[0]; _nd.currentPace = _prN[0]; _nd.potentialPace = _prN[1]; }
                         }
                         GAME_STATE.drivers.push(_nd);
@@ -30187,6 +30224,33 @@
             }
         }
 
+        // === ECHTER JAHRESWERT ALS PACE-ANKER, NICHT AUS DÜNNEN JAHREN (23.12.2026, BEFUNDE „Dünne Jahre") ===
+        // Bei ≤ 2 realen Meldungen im Jahr trägt die Elo fast nur die alte Karriere: González 1960 = 88, Platz 4 von 97,
+        // im einzigen Rennen hinter allen drei Ferrari-Kollegen (67–81). Quali gegen Teamkollegen mit voller Saison:
+        // Pace-Stärkerer vorn nur 34 % (volle Jahre 70–78 %). Dann kein Anker, sofern es ein früheres Elo-Jahr gibt —
+        // die eigene Entwicklung (Alter, Rost) läuft weiter. Debütjahre bleiben Anker (sonst gäbe es keinen Wert).
+        // ⚠ DRIVER_STARTS zählt Meldungen (mit DNQ), gemessen wurde an Starts; Schwelle 2 gegengeprüft (≤ 3 fängt
+        // Tote und Vertreter ein, ≤ 1 verliert 31 von 64 Fällen).
+        const DUENN_MAX_MELDUNGEN = 2;
+        function duennesJahr(histId, year) {
+            const z = (typeof DRIVER_STARTS !== 'undefined') ? DRIVER_STARTS[year] : null;
+            const h = String(histId || '').toLowerCase();
+            if (!z || !h || !(h in z)) return false;
+            const v = z[h];
+            const n = v === 0 ? 99 : typeof v === 'string' ? 1 : Array.isArray(v) ? v.length : v;
+            return typeof n === 'number' && n <= DUENN_MAX_MELDUNGEN;
+        }
+        // deckel: Pace des Fahrers beim Holen aus dem Pool. Der Pool entwickelt sich nicht weiter (kein Alter), seine Pace
+        // kann veraltet hoch sein — dort darf ein dünnes Jahr nur nach UNTEN ziehen. Ohne deckel (Saisonstart): gar nicht.
+        function echterJahreswert(histId, year, deckel) {
+            if (!histId || typeof PACE_RATINGS === 'undefined') return null;
+            const pr = PACE_RATINGS[histId]?.[String(year)] ?? null;
+            if (!pr) return null;
+            if (duennesJahr(histId, year) && getLastPaceYear(histId, year) !== null)
+                return (typeof deckel === 'number' && pr[0] < deckel) ? pr : null;
+            return pr;
+        }
+
         // Letztes Jahr mit PACE_RATINGS-Eintrag vor gegebenem Jahr
         function getLastPaceYear(histId, beforeYear) {
             if (!histId || typeof PACE_RATINGS === 'undefined' || !PACE_RATINGS[histId]) return null;
@@ -31249,6 +31313,20 @@
                 }
             };
         }
+        // Abgang in den Pool beim Saisonwechsel ins eben archivierte Jahr schreiben (23.12.2026, tests/stilles-verschwinden.js).
+        // Ghost-Sweep und „Privatier ohne reale Meldung" laufen NACH dem Archivieren und schrieben nichts: Start 1966,
+        // 2 × 6 Saisons, 71 von 116 Abgängen ohne Eintrag (John Miles 1970 im Nutzerstand). Nur Anzeige, keine Wirkung.
+        function _abgangInsArchiv(d, teamId, text) {
+            const h = GAME_STATE.history && GAME_STATE.history[GAME_STATE.history.length - 1];
+            if (!d || !h || h.year !== GAME_STATE.currentYear - 1) return;
+            const L = h.transfers || (h.transfers = []);
+            if (L.some(t => t && t.driverId === d.id && t.type !== 'renewal' && !t.midSeason)) return;   // schon erwähnt
+            const tid = teamId || h.driverStandings?.[d.id]?.team || null;
+            const t = tid && ((h.teams || []).find(x => x.id === tid) || (GAME_STATE.teams || []).find(x => x.id === tid));
+            L.push({ driverId: d.id, driverName: d.name, type: 'contract_expired', typeEmoji: '📄',
+                typeText: text, fromTeam: t ? t.name : (tid || null), toTeam: 'Free Agent' });
+        }
+
         function startNewSeason() {
             const newYear = GAME_STATE.currentYear + 1;
             
@@ -31709,7 +31787,7 @@
                 // Vor dem echten Debuet verpflichtet: Reifekurve statt Inaktivitaets-Abbau
                 if (applyPreDebut(driver, newYear)) return;
                 if (driver.histId && typeof PACE_RATINGS !== 'undefined') {
-                    const pr = PACE_RATINGS[driver.histId]?.[newYearStr];
+                    const pr = echterJahreswert(driver.histId, newYear);   // dünnes Jahr (≤ 2 Meldungen) → kein Anker, Zweig unten
                     if (pr) {
                         driver.pace         = pr[0] - folgeschadenAbzug(driver);   // bleibender Verletzungsschaden
                         driver.currentPace  = driver.pace;
@@ -32092,7 +32170,7 @@
                                 // Pace-Update: falls PACE_RATINGS für newYear vorhanden → echten Wert nehmen
                                 // (verhindert eingefrorene Pace bei langer Wartezeit im Pool)
                                 if (nd.histId && typeof PACE_RATINGS !== 'undefined') {
-                                    const _prNow = PACE_RATINGS[nd.histId]?.[String(newYear)] ?? null;
+                                    const _prNow = echterJahreswert(nd.histId, newYear, nd.currentPace ?? nd.pace);
                                     if (_prNow) {
                                         nd.pace = _prNow[0]; nd.currentPace = _prNow[0];
                                         nd.potentialPace = _prNow[1];
@@ -32143,6 +32221,7 @@
                 if (_ghosts.length > 0) {
                     if (!GAME_STATE.reservePool) GAME_STATE.reservePool = [];
                     _ghosts.forEach(d => {
+                        _abgangInsArchiv(d, null, `ohne Cockpit für ${newYear}`);
                         if (!GAME_STATE.reservePool.some(p => p.id === d.id)) {
                             GAME_STATE.reservePool.push({ ...JSON.parse(JSON.stringify(d)), isReserve: true, poolGroup: 'A', lastRacedYear: newYear - 1, dismissedFromSim: true });
                         }
@@ -32208,6 +32287,7 @@
                     && !hasEarnedFullSeat(d) && !d._lifetimeContract && !_isLockedOwner(d) && !d.homeOnly && !d._homeOnlyCurated);
                 if (_weg.length) {
                     if (!GAME_STATE.reservePool) GAME_STATE.reservePool = [];
+                    for (const d of _weg) _abgangInsArchiv(d, d.team, `Privatier, keine Meldung für ${newYear}`);
                     for (const d of _weg) if (!GAME_STATE.reservePool.some(p => p.id === d.id))
                         GAME_STATE.reservePool.push({ ...JSON.parse(JSON.stringify(d)), team: null, isPrivateer: false, isReserve: true,
                             poolGroup: 'A', lastRacedYear: newYear - 1, scheduledRaces: null });
@@ -38529,6 +38609,17 @@
             const blocks = seasons.slice().sort((a, b) => b.year - a.year).map(s => {
                 const rows = [];
 
+                // Ein Ersatz, der dafür abgeworben wurde, steht auch als Abwerbung in transfers (v0.9.15.80) — derselbe
+                // Vorgang erschien zweimal mit zwei Runden (Nutzerstand 1980: González ersetzt Flockhart 1959, Runde 7
+                // und „Vanwall → BRM, Runde 9"). Jetzt eine Zeile: die Abwerbung wandert in die Ersatz-Zeile.
+                const _abgeworbenFuer = new Set();
+                const _abwerbung = (repId, opfer) => {
+                    const p = (s.transfers || []).find(t => t && t.midSeason && t.type === 'poach' && repId && t.driverId === repId && t.replacedName === opfer);
+                    if (!p) return '';
+                    _abgeworbenFuer.add(p);
+                    return p.fromTeam ? ` · von ${p.fromTeam} abgeworben` : ' · abgeworben';
+                };
+
                 // --- MID-SEASON: Todesfall-Ersätze ---
                 (s.deaths || []).forEach(d => {
                     if (!d.replacement && !d.replacementName) return;
@@ -38536,7 +38627,7 @@
                     const round = (typeof d.race === 'number') ? d.race + 1 : null;
                     rows.push({ ord: round || 0, phase: 0, html: rowHtml('🪦',
                         `<b>${rep}</b> ersetzt <b>${d.name || '?'}</b>`,
-                        withSpan(`${d.team || '?'}${round ? ` · Runde ${round}` : ''} · nach Todesfall`,
+                        withSpan(`${d.team || '?'}${round ? ` · Runde ${round}` : ''} · nach Todesfall${_abwerbung(d.replacementId, d.name)}`,
                                  spanLine(s, d.replacementId)),
                         d.replacementOrigin, d.replacementId) });
                 });
@@ -38547,7 +38638,7 @@
                     const round = r.dismissRound || null;
                     rows.push({ ord: round || 0, phase: 0, html: rowHtml('💢',
                         `<b>${r.replacementName}</b> ersetzt <b>${r.name || '?'}</b>`,
-                        withSpan(`${r.fromTeam || '?'}${round ? ` · Runde ${round}` : ''} · nach Entlassung`,
+                        withSpan(`${r.fromTeam || '?'}${round ? ` · Runde ${round}` : ''} · nach Entlassung${_abwerbung(r.replacementId, r.name)}`,
                                  spanLine(s, r.replacementId)),
                         r.replacementOrigin, r.replacementId) });
                 });
@@ -38556,7 +38647,7 @@
                 // Der Gegenpart zu den beiden Blöcken darüber: dort steht, wer einen Sitz
                 // ÜBERNIMMT, hier, wer sein bisheriges Team VERLÄSST.
                 (s.transfers || []).forEach(e => {
-                    if (!e || !e.midSeason) return;
+                    if (!e || !e.midSeason || _abgeworbenFuer.has(e)) return;
                     if (e.type !== 'poach') {
                         const nm = `<b>${e.driverName || '?'}</b>`, rd = e.round ? ` · Runde ${e.round}` : '';
                         const kopf = e.type === 'gast' ? `${nm}: ${e.fromTeam} → <b>${e.toTeam}</b> (Gast)`
