@@ -6389,6 +6389,16 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 24.12.2026: Rückzug auf Raten im Spiel, Dämpfung aus den Daten (`rueckzug-staerke-real.js`, `rueckzug-spiel.js`, eingebaut)
+
+- **Real (F1DB, Fahrer-Saisons mit ≥ 5 Starts 1950–2022, n 1677, reale Tode im Folgejahr heraus):** danach auf Raten aufgehört nach WM 1–3 1,4 %, 4–6 0,5 %, 7–12 1,0 %, 13+ 5,5 %; überhaupt nicht voll weiter 6,2 / 4,9 / 7,7 / 32,1 %. Stärke bremst das Aufhören also auf 0,15–0,24, schon ab den Top 12. **Wie** jemand aufhört, hängt nicht an der Stärke: unter allen, die nicht voll weiterfahren, 10–23 % auf Raten, gleich ob vorn oder hinten. Nach Top 6 trotzdem 4 von 417 (Fangio 1957, González 1954, Reutemann 1981, Watson 1983) — eine harte Sperre wäre falsch. Alter: ab 35 4,4–5,4 % gegen 2,3–3,3 %, schwach.
+  ⚠ Kleine Gruppen (4 Fälle in den Top 6); gemessen am WM-Platz (enthält das Auto), im Spiel gilt die Bewertung — „≥ 55 ≈ WM 1–12" ist Annahme.
+- **Eingebaut (Variante C, Nutzer 24.12.2026):** `rueckzugJahr` (letzte volle Saison laut `DRIVER_STARTS`, danach nur ≤ 2 Meldungen, reale Ausfälle/Tod ausgenommen), `rueckzugAufRaten()` am Saisonende mit der Staffel des Karriereendes 35/62/83/97 % ab dieser Saison, Bewertung ≥ 55 ×0,2, kein Altersfaktor. Ausgelöst: `_teilzeitAb`, beim Saisonstart in den Pool („Rückzug als Stammfahrer, nur noch Einzelrennen" im Archiv), `hasEarnedFullSeat` aus, `poolMinAgeOk` sperrt Stammplätze — Gast (`_zweitwagenGaeste`) und Schwanz-Füller (reale Melder aus dem Pool) dürfen (`alsGast`).
+- **Spiel (`rueckzug-spiel.js`, 3 × 12 Saisons), Fahrer-Jahre mit Start nach der realen letzten vollen Saison:** Start 1950 alt 66 · Ø 3,1 Starts · 29 % volle → neu 53 · Ø 2,0 · 13 % (real Ø 1,1–1,4 Meldungen). Start 1970 alt 43 · Ø 7,0 · 65 % → neu 22 · Ø 5,2 · 45 % (real Ø 0,6–0,9). Nach ausgelöstem Rückzug 0 von 6 Fahrer-Jahren mit ≥ 5 Starts; die übrigen vollen Saisons liegen vor dem Auslösen (Staffel + Dämpfung, gewollt). Je Sim ausgelöst: ab 1950 11,7, ab 1970 7,0.
+- **González (4 Sims ab 1950):** ab 1955/56 je ein Rennen, 1958/59 keins, 1960 ein Start bei Ferrari mit 4,0–5,0 Rost (Pace 87), danach Ende. Vorher volle Saisons bis 1962.
+- ⚠ Messfalle: Der Test lädt bei einem alten Monolithen `rueckzugJahr` aus der `index.html` nach — die Erkennung ist dann neu, die Mechanik alt (so entsteht die Gegenprobe).
+- `ticker-paritaet --alle 40` erfüllt; `stilles-verschwinden.js 1952` 1 % ohne Eintrag.
+
 ### 23.12.2026: Dünne Jahre, Rückzug auf Raten, Pool-Geister, stille Abgänge (`duenne-jahre-real.js`, `rueckzug-raten-real.js`, `stilles-verschwinden.js`, eingebaut)
 
 - **Anlass:** González im letzten Sim-Jahr zu stark (Nutzer-Sheet). Spur ab 1950, 3 Sims: in 2 von 3 fährt er bis mindestens 1962 volle Saisons, immer Top 5 nach Pace. Real ab 1956 nur noch einzelne Rennen, 1958/59 keins.

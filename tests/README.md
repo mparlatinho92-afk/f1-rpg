@@ -826,6 +826,10 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Rückzug auf Raten: Stärke und Spiel — `rueckzug-staerke-real.js`, `rueckzug-spiel.js` (24.12.2026)
+- `node tests/rueckzug-staerke-real.js` — F1DB: je Fahrer-Saison mit ≥ 5 Starts, was danach kommt (voll weiter / auf Raten / Ende / 3–4 Starts), nach WM-Platz, Alter und Ära. Reale Tode im Folgejahr zählen nicht als Rückzug.
+- `SIMCORE_FROM_INDEX=1 node tests/rueckzug-spiel.js [Start=1950] [Saisons=12] [Sims=3]` — Spiel: reale Rückzügler (`rueckzugJahr`) nach ihrer letzten vollen Saison, Starts je Jahr gegen reale Meldungen, Anteil voller Saisons, ausgelöste Rückzüge. Ohne `SIMCORE_FROM_INDEX` gegen einen alten Monolithen: Erkennung wird aus `index.html` nachgeladen (Gegenprobe alte Mechanik).
+
 ## Dünne Jahre, Rückzug auf Raten, stille Abgänge — `duenne-jahre-real.js`, `rueckzug-raten-real.js`, `stilles-verschwinden.js` (23.12.2026)
 - `node tests/duenne-jahre-real.js [alle|vor1970|ab1970]` — F1DB: liegt der laut PACE_RATINGS-Jahreswert Stärkere im Quali vor einem Teamkollegen mit voller Saison (gleicher Meldebewerber)? Nach Starts im Jahr und Pause. Ohne gleichen Meldebewerber zählen 1950er-Kundenwagen mit.
 - `node tests/rueckzug-raten-real.js` — Fahrer, die nach der letzten Saison mit ≥ 5 Starts nur noch Jahre mit ≤ 2 Starts fahren: Schwellen-Gegenmessung (4–8 / 1–3), Heimrennen-Anteil gegen den Kalender, durch realen Tod/Ausfall erklärte Fälle.
