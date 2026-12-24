@@ -826,6 +826,11 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Dünne Jahre, Rückzug auf Raten, stille Abgänge — `duenne-jahre-real.js`, `rueckzug-raten-real.js`, `stilles-verschwinden.js` (23.12.2026)
+- `node tests/duenne-jahre-real.js [alle|vor1970|ab1970]` — F1DB: liegt der laut PACE_RATINGS-Jahreswert Stärkere im Quali vor einem Teamkollegen mit voller Saison (gleicher Meldebewerber)? Nach Starts im Jahr und Pause. Ohne gleichen Meldebewerber zählen 1950er-Kundenwagen mit.
+- `node tests/rueckzug-raten-real.js` — Fahrer, die nach der letzten Saison mit ≥ 5 Starts nur noch Jahre mit ≤ 2 Starts fahren: Schwellen-Gegenmessung (4–8 / 1–3), Heimrennen-Anteil gegen den Kalender, durch realen Tod/Ausfall erklärte Fälle.
+- `SIMCORE_FROM_INDEX=1 node tests/stilles-verschwinden.js [Start=1966] [Saisons=6] [Sims=2]` — Spiel: Abgänge aus dem Kader ohne Eintrag im Saisonarchiv (transfers/retirements/deaths), Pool-Geister (reale Fahrer ≥ 3 Jahre nach ihrem echten Ende im Pool), Comebacks nach ≥ 4 Jahren. Sollwerte nach v0.9.21.125: stille Abgänge ≤ 2 %, Pool-Geister 1966 < 1 je Saison. ⚠ Beim Saisonwechsel werden Fahrer kopiert — über `id` im Archiv prüfen, nicht am Objekt.
+
 ## Alters-Rekorde und konstruierte Renntage — `alters-rekorde-renntag.js` (21.12.2026)
 Browser. `node tests/alters-rekorde-renntag.js <Spielstand.json> [index.html]`. Rekord-Scan zweimal: normal und mit jedem simulierten Rennen als konstruierter Renntag (wie Zukunftssaisons). Die sechs Alters-Listen müssen gleich sein. Mit zweitem Argument eine alte index.html (A/B). ~1 min.
 
