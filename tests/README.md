@@ -826,6 +826,9 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Rückzug auf Raten: Plan gegen Spiel — `rueckzug-plan.js` (24.12.2026)
+- `SIMCORE_FROM_INDEX=1 node tests/rueckzug-plan.js [Start=1950] [Saisons=12] [Sims=3]` — je Plan-Jahr eines Rückzüglers (`_teilzeitPlan`): eingeteilt beim Saisonstart, gemeldet (`privateerEntersRace`), gestartet. „Über Plan" (mehr Meldungen als geplant) und ungeplante Starts sollen 0 sein. ⚠ Gestartet < gemeldet ist DNQ/Wagendeckel, kein Fehler des Plans.
+
 ## Rückzug auf Raten: Stärke und Spiel — `rueckzug-staerke-real.js`, `rueckzug-spiel.js` (24.12.2026)
 - `node tests/rueckzug-staerke-real.js` — F1DB: je Fahrer-Saison mit ≥ 5 Starts, was danach kommt (voll weiter / auf Raten / Ende / 3–4 Starts), nach WM-Platz, Alter und Ära. Reale Tode im Folgejahr zählen nicht als Rückzug.
 - `SIMCORE_FROM_INDEX=1 node tests/rueckzug-spiel.js [Start=1950] [Saisons=12] [Sims=3]` — Spiel: reale Rückzügler (`rueckzugJahr`) nach ihrer letzten vollen Saison, Starts je Jahr gegen reale Meldungen, Anteil voller Saisons, ausgelöste Rückzüge. Ohne `SIMCORE_FROM_INDEX` gegen einen alten Monolithen: Erkennung wird aus `index.html` nachgeladen (Gegenprobe alte Mechanik).

@@ -58,7 +58,8 @@
       "_ueberzeugt":        { "type": "object|undefined", "description": "v0.9.21.90: {jahr, team, fuer, fuerId} - Vertreter hat in dieser Saison ueberzeugt (vertreterBewerten). Bonus im Markt (VERTRETER_BONUS), nur im Jahr jahr" },
       "_folgeschaden":      { "type": "array|undefined", "description": "v0.9.21.89: bleibende Pace-Abzuege nach Verletzungen [{jahr, grad: leicht|deutlich|schwer, pace, log}]. folgeschadenAbzug(d) = Summe, wird ueberall abgezogen, wo PACE_RATINGS die Pace realer Fahrer neu setzt (Saisonstart, Laden, Rennen)" },
       "_verletzungsEnde":   { "type": "boolean|undefined", "description": "v0.9.21.86: Karriereende durch Verletzung (retirementReason injury) - kein Comeback (pruefeComebacks)" },
-      "_teilzeitAb":        { "type": "integer|undefined", "description": "Rückzug auf Raten (24.12.2026, rueckzugAufRaten): ab diesem Jahr kein Stammplatz (hasEarnedFullSeat false, poolMinAgeOk sperrt außer alsGast), nur Gast/Schwanz-Füller für echte Einzelrennen; beim Saisonstart in den Pool" },
+      "_teilzeitAb":        { "type": "integer|undefined", "description": "Rückzug auf Raten (24.12.2026, rueckzugAufRaten): ab diesem Jahr kein Stammplatz (hasEarnedFullSeat false, poolMinAgeOk sperrt außer alsGast), nur Schwanz-Füller nach _teilzeitPlan, kein Cockpit über acquireSeatDriver; beim Saisonstart in den Pool" },
+      "_teilzeitPlan":      { "type": "object|undefined", "shape": "{ [jahr]: 1|2 }", "description": "Gewürfelte Teilzeit-Jahre (teilzeitPlanWuerfeln, 24.12.2026): Rennen je Jahr; ersetzt die echte DRIVER_STARTS-Zeile im Schwanz-Füller" },
       "_dev":               { "type": "object|undefined", "description": "Dev-Modus (nur index.html, seit 22.12.2026): { score|rep|vertrag: { jahr, wert, alt } }. devWert/devMarke; score gilt in Saison jahr in evaluateDriverPerformance" },
       "satisfaction":       { "type": "integer",      "range": "0–100", "description": "Zufriedenheit mit aktuellem Team" }
     }
