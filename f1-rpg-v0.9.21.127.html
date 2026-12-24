@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.126</title>
+    <title>F1 RPG v0.9.21.127</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.126 (aktuell) - 24.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.127 (aktuell) - 24.12.2026</div>
+                            <div>&#8226; NEU: Wer sich als Stammfahrer zurueckzieht, faehrt seine Einzelrennen nach einem gewuerfelten Plan statt nach der echten Biografie</div>
+                            <div>&#8226; NEU: Im Reserve-Pool hoert auf, wer Jahre ohne Start bleibt (je Jahr 50 Prozent), nicht mehr wer real aufgehoert hat</div>
+                            <div>&#8226; FIX: Real toedlich verunglueckte Fahrer wie Jim Clark werden nicht mehr durch ihr echtes Karriereende aus dem Feld gezogen</div>
+                            <div>&#8226; FIX: Rueckzuegler uebernehmen kein Cockpit mehr als Vertretung</div>
+                            <div class="font-bold text-slate-400">v0.9.21.126 - 24.12.2026</div>
                             <div>&#8226; NEU: Wer real nach seiner letzten vollen Saison nur noch einzelne Rennen fuhr, zieht sich auch im Spiel wahrscheinlich als Stammfahrer zurueck und faehrt nur noch Einzelrennen</div>
                             <div>&#8226; NEU: Starke Fahrer (Bewertung ab 55) ziehen sich fuenfmal seltener zurueck, wie real gemessen</div>
                             <div class="font-bold text-slate-400">v0.9.21.125 - 24.12.2026</div>
@@ -23678,7 +23683,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.126';
+        const VERSION = '0.9.21.127';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -26565,7 +26570,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // ueber Free-Agent-Zugriff noch per Abwerbung. poolAgeGateOk deckt nur die Obergrenze ab.
         const JUNIOR_MIN_AGE = 19;
         // alsGast: Gastauftritt / Schwanz-Füller für ein einzelnes Rennen — dort darf auch, wer sich als Stammfahrer
-        // zurückgezogen hat (_teilzeitAb, rueckzugAufRaten): genau seine echten Einzelrennen.
+        // zurückgezogen hat (_teilzeitAb, rueckzugAufRaten): die Rennen seines gewürfelten Teilzeit-Plans.
         function poolMinAgeOk(driver, year, alsGast) {
             if (andereSerieGebunden(driver)) return false;      // fährt woanders und will nicht zurück (19.12.2026)
             if (!alsGast && imRueckzug(driver, year)) return false;   // kein Stammplatz mehr (24.12.2026)
@@ -29292,7 +29297,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (melder !== 1) continue;   // Team hier nicht dabei, oder schon zwei Wagen
                 const frei = GAME_STATE.drivers.filter(d => !d.team && (!d.status || d.status === 'active') && !d._zweitwagenGast
                     && !_isGeneratedId(d.id) && !(d.isIndyOnly || isIndyOnlyDriver(d.histId || d.id))
-                    && poolMinAgeOk(d, jahr, true) && _teamNationOk(t, d));
+                    && poolMinAgeOk(d, jahr, true) && !imRueckzug(d, jahr) && _teamNationOk(t, d));   // Rückzügler nur nach Plan
                 if (!frei.length) continue;
                 const rIoc = landVon(cid), lokal = rIoc ? frei.filter(d => driverIOC(d) === rIoc) : [];
                 const pool = lokal.length ? lokal : frei;
@@ -30143,7 +30148,14 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
             const aktiv = (drivers || []).filter(d => !d.status || d.status === 'active');
             const daSind = new Set(aktiv.map(d => String(d.histId || '').toLowerCase()).filter(Boolean));
-            const zeile = DRIVER_STARTS[year];
+            const zeile = Object.assign({}, DRIVER_STARTS[year]);
+            // Rückzügler (rueckzugAufRaten): nicht ihre echten Einzelrennen, sondern ihr gewürfelter Plan (24.12.2026).
+            for (const d of [...(drivers || []), ...(GAME_STATE.reservePool || [])]) {
+                if (!d || !d.histId || !imRueckzug(d, year)) continue;
+                const h = String(d.histId).toLowerCase();
+                delete zeile[h];
+                if (d._teilzeitPlan && d._teilzeitPlan[year]) zeile[h] = d._teilzeitPlan[year];
+            }
             // Nur Teilzeit-Rollen (Wert ≠ 0). Ein fehlender Vollsaison-Fahrer ist ein
             // leeres Cockpit — dafür ist der Sitzfüller zuständig, nicht der Schwanz.
             // NUR KLEINE ROLLEN. Wer real 14 von 15 Rennen fuhr, hatte ein festes
@@ -30213,7 +30225,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 cal.forEach(r => { if (privateerEntersRace(d, r)) ist++; });
             });
             let luecke = soll - ist;
-            if (luecke < 1) return 0;
+            // Rückzügler mit Plan zählen nicht gegen das Budget: ihr Einzelauftritt ist eine Meldung, keine Lückenfüllung.
+            // Mit Budget fuhren ab 1970 nur 4 von 20 Plan-Jahren (Budget von anderen realen Meldern aufgebraucht).
+            const _tzPlan = h => { const d = _poolSelbst.get(h); return !!d && imRueckzug(d, year); };
+            if (luecke < 1 && !fehlend.some(_tzPlan)) return 0;
 
             // Kandidaten: nur wer LANGSAMER ist als das halbe Feld. Die Pace-Gewichtung
             // allein reichte nicht — ein Fahrer mit Pace 82 ist zwar 8-mal
@@ -30278,10 +30293,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Fehlende Rollen in zufälliger Reihenfolge — sonst bekämen immer dieselben
             // (alphabetisch ersten) Fahrer einen Ersatz. Rollen mit der Person im Pool zuerst.
             const reihe = _weightedDraw(fehlend, fehlend.map(() => 1), fehlend.length)
-                .sort((a, b) => (_poolSelbst.has(b) ? 1 : 0) - (_poolSelbst.has(a) ? 1 : 0));
+                .sort((a, b) => (_tzPlan(b) ? 2 : _poolSelbst.has(b) ? 1 : 0) - (_tzPlan(a) ? 2 : _poolSelbst.has(a) ? 1 : 0));
             let gefuellt = 0;
             for (const h of reihe) {
-                if (luecke < 1) break;
+                if (luecke < 1 && !_tzPlan(h)) continue;
                 const selbst = _poolSelbst.get(h) || null;
                 if (selbst && selbst.team) continue;                 // schon vergeben
                 if (!selbst && Math.random() >= TAIL_FILL_P) continue;   // Lücke bleibt
@@ -32354,7 +32369,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 if (teamIsIndy ? !isIndy : isIndy) return false;
                 return _teamNationOk(GAME_STATE.teams.find(t => t.id === teamId), d);
             };
-            const _excl   = d => d.status !== 'injured' && (!excludeIds || !excludeIds.has(d.id));   // Verletzte nie (auch im Pool)
+            const _excl   = d => d.status !== 'injured' && (!excludeIds || !excludeIds.has(d.id))   // Verletzte nie (auch im Pool)
+                && !imRueckzug(d, year);   // Rückzügler übernehmen kein Cockpit, auch nicht als Vertretung (González 1958 für Burgess, 24.12.2026)
             // Pool fuer Top-Teams nur mit F1-Starts (06.12.2026, Nutzer: Ersatz mit F1-Erfahrung ja, z. B. Salo
             // 1999 Ferrari). _isBeginner griff hier nicht: nie gestartete Pool-Fahrer haben kein debutYear.
             // opts.ohnePool: Notnagel beim Saisonstart — Top-Teams zwischen den Saisons nie aus dem Pool.
@@ -46499,27 +46515,51 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // 1979 mit 6 Rost bei Alfa, 19 Comebacks nach ≥ 4 Jahren, alle nach dem echten Ende; Start 1966, 2 × 6 Saisons
         // im Schnitt 6,3 solche Pool-Geister je Saison. Gleiche Staffel wie im Feld, aber erst NACH dem echten Ende
         // (davor kann er real noch fahren) und ohne Erfolgsdämpfung: im Pool hält kein Cockpit.
+        // Pool: Die Zeit ohne Start entscheidet, nicht die echte Biografie (Nutzer 24.12.2026: „das echte Karriereende
+        // würde niemanden aus dem Pool schmeißen … der Pace-Verlust reicht, sonst wäre es doppelt"). Real kamen nach k Jahren
+        // ohne Start noch 31 / 15 / 8 / 4 / 3 % zurück (F1DB, k = 1–5) — jedes Jahr halbiert die Chance → je Jahr ohne
+        // Start 50 % Aufgabe, für alle (real, generiert, ein überlebender Clark). Ausgenommen: echte volle Rückkehr später
+        // (Pausenjahre wie Lauda 1980/81) und ein gewürfelter Teilzeit-Plan mit späterem Jahr.
+        // Vorher (v0.9.21.125): historisches Ende 62/83/97 % — Pool-Geister ab 1952 2,9 statt 16,4 je Saison.
+        const POOL_AUFGABE_JE_JAHR = 0.5;
         function poolKarriereEnden() {
-            if (!simRule('careerEnd') || typeof HIST_DRIVERS === 'undefined') return 0;
-            const jahr = GAME_STATE.currentYear, chance = [0, 0.62, 0.83];
+            if (!simRule('careerEnd')) return 0;
+            const jahr = GAME_STATE.currentYear;
             let n = 0;
             for (const d of GAME_STATE.reservePool || []) {
-                if (!d || !d.histId || (d.status && d.status !== 'active') || d._andereSerie || d.team) continue;
+                if (!d || (d.status && d.status !== 'active') || d._andereSerie || d.team) continue;
                 if ((GAME_STATE.drivers || []).some(x => x.id === d.id)) continue;   // steht doch im Kader
-                const f1Ende = HIST_DRIVERS[d.histId]?.[7] ?? null, eloEnde = getLastPaceYear(d.histId, 9999);
-                if (Math.max(f1Ende ?? 0, eloEnde ?? 0) >= _echteDatenBis()) continue;   // Karriere offen
-                const ende = (f1Ende !== null && eloEnde !== null) ? Math.min(f1Ende, eloEnde) : (f1Ende ?? eloEnde);
-                if (ende === null || jahr - ende < 1) continue;
-                if (Math.random() >= (chance[jahr - ende] ?? 0.97)) continue;
+                const lr = _letztesRennenVon(d, jahr); if (lr == null) continue;     // nie gefahren: Talent, kein Abschied
+                const seit = Math.floor(lr); if (jahr - seit < 1) continue;
+                if (d._teilzeitPlan && Object.keys(d._teilzeitPlan).some(y => +y > jahr)) continue;
+                if (d.histId && echteVolleRueckkehr(d.histId, jahr)) continue;
+                if (Math.random() >= POOL_AUFGABE_JE_JAHR) continue;
                 d.status = 'retired'; d.retirementYear = jahr; d.retirementReason = 'career_end';
-                const _gef = d.lastRacedYear || null;
-                GAME_STATE.seasonRetirements.push({ driver: d.id, name: d.name, histId: d.histId, type: 'career_end',
+                GAME_STATE.seasonRetirements.push({ driver: d.id, name: d.name, histId: d.histId || null, type: 'career_end',
                     age: d.birthYear ? jahr - d.birthYear : null,
-                    reason: `Historisches Karriereende (Elo bis ${ende}), ohne Cockpit${_gef ? ' seit ' + _gef : ''}`, ausPool: true });
+                    reason: `Karriereende, ohne Start seit ${seit}`, ausPool: true });
                 n++;
             }
-            if (n) logInfo('CAREER', `🏁 ${n} Fahrer im Reserve-Pool beenden ihre Karriere (nach dem echten Ende)`);
+            if (n) logInfo('CAREER', `🏁 ${n} Fahrer im Reserve-Pool beenden ihre Karriere (Jahre ohne Start)`);
             return n;
+        }
+        // Real tödlich verunglückt, höchstens ein Jahr nach dem letzten F1-Start: das echte Ende war der Tod, kein Rücktritt.
+        function echtesEndeDurchTod(histId) {
+            const h = String(histId || '').toLowerCase();
+            if (!h || typeof REAL_FATAL_ACCIDENTS === 'undefined' || !REAL_FATAL_ACCIDENTS[h]) return false;
+            const tod = +String(REAL_FATAL_ACCIDENTS[h].tod).slice(0, 4);
+            const ende = (typeof HIST_DRIVERS !== 'undefined' && HIST_DRIVERS[h]) ? HIST_DRIVERS[h][7] : null;
+            return !!tod && ende != null && tod <= ende + 1;
+        }
+        // Später noch eine volle reale Saison (≥ 5 Meldungen oder Stammplatz) — ein echtes Pausenjahr, kein Ende.
+        function echteVolleRueckkehr(histId, jahr) {
+            if (typeof DRIVER_STARTS === 'undefined') return false;
+            const h = String(histId || '').toLowerCase();
+            for (let y = jahr + 1; y <= _echteDatenBis(); y++) {
+                const v = DRIVER_STARTS[y]?.[h];
+                if (v === 0 || (typeof v === 'number' && v >= 5) || (Array.isArray(v) && v.length >= 5)) return true;
+            }
+            return false;
         }
 
         // === KARRIEREENDE CHECK (4 Typen: Tod, Alter, Entlassung, Aufgabe) ===
@@ -46556,7 +46596,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                         ? Math.min(_f1LastYear, _paceLastYear)
                         : (_f1LastYear ?? _paceLastYear);
                     // Karriere reicht bis ans Datenende → offen, nur die Alterskurve darunter entscheidet
-                    const _karriereOffen = Math.max(_f1LastYear ?? 0, _paceLastYear ?? 0) >= _echteDatenBis();
+                    // Tod ist kein Karriereende (Nutzer 24.12.2026): ein Clark, der 1968 überlebt, hört auf wie jeder
+                    // andere — Alter, Leistung, Aufgeben. Real endeten 62 Karrieren durch Tod (F1DB, ≤ 1 Jahr nach dem letzten Start).
+                    const _karriereOffen = Math.max(_f1LastYear ?? 0, _paceLastYear ?? 0) >= _echteDatenBis()
+                        || echtesEndeDurchTod(driver.histId);
                     if (_histLastYear !== null && !_karriereOffen) {
                         // Pyramiden-Kurve: sanfter Anstieg VOR echtem letzten Jahr,
                         // steiler Abfall danach. Kein Dampening – emergente Verteilung.
@@ -49170,10 +49213,24 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const cs = Array.isArray(d.careerScores) && d.careerScores.length ? d.careerScores[d.careerScores.length - 1] : null;
                 const daempf = (cs && cs.year === jahr && typeof cs.score === 'number' && cs.score >= 55) ? 0.2 : 1;
                 if (Math.random() >= (staffel[Math.min(3, jahr - L)]) * daempf) continue;
-                d._teilzeitAb = jahr + 1; n++;
-                logInfo('CAREER', `🚪 ${d.name} zieht sich als Stammfahrer zurück (letzte volle Saison real ${L}), ab ${jahr + 1} nur noch Einzelrennen`);
+                d._teilzeitAb = jahr + 1; d._teilzeitPlan = teilzeitPlanWuerfeln(jahr + 1); n++;
+                logInfo('CAREER', `🚪 ${d.name} zieht sich als Stammfahrer zurück (letzte volle Saison real ${L}), ab ${jahr + 1} nur noch Einzelrennen: ${JSON.stringify(d._teilzeitPlan)}`);
             }
             return n;
+        }
+        // Teilzeit-Jahre ganz zufällig statt nach der echten Biografie (Nutzer 24.12.2026). F1DB, 55 reale Rückzüge auf Raten:
+        // Spanne letzte volle Saison → letzter Start 1 J 31, 2 J 12, 3 J 5, 4 J 4, 6 J 1, 10 J 2; das letzte Jahr hat einen
+        // Start, die Jahre dazwischen nur zu 21 % (12 von 57); je Startjahr 1 Rennen 58 %, 2 Rennen 42 %. Welche Rennen:
+        // der Schwanz-Füller mit Heim-Sog (_pickPrivateerRaces/_homePullNation). Rückgabe { jahr: Rennen }.
+        const TEILZEIT_SPANNE = [[1, 31], [2, 12], [3, 5], [4, 4], [6, 1], [10, 2]];
+        function teilzeitPlanWuerfeln(ab) {
+            const sp = _weightedDraw(TEILZEIT_SPANNE, TEILZEIT_SPANNE.map(x => x[1]), 1)[0][0];
+            const plan = {};
+            for (let i = 0; i < sp; i++) {
+                if (i < sp - 1 && Math.random() >= 0.21) continue;
+                plan[ab + i] = Math.random() < 0.58 ? 1 : 2;
+            }
+            return plan;
         }
         function echterJahreswert(histId, year, deckel) {
             if (!histId || typeof PACE_RATINGS === 'undefined') return null;
@@ -51188,7 +51245,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // Williams 1979. Die zurueckgegebenen Fahrer landen im Pool und stehen dem
             // Sitzfueller jetzt zur Verfuegung, statt ihm die Arbeit zu zerstoeren.
             // Rückzug auf Raten: kein Stammplatz mehr, vor dem Auffüllen in den Pool (Sitz wird gleich nachbesetzt).
-            // Zurück kommt er nur als Gast/Schwanz-Füller für seine echten Einzelrennen (poolMinAgeOk alsGast).
+            // Zurück kommt er nur als Schwanz-Füller nach seinem gewürfelten Teilzeit-Plan (_teilzeitPlan, fillMissingTailEntries).
             {
                 const _tz = (GAME_STATE.drivers || []).filter(d => d.team && imRueckzug(d, newYear) && (!d.status || d.status === 'active')
                     && !d._lifetimeContract && !_isLockedOwner(d));
