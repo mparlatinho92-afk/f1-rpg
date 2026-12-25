@@ -6389,6 +6389,25 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 25.12.2026 (2): Rookies zu früh erfolgreich — sie starten zu weit vorn, die Podiumsquote je Startplatz stimmt (`rookie-podien.js`, Beobachtung)
+
+Bestätigt die Beobachtung vom 23.12.2026 aus dem Nutzerstand über **10 Sims × 1950–1979** (`SIMCORE_FROM_INDEX=1 node tests/rookie-podien.js 10 1950 30`, ≈ 25 s).
+Rookie-Saison = erste Saison mit Start ohne Indy 500, im Spiel und in der F1DB gleich gezählt.
+
+| Dekade | Rookie-Saisons je Sim · real | mit Podium Spiel · real | Podien je Rookie-Start Spiel · real | Nicht-Rookies mit Podium Spiel · real |
+|---|---|---|---|---|
+| 1950er | 188 · 207 | 12,9 % · 9,2 % | 9,2 % · 7,8 % | 26,1 % · 26,9 % |
+| 1960er | 119 · 128 | 11,3 % · 7,0 % | 7,0 % · 6,5 % | 36,2 % · 32,9 % |
+| 1970er | 94 · 118 | 11,5 % · 5,9 % | 3,5 % · 2,7 % | 40,7 % · 37,4 % |
+
+- **Rookie-spezifisch:** Nicht-Rookies liegen 1–3 Punkte über real, Rookies beim Doppelten. Starts je Rookie-Saison wie real (Spiel 2,2 / 1,9 / 4,6 beim echten Debütjahr, real 2,0 / 1,8 / 3,8), es liegt also nicht an mehr Einsätzen. Die Podien verteilen sich im Spiel auf doppelt so viele Rookies, real sammeln wenige (Top-Team-Rookies) viele.
+- **Ursache: Rookies stehen zu weit vorn in der Startaufstellung.** Anteil der Rookie-Starts aus Startplatz 4–10: Spiel 1960er 31,9 % gegen real 14,7 %, 1970er 19,0 % gegen 9,5 %; aus 11+: 64,8 gegen 80,2 % und 79,3 gegen 88,3 %. Bei Nicht-Rookies stimmt die Verteilung auf ±1 Punkt (1960er 11+: 42,7 gegen 43,0 %).
+- **Die Umsetzung Startplatz → Podium ist richtig:** Podien je Start aus 7–10 Spiel 10,1 % gegen real 5,3 % (1960er, real n klein), aus 11+ 1,9 gegen 1,6 % (1960er), 0,8 gegen 0,3 % (1970er); Nicht-Rookies je Startplatz-Gruppe auf ±3 Punkte. Am Rennen (`simulateRace`, Chaos) liegt es nicht.
+- **Offen, welcher von zwei Wegen:** Rookies sitzen öfter in starken Autos (Rookie-Starts in der oberen Team-Hälfte 1960er 51 gegen 37 %), oder ihre Quali-Pace ist gegenüber dem Auto zu hoch. Nächste Messung: Rookie gegen Teamkollegen in der Quali, Spiel gegen real.
+- **Nebenbefund, Herkunft:** je Sim ~20 Spiel-Rookies sind echte Fahrer, die real früher debütierten (Revson 1973, real ab 1964). Sie kommen mit fertiger Pace und haben 1960er/70er 20,7 % Saisons mit Podium. Echtes Debütjahr 1950er 14,7 %, 1960er 8,8 %, 1970er 13,1 %. Generierte Rookies bis 1979: 0,1 je Sim.
+- ⚠ Messfalle Team-Hälfte: Spiel-Teams sind Meldebewerber, F1DB zählt den Konstrukteur. Real 1960er Nicht-Rookies in der unteren Hälfte 13,8 % Podien je Start (Kundenwagen unter Lotus/Cooper oben), Spiel 10,1 %. Der Wert „Rookie-Podium im Team der unteren Hälfte" (Spiel 4,0–6,5 je Sim, real 1–5 je Dekade) ist deshalb vor 1970 kein fairer Vergleich. Maß ohne Team-Einheit: der eigene Startplatz.
+- ⚠ Rauschen: Herkunftsgruppen schwanken zwischen Läufen um bis zu 6 Punkte; die Dekadensummen „mit Podium" lagen in drei Läufen (6/6/10 Sims) bei 12,1–13,0 / 11,2–13,9 / 11,5–12,3 %.
+
 ### 25.12.2026: Karriereende ohne Skript, Abschied auf Raten nach Gast-Anteil (`karriere-quote.js`)
 
 - **Nutzer:** „Das echte Ende hat ein Problem: es wäre vorhersehbar, da geskriptet." Maßstab deshalb nicht der echte Termin, sondern die Häufigkeit: Stammfahrer (≥ 5 Starts), die im Folgejahr nicht mehr voll fahren, nach WM-Platz und Alter (Tod im Folgejahr heraus).

@@ -826,6 +826,11 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Rookie-Podien — `rookie-podien.js` (25.12.2026)
+
+Rookie-Saisons mit Podium je Dekade, Spiel gegen F1DB, dazu Herkunft der Spiel-Rookies, Nicht-Rookies und **Starts und Podien je eigenem Startplatz** (das Maß ohne Team-Einheit). `SIMCORE_FROM_INDEX=1 node tests/rookie-podien.js 10 1950 30` (≈ 25 s), `--liste` listet alle Rookie-Saisons mit Podium.
+⚠ Nur ab Simstart 1950 vergleichen, sonst sind alle Fahrer des ersten Jahres Rookies. ⚠ Team-Hälften vor 1970 nicht vergleichbar (Meldebewerber gegen Konstrukteur). ⚠ Herkunftsgruppen schwanken zwischen Läufen um bis zu 6 Punkte. Befund BEFUNDE 25.12.2026 (2).
+
 ## Karriere-Quote: Abgänge nach WM-Platz und Alter — `karriere-quote.js` (25.12.2026)
 - `SIMCORE_FROM_INDEX=1 node tests/karriere-quote.js [Start=1955] [Saisons=12] [Sims=3]` — Stammfahrer (≥ 5 Starts), die im Folgejahr nicht mehr voll fahren, real (F1DB, gleiche Jahre) gegen Spiel, nach WM-Band und Alter; Tod im Folgejahr zählt nicht. Maßstab für ein Karriereende ohne Skript: Häufigkeit statt echter Termin. `OHNE=1` wirkt nur gegen einen Monolithen ≤ v0.9.21.127 (dort gab es das historische Ende noch); Fahrer über den Namen verfolgt (IDs wechseln).
 - Gleiches gilt für `karriereende-cockpit.js`: ab v0.9.21.128 misst es das Spiel ohne historisches Ende, `OHNE` ist dann ohne Wirkung.

@@ -24,7 +24,7 @@ Im Sheet von Hand eingetragen, noch nicht eingeordnet. Beim nächsten Abgleich p
 - ✚ Namenspaket-Fixes (auch in HTML updaten). Monaco forebears, aber die Namen der reichen Ausländer wie Smith tilgen. Die Kombination aus Italienisch und Französisch macht Sinn. nepal und Gruppen besser anzeigen. häufigkeita-Farben von hell zu dunkel klarer Kennzeichnen
 - ✚ besserer Review-Export (Rennergebnisse einer einzelnen Saison statt Alles, bei 500 Saisons wäre es zu viel um einzelne Bereiche zu reviewen, zu viel Ballast). weitere Ideen?
 - ✚ alle Weltmeister-Tab-Tabs markieren die aktiven Konstrukteur und Fahrer in grün
-- ✚ Talente zu früh erfolgreich: Rookie mit Backmarker-Wagen aufs Podium (Nutzer 22.12.2026). Spielstand 1980: Rookie-Saisons mit Podium 1960er 14 % gegen real 4 %, 1970er 16 % gegen 5 % (BEFUNDE 23.12.2026), mit mehreren Sims zu bestätigen
+- ✚ Talente zu früh erfolgreich: Rookie mit Backmarker-Wagen aufs Podium (Nutzer 22.12.2026). Spielstand 1980: Rookie-Saisons mit Podium 1960er 14 % gegen real 4 %, 1970er 16 % gegen 5 % (BEFUNDE 23.12.2026). Bestätigt über 10 Sims 1950–1979: 12–13 % / 11 % / 12 % gegen real 9 / 7 / 6 %; Rookies starten zu weit vorn (1960er aus Startplatz 4–10: 32 % ihrer Starts gegen real 15 %), die Podiumsquote je Startplatz stimmt (BEFUNDE 25.12.2026 (2))
 - ✚ jeder Wechsel mitten in der Saison sollte vermerkt sein. in der off-saison/saisonübersicht während Wechsel und im übersicht-reiter der Saison selbst
 
 ---
