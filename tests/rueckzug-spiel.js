@@ -4,11 +4,12 @@
  * Aufruf: SIMCORE_FROM_INDEX=1 node tests/rueckzug-spiel.js [Startjahr=1950] [Saisons=12] [Sims=3]
  */
 const { getContext } = require('./sim-core'), vm = require('vm');
+const RUECKZUG_JAHR = "        var _rueckzugCache = null;\n        function rueckzugJahr(histId) {\n            if (_rueckzugCache === null) {\n                _rueckzugCache = {};\n                if (typeof DRIVER_STARTS !== 'undefined') {\n                    const proFahrer = {};\n                    for (const [y, z] of Object.entries(DRIVER_STARTS)) for (const [h, v] of Object.entries(z || {})) {\n                        const n = v === 0 ? 99 : typeof v === 'string' ? 1 : Array.isArray(v) ? v.length : v;\n                        (proFahrer[h] = proFahrer[h] || []).push([+y, n]);\n                    }\n                    for (const [h, l] of Object.entries(proFahrer)) {\n                        const voll = l.filter(([, n]) => n >= 5).map(([y]) => y); if (!voll.length) continue;\n                        const L = Math.max(...voll), danach = l.filter(([y]) => y > L);\n                        if (!danach.length || danach.some(([, n]) => n > 2)) continue;\n                        const letzt = Math.max(...danach.map(([y]) => y));\n                        if (letzt >= _echteDatenBis() - 1) continue;   // Karriere läuft womöglich noch\n                        if (danach.some(([y]) => realAusfaelle(y).some(a => a.id === h))) continue;\n                        const tod = (typeof REAL_FATAL_ACCIDENTS !== 'undefined' && REAL_FATAL_ACCIDENTS[h]) ? +String(REAL_FATAL_ACCIDENTS[h].tod).slice(0, 4) : null;\n                        if (tod && tod >= L && tod <= letzt + 1) continue;\n                        _rueckzugCache[h] = L;\n                    }\n                }\n            }\n            return _rueckzugCache[String(histId || '').toLowerCase()] ?? null;\n        }\n";
 const [JAHR = 1950, SAISONS = 12, SIMS = 3] = process.argv.slice(2).map(Number);
 const ctx = getContext();
-// Gegenprobe mit altem Monolithen (ohne rueckzugJahr): Erkennung aus index.html nachladen, Mechanik bleibt alt
-if (vm.runInContext('typeof rueckzugJahr', ctx) !== 'function') { const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-    const m = src.match(/        let _rueckzugCache = null;[\s\S]*?\n        function imRueckzug/); vm.runInContext(m[0].replace('let _rueckzugCache', 'var _rueckzugCache').replace(/\n        function imRueckzug$/, ''), ctx); console.log('[alt] rueckzugJahr nachgeladen'); }
+// Erkennung realer Rückzügler (letzte volle Saison laut DRIVER_STARTS, danach nur ≤ 2 Meldungen) — stand bis v0.9.21.127
+// im Spiel (rueckzugJahr), seit 24.12.2026 nur noch hier: das Spiel löst den Rückzug emergent aus (abschiedAufRaten).
+if (vm.runInContext('typeof rueckzugJahr', ctx) !== 'function') vm.runInContext(RUECKZUG_JAHR, ctx);
 const rj = h => vm.runInContext(`rueckzugJahr(${JSON.stringify(h)})`, ctx), DS = vm.runInContext('DRIVER_STARTS', ctx);
 const realN = (h, y) => { const v = DS[y]?.[h]; return v === undefined ? 0 : v === 0 ? 99 : typeof v === 'string' ? 1 : Array.isArray(v) ? v.length : v; };
 const fj = []; let ausgeloest = 0; const fehler = {}, bsp = [];
@@ -32,3 +33,4 @@ console.log(`${SIMS} × ${SAISONS} Saisons ab ${JAHR}: Rückzug ausgelöst ${aus
 console.log(`Fahrer-Jahre mit Start nach der realen letzten vollen Saison: ${fj.length}, Starts Ø ${mw(fj.map(x => x.n)).toFixed(1)} (real Ø ${mw(fj.map(x => Math.min(x.real, 99))).toFixed(1)} Meldungen), davon ≥ 5 Starts: ${voll.length} (${(100 * voll.length / Math.max(1, fj.length)).toFixed(0)} %)`);
 console.log('  Beispiele ≥ 5:', voll.slice(0, 10).map(x => `${x.h} ${x.y}: ${x.n}`).join(' · '));
 console.log('Fehler:', JSON.stringify(fehler));
+

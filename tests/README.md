@@ -826,6 +826,13 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Karriere-Quote: Abgänge nach WM-Platz und Alter — `karriere-quote.js` (25.12.2026)
+- `SIMCORE_FROM_INDEX=1 node tests/karriere-quote.js [Start=1955] [Saisons=12] [Sims=3]` — Stammfahrer (≥ 5 Starts), die im Folgejahr nicht mehr voll fahren, real (F1DB, gleiche Jahre) gegen Spiel, nach WM-Band und Alter; Tod im Folgejahr zählt nicht. Maßstab für ein Karriereende ohne Skript: Häufigkeit statt echter Termin. `OHNE=1` wirkt nur gegen einen Monolithen ≤ v0.9.21.127 (dort gab es das historische Ende noch); Fahrer über den Namen verfolgt (IDs wechseln).
+- Gleiches gilt für `karriereende-cockpit.js`: ab v0.9.21.128 misst es das Spiel ohne historisches Ende, `OHNE` ist dann ohne Wirkung.
+
+## Karriereende im Cockpit nach dem echten Ende — `karriereende-cockpit.js` (24.12.2026)
+- `SIMCORE_FROM_INDEX=1 node tests/karriereende-cockpit.js [Start=1955] [Saisons=12] [Sims=3]` — reale Fahrer (Tod als echtes Ende heraus), deren echtes Ende im Fenster liegt: Stammfahrer (≥ 5 Starts) 1–3 Jahre danach, getrennt für echtes Ende mit ≥ 35; Alter beim Spiel-Karriereende gegen echt, Jahre über das echte Ende. `OHNE=1` schaltet das historische Karriereende im Cockpit ab (überschreibt `echtesEndeDurchTod` im Sim-Kontext).
+
 ## Rückzug auf Raten: Plan gegen Spiel — `rueckzug-plan.js` (24.12.2026)
 - `SIMCORE_FROM_INDEX=1 node tests/rueckzug-plan.js [Start=1950] [Saisons=12] [Sims=3]` — je Plan-Jahr eines Rückzüglers (`_teilzeitPlan`): eingeteilt beim Saisonstart, gemeldet (`privateerEntersRace`), gestartet. „Über Plan" (mehr Meldungen als geplant) und ungeplante Starts sollen 0 sein. ⚠ Gestartet < gemeldet ist DNQ/Wagendeckel, kein Fehler des Plans.
 

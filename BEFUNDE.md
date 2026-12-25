@@ -6389,6 +6389,36 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 25.12.2026: Karriereende ohne Skript, Abschied auf Raten nach Gast-Anteil (`karriere-quote.js`)
+
+- **Nutzer:** „Das echte Ende hat ein Problem: es wäre vorhersehbar, da geskriptet." Maßstab deshalb nicht der echte Termin, sondern die Häufigkeit: Stammfahrer (≥ 5 Starts), die im Folgejahr nicht mehr voll fahren, nach WM-Platz und Alter (Tod im Folgejahr heraus).
+  | 1975–85, 3 × 12 | real | mit hist. Ende | ohne |
+  |---|---|---|---|
+  | WM 1–3 | 9,4 % | 6,4 % | 3,1–4,1 % |
+  | WM 4–6 | 9,7 | 13,4 | 10,2–15,1 |
+  | WM 7–12 | 3,2 | 17,1 | 16,8–18,2 |
+  | WM 13+ | 36,8 | 35,3 | 34,5–35,0 |
+  | < 30 / 30–34 / 35+ | 24,1 / 24,1 / 27,6 | 22,0 / 27,6 / 34,4 | 20,5–22,7 / 25,3–25,5 / 30,7–38,6 |
+  Das historische Ende bestimmte nur, WER geht, nicht wie viele → **entfernt** (`checkCareerEnds` Zweig 0, `echtesEndeDurchTod` mit). 1955–65 liegt das Spiel in beiden Fassungen weit über real (WM 4–6 ≈ 30 % gegen 3,7 %, real n 27–70) — nicht das Karriereende, vermutlich Teamwechsel/Teilprogramme unter 5 Starts. Beobachtung.
+- **Abschied auf Raten real je Jahrzehnt** (Anteil der Karriereenden nach voller Saison, ohne Tod) gegen den Gast-Anteil (Fahrer-Saisons mit ≤ 2 Starts): 1950er 60 / 59 %, 60er 39 / 51, 70er 27 / 30, 80er 13 / 12, 90er 11 / 10, 2000er 5 / 6, 2010er 14 / 5 (fast nur Vertretungen: Kubica, Button, di Resta). Fälle 15 / 13 / 14 / 7 / 7 / 2 / 6. → `abschiedAufRaten` mit der Chance `gastAnteilSaison()` (Gast-Anteil der laufenden Spiel-Saison), nur nach voller Saison, bei Alters-Rücktritt und Aufgabe, für reale und generierte Fahrer; `rueckzugJahr`/Staffel 35/62/83/97 entfernt (Erkennung nur noch in `rueckzug-spiel.js`). Eine feste Chance (19 %) lag in den 50ern 3× zu tief, in den 2000ern 4× zu hoch.
+- **Gemessen (3 × 12):** Anteil auf Raten unter Rücktritten nach voller Saison ab 1955 56 % (5 / 9), ab 1975 18 % (8 / 44), ab 1995 8 % (2 / 25). Emergente Beispiele: Fangio 1957, Bonnier 1963, Peterson 1976, Häkkinen 2003, Barrichello 2005.
+- **Wo die Plan-Rennen gefahren werden:** Schwanz-Füller für Rückzügler auch ohne histId (generierte fehlten ganz) und mit jedem Team, das einen Wagen frei hat (ohne Pace-Median/Fahrer-Budget; ab 1975 fand sich sonst in 5 von 8 Fällen keins). In der Zeit fester Wagenzahlen bleibt nur die **Vertretung** (real nach 1990: Alliot 94, Tarquini 95, Badoer 09, Button 17, di Resta 17): Rückzügler im Plan-Jahr mit Rest-Kontingent, mitten in der Saison, **nie bei Top-Teams** (dort wählt `acquireSeatDriver` den Schnellsten — ein González wäre immer die Notlösung, Nutzer 25.12.2026), nur über die Lotterie um die Ziel-Pace; nach dem Kontingent endet die Vertretung (`_teilzeitNachRennen`), das Team holt neuen Ersatz.
+- **Spiel (`rueckzug-plan.js`):** ab 1955 Plan-Jahre 5, eingeteilt 5; ab 1975 2/2; 1978 × 14 eine Vertretung; ab 1990 (2 × 3 × 14) kein Plan-Jahr — passt zum Gast-Anteil 5–6 %. Über Plan 0, ungeplante Starts 0. ⚠ Spiel-Rücktritte nach voller Saison sind selten (ab 1995 25 in 36 Sim-Saisons gegen real ~58 je Jahrzehnt): im Spiel gehen die meisten über den Markt (Cockpit verloren), nicht über ein Karriereende — der Abschied auf Raten greift daher seltener als real. Offen.
+- `ticker-paritaet --alle 40` erfüllt; `stilles-verschwinden.js 1952` 2 % ohne Eintrag.
+
+### 24.12.2026 (3): Karriereende im Cockpit — braucht es das echte Ende neben dem Pace-Verlust? (`karriereende-cockpit.js`)
+
+- **Frage (Nutzer):** Fangio war einfach zu alt — reicht der Pace-Verlust, sonst wirkt das Alter doppelt? Gemessen: reale Fahrer (Tod als echtes Ende heraus), deren echtes Ende E im Sim-Fenster liegt; Stammfahrer (≥ 5 Starts) in E+1..E+3. Mit und ohne historisches Karriereende im Cockpit (`OHNE=1`).
+  | Start, Sims × Saisons | mit: +1 / +2 / +3 | ohne: +1 / +2 / +3 | Jahre über das echte Ende Ø (mit → ohne) |
+  |---|---|---|---|
+  | 1955, 3 × 12 | 17 / 9 / 5 von 295 | 10 / 10 / 11 von 273 | 1,2 → 2,0 |
+  | 1960, 4 × 12 | 13 / 5 / 3 von 339 | 18 / 8 / 5 von 348 | 1,3 → 1,7 |
+  | 1975, 3 × 12 | 36 / 20 / 11 von 138 (26 / 14 / 8 %) | 52 / 34 / 31 von 146 (36 / 23 / 21 %) | 0,7 → 1,2 |
+- **Alte Fahrer (echtes Ende mit ≥ 35, Start 1960):** mit 7 / 2 / 0 von 122, ohne 4 / 1 / 0 von 128 — der Pace-Verlust allein hält sie heraus. Fangio ohne hist. Ende: Pace 1958 79, 1959 74, 1960 63,5, 1961 58,5 (Altersbremse), danach nur noch Einzelstarts. Für die Alten ist das echte Ende tatsächlich doppelt, aber ohne Wirkung auf das Ergebnis.
+- **Junge Fahrer:** Ohne das historische Ende bleiben vor allem Fahrer, die real aus anderen Gründen gingen (Geld, andere Serie, eigenes Team): Rahal echt 1978 → Spiel bis 1985, Fittipaldi echt 1980 → bis 1984. Ab 1975 fahren nach 3 Jahren 21 statt 8 % noch Stammfahrer. Das historische Ende steht im Cockpit also vor allem für die Nicht-Alters-Gründe, die das Spiel sonst nicht kennt.
+- **Alter beim Spiel-Karriereende** gegen echt: mit 33,7 / 32,6 / 31,9 gegen 32,5 / 31,3 / 31,3; ohne 33,6 / 32,5 / 31,9 gegen 31,6 / 30,8 / 30,7 — beide Fassungen 1–2 Jahre über real.
+- ⚠ Messfallen: Die meisten realen Enden sind Hinterbänkler mit wenigen Saisons (n 273–348 je Lauf); die Stammfahrer-Grenze ≥ 5 Starts ist dieselbe wie bei `rueckzugJahr`. Nicht verändert, nur gemessen.
+
 ### 24.12.2026 (2): Teilzeit-Jahre zufällig, Pool-Ende nach Jahren ohne Start, Tod kein Karriereende (`rueckzug-plan.js`)
 
 - **Real (F1DB, 55 Rückzüge auf Raten ohne Tod/Ausfall):** Spanne letzte volle Saison → letzter Start 1 J 31, 2 J 12, 3 J 5, 4 J 4, 6 J 1, 10 J 2. In der Spanne 112 Jahre, 67 mit Start (60 %); ohne das letzte Jahr nur 12 von 57 (21 %). Je Startjahr 1 Rennen 39-mal, 2 Rennen 28-mal (58/42 %). Ein einziges dünnes Jahr in 46 von 55 Fällen. Karriereenden nach voller Saison ohne Tod: 241 abrupt, 55 auf Raten (19 %).
