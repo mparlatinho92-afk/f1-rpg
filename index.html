@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.130</title>
+    <title>F1 RPG v0.9.21.131</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.130 (aktuell) - 26.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.131 (aktuell) - 26.12.2026</div>
+                            <div>&#8226; FIX: Fahrer ohne F1-Start bekommen kein festes Comeback-Cockpit beim staerksten Top-Team mehr</div>
+                            <div class="font-bold text-slate-400">v0.9.21.130 - 26.12.2026</div>
                             <div>&#8226; FIX: Neulinge mit wenigen Starts werden nicht mehr zum Feld-Schnitt gezogen (Abzug Werk 3, Kunde 10), Rookies im Kundenwagen seltener auf dem Podium</div>
                             <div class="font-bold text-slate-400">v0.9.21.129 - 26.12.2026</div>
                             <div>&#8226; NEU: Kundenwagen 1950-1985 mit Abschlag je Fahrer und Jahr nach realer Meldung (aktuelles oder altes Chassis), Werk aus gepflegter Tabelle</div>
@@ -4818,7 +4820,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.130';
+        const VERSION = '0.9.21.131';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -12842,7 +12844,11 @@
                 // Nur Stammfahrer: volle Saison (DRIVER_STARTS 0) im Vorjahr UND im Folgejahr. Mit „irgendein Start"
                 // parkte es 1955/1972 ~1,5 je Saison, meist Privatiers mit Einzelmeldungen — und deren festes
                 // Cockpit hätte einen Werksfahrer verdrängt.
-                return h && DS[year - 1][h] === 0 && !(h in DS[year]) && DS[year + 1][h] === 0;
+                // Nur wer schon F1 gefahren ist (reales Debüt vor Spielstart oder Start im Spiel): ohne Karriere keine
+                // Pause. Gutiérrez 2016/Giovinazzi 2019 (Start 1998, nie gestartet) bekamen sonst ein festes Cockpit beim
+                // stärksten Top-Team, an der Top-Sperre vorbei (BEFUNDE 26.12.2026 (3)).
+                return h && DS[year - 1][h] === 0 && !(h in DS[year]) && DS[year + 1][h] === 0
+                    && (getF1DebutYear(p) || 9999) < year;
             });
             if (!weg.length) return 0;
             for (const p of weg) {
