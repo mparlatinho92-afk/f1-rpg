@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.132</title>
+    <title>F1 RPG v0.9.21.133</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.132 (aktuell) - 26.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.133 (aktuell) - 27.12.2026</div>
+                            <div>&#8226; FIX: Hinterbaenkler verlassen die F1 wieder so oft wie real (schwaches Drittel 30 auf 39 Prozent, real 40), mehr Rookies hinten</div>
+                            <div>&#8226; FIX: Zielserie der Abwanderung passt zur Aera (CART, Champ Car, Le Mans, DTM, Formel Nippon statt Formel E vor 2014)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.132 - 26.12.2026</div>
                             <div>&#8226; FIX: Ersatz mitten in der Saison holt im Mittelfeld nicht mehr ueberwiegend Rookies (Rang 4-5 48 auf 15 Prozent, Soll 19)</div>
                             <div class="font-bold text-slate-400">v0.9.21.131 - 26.12.2026</div>
                             <div>&#8226; FIX: Fahrer ohne F1-Start bekommen kein festes Comeback-Cockpit beim staerksten Top-Team mehr</div>
@@ -23737,7 +23740,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.132';
+        const VERSION = '0.9.21.133';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -48050,7 +48053,19 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             // ein Verteiler im Feld (Marktvergleich im Mittelfeld) aenderte die Summe nicht (BEFUNDE.md 11.10.2026 (2)).
             const ABWANDERUNG_CHANCE = 0.5;          // Mittelfeld. 0,25: weg gesamt 11,5 %; 0,5: 15,7 %, 3,4 Debütanten
             const ABWANDERUNG_CHANCE_HINTEN = 0.85;  // Hinterbänkler: schwaches Drittel weg 26 → 37 % (real 36), BEFUNDE 11.10.2026 (4)
-            const ABWANDERUNG_ZIELE = ['die Langstrecke (WEC)', 'die IndyCar', 'die Formel E'];
+            // Hinterbaenkler auch in echten Jahren (27.12.2026): seit dem Wegfall des historischen Karriereendes (v0.9.21.128)
+            // fehlte bis 2025 der Weg hinaus — schwaches Drittel „weg" 2000–2025 30 % (real 40), bis 27 J. 25 % (36). Ab 1990
+            // (Paydriver-Aera, wie ERA_ERFAHRUNG_VORRANG): 39 % / 36 %, Rookies je Lauf 88 → 101 (real 107). Ohne Grenze
+            // 1960er/70er schwach 28/29 % (real 14/21, vorher schon 24/26) — BEFUNDE 27.12.2026.
+            const ABWANDERUNG_HINTEN_AB = 1990;
+            // Zielserie nach Aera [Name, von, bis] — die Formel E gibt es erst ab 2014, die WEC ab 2012
+            const ABWANDERUNG_SERIEN = [
+                ['die Sportwagen-WM', 1953, 1992], ['die Langstrecke (Le Mans)', 1993, 2011], ['die Langstrecke (WEC)', 2012, 9999],
+                ['die CART', 1979, 2003], ['die Champ Car', 2004, 2007], ['die IndyCar', 2008, 9999],
+                ['die DTM', 1984, 1996], ['die DTM', 2000, 9999],
+                ['die japanische Formel 3000', 1987, 1995], ['die Formel Nippon', 1996, 2012], ['die Super Formula', 2013, 9999],
+                ['die Formel E', 2014, 9999]];
+            const ABWANDERUNG_ZIELE = ABWANDERUNG_SERIEN.filter(([, a, b]) => currentYear + 1 >= a && currentYear + 1 <= b).map(([n]) => n);
             const _sonderKandidat = () => {
                 const youngMax = (getEraValue(ERA_ROOKIE_AGE, currentYear + 1) || 22) + 4;
                 const kand = (GAME_STATE.reservePool || []).filter(d => (!d.status || d.status === 'active') &&
@@ -48231,7 +48246,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // Abwanderung (s. ABWANDERUNG_CHANCE): ohne Perspektive in eine andere Serie — verlaesst die F1 ganz
                 {
                     const _st = GAME_STATE.driverStandings[driver.id] || {};
-                    if (_sonderDebutAktiv && !isTopTeam && !driverIsIndy && driverTeam && !_isLockedOwner(driver) &&
+                    if ((_sonderDebutAktiv || (isBackmarker && currentYear >= ABWANDERUNG_HINTEN_AB)) && !isTopTeam && !driverIsIndy && driverTeam && !_isLockedOwner(driver) &&
                         (eval_.rating === 'average' || eval_.rating === 'poor') && !(_st.wins > 0) && !(_st.podiums > 0) &&
                         !istRohdiamant(driver, currentYear) && Math.random() < (isBackmarker ? ABWANDERUNG_CHANCE_HINTEN : ABWANDERUNG_CHANCE)) {
                         const _ziel = ABWANDERUNG_ZIELE[Math.floor(Math.random() * ABWANDERUNG_ZIELE.length)];
