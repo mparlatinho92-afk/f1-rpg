@@ -126,7 +126,7 @@ SIMCORE_FROM_INDEX=1 node tests/feld-verteilung-dauerlauf.js 2025 16 3   Pace-Ve
 
 **Pace-Daten neu bauen** (`tests/normalize-elo.js`, elo_ratings.json → PACE_RATINGS): `node tests/normalize-elo.js
 [--out <ordner>] [--alt | --b]` schreibt `pace_ratings.json` + `pace_ratings_compact.js` (ohne `--out` nach `tests/`).
-Standard = Saison-Skala (v0.9.21.53), `--b` = Stand v0.9.21.52, `--alt` = bis v0.9.21.51 (Dämpfung zum Feld-Schnitt). Übernahme ins Spiel:
+Standard = Saison-Skala (v0.9.21.53), `--b` = Stand v0.9.21.52, `--alt` = bis v0.9.21.51 (Dämpfung zum Feld-Schnitt). Neulings-Prior seit 26.12.2026 `AVG_PACE` minus `--neuling 3` (Werk) / `--neuling-kunde 10` (real Kundenwagen, `data/kundenwagen.js`). Übernahme ins Spiel:
 Spalten [0]/[1] in PACE_RATINGS von `data/f1db.js` ersetzen, [2]/[3] behalten. Gegenprobe ohne `data/f1db.js` anzufassen:
 `SIMCORE_PACE=<pace_ratings_compact.js>` vor jedem sim-core-Werkzeug (z. B. `vakuum-batch --alle 5`, ≈ 5 Min.).
 ⚠ simulateRace liest PACE_RATINGS des laufenden Jahres direkt — Einzel-Saison-Tests messen die Daten also mit.
@@ -825,6 +825,15 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
+
+## Rookie nach Karrierelänge — `rookie-kurzkarriere.js` (26.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/rookie-kurzkarriere.js [Sims=6]` (1950–1979, ≈ 40 s): relativer Startplatz Spiel · real
+je Rookie/übrige × realer Werks-/Kundenwagen × PR0-Band und reale Karriere (≤ 5 / 6–20 / > 20 Starts), dazu Ø
+`kundenAbschlag` und Anteil Starts mit Abschlag. Trennt „Wagen trifft nicht" von „Pace-Daten zu hoch". Befund BEFUNDE 26.12.2026 (2).
+⚠ Zählt alle Spiel-Saisons eines realen Fahrers, auch beim falschen Konstrukteur (anders als `rookie-paarvergleich.js`).
+Gegenprobe neuer Pace-Daten: `SIMCORE_PACE=<Datei>` — die Datei muss die Spalten [2]/[3] aus `data/f1db.js` behalten,
+sonst misst man Konstanz und carSpeed aus `normalize-elo` mit.
 
 ## Kundenwagen-Daten — `build-kundenwagen.js` (26.12.2026)
 

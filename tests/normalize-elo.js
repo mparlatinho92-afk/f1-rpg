@@ -246,6 +246,20 @@ const rawPace = {};
 //     (--b) blieb es bei 20 Rennen — dort sättigte die halbe Saison die Spitze (1965 fünf Fahrer auf 98,
 //     Variante C, BEFUNDE 28.11.2026); mit Saison-Skala nicht mehr (Anteil ≥ 97 je Jahrzehnt 3–7 %)
 const ALT = process.argv.includes('--alt');   // nur Prior zum Feld-Schnitt; --b: Prior Vorjahr, Grenze 20
+// Neulings-Prior (26.12.2026): ein Neuling ohne Vorsaison wurde zum Median der Stammfahrer gezogen — Einmal-Fahrer
+// (≤ 5 Karriere-Starts) standen so bei Pace 69–72, starteten real aber bei 0,81–0,92 des Feldes (BEFUNDE 26.12.2026 (2)).
+// Erfahrungsabzug am Prior statt Junior-Pace (vor 2010 keine Nachwuchsdaten). Volle Debütsaisons trifft er nicht.
+const _arg = (n, d) => process.argv.includes(n) ? +process.argv[process.argv.indexOf(n) + 1] : d;
+const NEULING_ABZUG = _arg('--neuling', 3);                 // Neuling im Werkswagen (oder ohne Eintrag); abgestimmt 26.12.2026
+const NEULING_ABZUG_KUNDE = _arg('--neuling-kunde', 10);   // Neuling, real mehrheitlich im Kundenwagen
+// KUNDENWAGEN_REAL[Jahr][slug][Konstrukteur] = 'w' | 'a' | 'o' (tests/build-kundenwagen.js, bis 1985)
+const KUNDENWAGEN_REAL = require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'data', 'kundenwagen.js'), 'utf8') + ';KUNDENWAGEN_REAL', {});
+function istKundenNeuling(year, slug) {
+    const e = (KUNDENWAGEN_REAL[year] || {})[slug];
+    if (!e) return false;
+    const st = Object.values(e);
+    return st.filter(x => x !== 'w').length > st.length / 2;
+}
 const maxStartsByYear = {};
 for (const [y, m] of Object.entries(raceCountByYear)) maxStartsByYear[y] = Math.max(0, ...Object.values(m));
 function reliabilityVon(year, races) {
@@ -262,7 +276,7 @@ for (const year of Object.keys(relData).sort((x, y) => x - y)) {
         const eloPace    = normalizeRelElo(d.relElo);
         const races      = (raceCountByYear[year] || {})[slug] || 0;
         const reliability = reliabilityVon(year, races);
-        const prior      = ALT ? AVG_PACE : (letzterWert[slug] ?? AVG_PACE);
+        const prior      = ALT ? AVG_PACE : (letzterWert[slug] ?? AVG_PACE - (istKundenNeuling(year, slug) ? NEULING_ABZUG_KUNDE : NEULING_ABZUG));
         rawPace[year][slug] = {
             pace:       eloPace * reliability + prior * (1 - reliability),
             raceCount:  races,

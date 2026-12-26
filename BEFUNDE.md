@@ -6389,6 +6389,27 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 26.12.2026 (2): Rest der Rookie-Lücke = Einmal-Fahrer, Neulings-Prior der Pace-Daten zu hoch; moderne Saisons (`rookie-kurzkarriere.js`, `normalize-elo.js`)
+
+Fortsetzung des Negativergebnisses unten (Rookies im Kundenwagen starten mit Abschlag noch 0,08–0,13 Feldanteile zu weit vorn).
+
+- **Nicht der Wagen:** der Abschlag trifft 87–90 % der Starts realer Kunden-Rookies, Ø 10,5 Punkte (`node tests/rookie-kurzkarriere.js 6`).
+- **Die Lücke sitzt ganz bei Fahrern mit ≤ 5 Karriere-Starts** (relativer Startplatz Spiel · real, 1950–79, vorher):
+
+| Gruppe | ≤ 5 Starts | 6–20 | > 20 |
+|---|---|---|---|
+| Rookie, real Kunde | **0,71 · 0,85** | 0,68 · 0,66 | 0,68 · 0,68 |
+| Erfahren, real Kunde | **0,66 · 0,76** | 0,74 · 0,76 | 0,69 · 0,67 |
+| Rookie, real Werk | 0,70 · 0,71 | 0,61 · 0,62 | 0,55 · 0,56 |
+
+- **Ursache in den Pace-Daten:** `normalize-elo.js` zieht einen Neuling ohne Vorsaison zum Median der Stammfahrer (`AVG_PACE`), voll gewertet erst ab einer halben Saison an Starts. Einmal-Fahrer (≤ 5 Starts) standen damit in allen drei Dekaden bei PR0 69–72 und real bei 0,81–0,92 des Feldes; Erfahrene im Kundenwagen mit PR0 69,5 starteten 1960er bei 0,67.
+- **Einheitlicher Abzug am Prior passt nicht** (Spiel · real, ≤ 5 Starts): Abzug 6 → Rookie Kunde 0,77 · 0,84, Rookie Werk 0,72 · 0,69; 10 → 0,78 · 0,85 / 0,73 · 0,69; 14 → 0,79 · 0,84 / 0,76 · 0,69, Werks-Rookies mit 6–20 Starts dann 0,69 · 0,62. Werks-Neulinge stimmten vorher, Kunden-Neulinge brauchen ≈ 10.
+- **Umsetzung:** Prior getrennt nach realer Meldung (`data/kundenwagen.js`, Mehrheit der Konstrukteure nicht `w`): **Werk 3, Kunde 10 Pace-Punkte unter `AVG_PACE`** (`--neuling` / `--neuling-kunde`). Volle Debütsaisons unberührt; 1 226 Einträge [0]/[1] in `data/f1db.js` geändert, fast alle mit ≤ 5 Starts im Jahr (≤ 2 Starts Ø −5, 3–5 Starts Ø −2 bis −4), Potenzial [1] dieser Fahrer im selben Maß. Varianten Werk 2/Kunde 12 und 0/14 schoben Kunden-Rookies mit 6–20 Starts zu weit nach hinten (0,73 · 0,65).
+- **Ergebnis** (`rookie-podien.js 10 1950 30`, alt → neu · real): Rookie-Saisons mit Podium 13,1 → 10,7 · 9,2 / 9,3 → 8,1 · 7,0 / 9,0 → 8,0 · 5,9 %; Rookie-Starts aus 11+ 1960er 70,0 → 74,0 · 80,2 %, 1970er 82,5 → 85,7 · 88,3 %. Nicht-Rookies 27,7 / 32,9 / 38,7 · 26,9 / 32,9 / 37,4. `rookie-paarvergleich.js 6 1950 30` Rookie im Kundenwagen 0,72 · 0,73 / 0,78 · 0,83 / 0,78 · 0,83, alle übrigen Gruppen ±0,04. Ticker-Parität 40/40.
+- **Rest offen:** Rookies im Kundenwagen 1960er/70er noch 0,05 zu weit vorn. Ein Spiel-Fahrer mit Pace ≈ 58 (Untergrenze) erreicht das hintere Feldende der Realität nicht ganz; Beobachtung.
+- **Junior-Pace statt Abzug** (Nutzer 26.12.2026): Nachwuchsdaten (`data/feeder-elo.js`) gibt es nur 2010–2025 und sind selbst an PACE_RATINGS geeicht — für die Einmal-Fahrer vor 1980 keine Quelle, deshalb der Abzug. ⚠ `tools/junior-elo.js` eicht an PACE_RATINGS-Debütwerten; 2010–2025 änderten sich nur ≈ 15 Einträge, nicht neu erzeugt.
+- **Moderne Saisons** (kein Kundenwagen; `rookie-podien.js 8 1998 28`, 1990er = Simstart-Effekt, nicht lesen): Rookie-Starts aus 11+ stimmen (2000er 77,6 · 82,3, 2010er 76,5 · 80,4, 2020er 72,1 · 69,7 %). Rookie-Saisons mit Podium trotzdem zu hoch: 16,8 · 12,2 / 15,6 · 4,9 / 19,6 · 17,6 % (nach Prior 15,1 / 13,0 / 13,0, Rauschen). Ursachen: (a) ≈ 40 % der Spiel-Rookies sind echte Fahrer, die im Spiel später als real debütieren (Verstappen 2018 Toro Rosso, Pace 91) — 29 / 19 / 34 % mit Podium, echtes Debütjahr 10 / 20 / 24 %; (b) 2010er Rookies öfter im Top-Team: 27,7 % der Rookie-Starts in der oberen Team-Hälfte gegen 16,7 % real, dort 7,8 gegen 0,9 % Podien je Start (Kvyat, Pérez, Sainz als Rookie bei Ferrari); 2000er passt (27,1 · 24,8 %). Fahrermarkt, nicht Wagen; real 2010er nur 2 von 41 Rookies mit Podium. Beobachtung.
+
 ### 26.12.2026: Kundenwagen-Abschlag aus realen Meldungen (`kundenAbschlag`, `data/kundenwagen.js`, `rookie-paarvergleich.js`)
 
 Weg 1 aus (3), Nutzer 25./26.12.2026 („saubere Trennung nach der Realität"). Jeder Fahrer im Kundenwagen fuhr bisher mit dem Werks-`carSpeed` seines Konstrukteurs.
@@ -6406,7 +6427,7 @@ Weg 1 aus (3), Nutzer 25./26.12.2026 („saubere Trennung nach der Realität"). 
 
   Saison mit Podium Erfahrene im Kundenwagen bei 9/16: 12 / 12 / 5 % gegen real 8 / 10 / 4 % (vorher 15 / 20 / 12). Werksfahrer unverändert (VW 0,54 · 0,51 / 0,54 · 0,53 / 0,58 · 0,59). Rauschen zwischen Läufen ≈ 0,02.
 - **Rookie-Podien** (`rookie-podien.js 10 1950 30`, 2 Läufe): Rookie-Saisons mit Podium 12,3 / 9,6 / 8,7 % gegen vorher 13,1 / 11,4 / 9,7 und real 9,2 / 7,0 / 5,9. Nicht-Rookies unverändert 27 / 34 / 39 gegen 27 / 33 / 37.
-- **Negativergebnis: der Rest der Rookie-Lücke ist nicht der Wagen.** Rookies, die real im Kundenwagen saßen, stehen auch mit Abschlag bei 0,65–0,71 gegen real 0,73–0,84, während die Erfahrenen im selben Wagen jetzt stimmen. Ein größerer Abschlag würde die Erfahrenen nach hinten schieben. Ursache offen (Beobachtung).
+- **Negativergebnis: der Rest der Rookie-Lücke ist nicht der Wagen.** Rookies, die real im Kundenwagen saßen, stehen auch mit Abschlag bei 0,65–0,71 gegen real 0,73–0,84, während die Erfahrenen im selben Wagen jetzt stimmen. Ein größerer Abschlag würde die Erfahrenen nach hinten schieben. Ursache: Neulings-Prior der Pace-Daten, siehe (2) oben.
 - **Kundensiege bleiben möglich** (Erwartungswert, kein Startplatz): je Sim 2,6 / 2,2 / 0,4 gegen real 4 / 6 / 0, Podien je Kundenstart 6,5 / 4,8 / 1,4 % gegen 4,3 / 2,8 / 1,5 %; meist Moss 1958 im Cooper.
 - Ticker-Parität 40/40.
 
