@@ -826,10 +826,23 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Kundenwagen-Daten — `build-kundenwagen.js` (26.12.2026)
+
+`node tests/build-kundenwagen.js` erzeugt `data/kundenwagen.js` (`KUNDENWAGEN_REAL`, w/a/o je Jahr, Fahrer, Konstrukteur) aus F1DB und `tools/werksmeldungen.json`. Nach jeder Änderung an der Werkstabelle neu bauen, vorher `node tools/werk-regel.js`. Wirkung messen mit `rookie-paarvergleich.js` (Erfahrene im Kundenwagen, VK). Befund BEFUNDE 26.12.2026.
+
+## Rookie-Ursache: Wagen, Quali-Duell, Kundenwagen — `rookie-paarvergleich.js`, `rookie-quali-duell.js`, `kundenwagen-real.js` (25.12.2026)
+
+- `rookie-paarvergleich.js [Sims] [Start] [Saisons]`: gleicher Fahrer, gleiches Jahr, im Spiel beim realen Konstrukteur; relativer Startplatz und Saison mit Podium, Spiel gegen real, getrennt nach Rookie/übrige und realem Werks-/Kundenwagen. Das Maß, das Fahrer und Wagen trennt (≈ 20 s für 6 × 30).
+- `rookie-quali-duell.js [Sims] [Start] [Saisons]`: Quali-Duelle Teamkollegen, Pace-Stärkerer vorn, Schwächerer vorn nach Abstand, Spielwert pace minus `PACE_RATINGS[0]`. ⚠ Spiel-Teams enthalten die Kundenwagen, real zählt der Meldebewerber: nur Raten bei gleichem Abstand vergleichen.
+- `kundenwagen-real.js [bis]`: real Anteil Rookie-/übrige Starts im Kundenwagen und Startplatz-Abstand Kunde minus Werk. Werk laut `tools/werksmeldungen.json`.
+- `kundenwagen-ursache.js [von] [bis]`: real Siege/Podien Kunde gegen Werk, Siegerliste, Startplatz-Abstand zerlegt in Fahrer (ΔPACE_RATINGS[0]) und Wagen, getrennt nach Chassis aktuell/alt und Motor gleich/anders, Pace-Rang der Kundenfahrer.
+- `tools/werk-regel.js` + `tools/werksmeldungen.json`: gemeinsame Werk-Regel der drei Werkzeuge, `istWerk(year, constructorId, entrantId)`. Handgepflegte Tabelle der Werksmeldungen je Konstrukteursjahr (alle 170 mit mehreren Meldern bis 1985, Grenzfälle notiert). ⚠ Meldename beweist nichts (Brabham = BRO/MRD/Martini, Surtees und Shadow mit Sponsornamen je Rennen). `node tools/werk-regel.js` prüft die Tabelle gegen F1DB (fehlende Jahre, unbekannte Kennungen).
+Befund BEFUNDE 25.12.2026 (3) und (4).
+
 ## Rookie-Podien — `rookie-podien.js` (25.12.2026)
 
 Rookie-Saisons mit Podium je Dekade, Spiel gegen F1DB, dazu Herkunft der Spiel-Rookies, Nicht-Rookies und **Starts und Podien je eigenem Startplatz** (das Maß ohne Team-Einheit). `SIMCORE_FROM_INDEX=1 node tests/rookie-podien.js 10 1950 30` (≈ 25 s), `--liste` listet alle Rookie-Saisons mit Podium.
-⚠ Nur ab Simstart 1950 vergleichen, sonst sind alle Fahrer des ersten Jahres Rookies. ⚠ Team-Hälften vor 1970 nicht vergleichbar (Meldebewerber gegen Konstrukteur). ⚠ Herkunftsgruppen schwanken zwischen Läufen um bis zu 6 Punkte. Befund BEFUNDE 25.12.2026 (2).
+⚠ Rennkette seit 26.12.2026 mit `applyGuestMoves(i)` vor dem Training wie im Spiel; ohne fehlen Wechsel, Gastspiele und Einsteiger (Tyrrell 1970 fuhr nie). Viele ältere Werkzeuge rufen es nicht auf. ⚠ Nur ab Simstart 1950 vergleichen, sonst sind alle Fahrer des ersten Jahres Rookies. ⚠ Team-Hälften vor 1970 nicht vergleichbar (Meldebewerber gegen Konstrukteur). ⚠ Herkunftsgruppen schwanken zwischen Läufen um bis zu 6 Punkte. Befund BEFUNDE 25.12.2026 (2).
 
 ## Karriere-Quote: Abgänge nach WM-Platz und Alter — `karriere-quote.js` (25.12.2026)
 - `SIMCORE_FROM_INDEX=1 node tests/karriere-quote.js [Start=1955] [Saisons=12] [Sims=3]` — Stammfahrer (≥ 5 Starts), die im Folgejahr nicht mehr voll fahren, real (F1DB, gleiche Jahre) gegen Spiel, nach WM-Band und Alter; Tod im Folgejahr zählt nicht. Maßstab für ein Karriereende ohne Skript: Häufigkeit statt echter Termin. `OHNE=1` wirkt nur gegen einen Monolithen ≤ v0.9.21.127 (dort gab es das historische Ende noch); Fahrer über den Namen verfolgt (IDs wechseln).

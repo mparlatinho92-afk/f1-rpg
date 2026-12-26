@@ -6389,10 +6389,67 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 26.12.2026: Kundenwagen-Abschlag aus realen Meldungen (`kundenAbschlag`, `data/kundenwagen.js`, `rookie-paarvergleich.js`)
+
+Weg 1 aus (3), Nutzer 25./26.12.2026 („saubere Trennung nach der Realität"). Jeder Fahrer im Kundenwagen fuhr bisher mit dem Werks-`carSpeed` seines Konstrukteurs.
+
+- **Umsetzung:** `KUNDENWAGEN_REAL[Jahr][histId][Konstrukteur]` = `w` Werk / `a` Kunde mit aktuellem Chassis / `o` Kunde mit altem oder anderem Chassis (Mehrheit der Starts), erzeugt von `node tests/build-kundenwagen.js` aus F1DB und `tools/werksmeldungen.json`: 568 w, 349 a, 213 o, 32 Jahre, 35 KB. `kundenAbschlag(driver, team, year)` zieht in der Quali (`carSpeed * 0.25`) und im Rennen (`_effCarSpeed`) **a 9 / o 16 carSpeed-Punkte** ab. Ohne realen Eintrag bei diesem Konstrukteur (Wechsel im Spiel, Fahrer nach den Daten): `isPrivateer` in einer Kundenmarke des Jahres (`_kundenmarkeImJahr`) = a. Lokalgäste (`homeOnly`) behalten ihren Deckel 52, kein zusätzlicher Abschlag.
+- **Grenzfälle als Werk** (Nutzer 26.12.2026): Matra International 1968/69, Tyrrell-March 1970 — real auf Werksniveau oder darüber, ein Abschlag hätte den Weltmeisterwagen gebremst. Damit 1960er-Kundensiege real 6 statt 15, 1970er 0.
+- **Zuordnung Spiel-Team ↔ Konstrukteur** über `histId` klein mit Bindestrichen, 1 Sim 1950–79: 1 587 Starts mit realem Eintrag (904 w, 518 a, 165 o), 325 Rückfall-Abschläge, 4 611 ohne. Nicht getroffen nur echte Wechsel im Spiel (Ferrari statt Lotus usw.), kein Namensfehler.
+- **Abstimmung** (`rookie-paarvergleich.js 6 1950 30`, Ziel Erfahrene im Kundenwagen, relativer Startplatz Spiel · real):
+
+| Abschlag a / o | 1950er VK | 1960er VK | 1970er VK | 1960er RK |
+|---|---|---|---|---|
+| 0 / 0 | 0,62 · 0,71 | 0,68 · 0,74 | 0,68 · 0,80 | 0,61 · 0,82 |
+| 6 / 12 | 0,68 · 0,72 | 0,70 · 0,72 | 0,80 · 0,81 | 0,68 · 0,83 |
+| **9 / 16** | 0,68 · 0,70 | 0,73 · 0,74 | 0,78 · 0,80 | 0,70 · 0,82 |
+
+  Saison mit Podium Erfahrene im Kundenwagen bei 9/16: 12 / 12 / 5 % gegen real 8 / 10 / 4 % (vorher 15 / 20 / 12). Werksfahrer unverändert (VW 0,54 · 0,51 / 0,54 · 0,53 / 0,58 · 0,59). Rauschen zwischen Läufen ≈ 0,02.
+- **Rookie-Podien** (`rookie-podien.js 10 1950 30`, 2 Läufe): Rookie-Saisons mit Podium 12,3 / 9,6 / 8,7 % gegen vorher 13,1 / 11,4 / 9,7 und real 9,2 / 7,0 / 5,9. Nicht-Rookies unverändert 27 / 34 / 39 gegen 27 / 33 / 37.
+- **Negativergebnis: der Rest der Rookie-Lücke ist nicht der Wagen.** Rookies, die real im Kundenwagen saßen, stehen auch mit Abschlag bei 0,65–0,71 gegen real 0,73–0,84, während die Erfahrenen im selben Wagen jetzt stimmen. Ein größerer Abschlag würde die Erfahrenen nach hinten schieben. Ursache offen (Beobachtung).
+- **Kundensiege bleiben möglich** (Erwartungswert, kein Startplatz): je Sim 2,6 / 2,2 / 0,4 gegen real 4 / 6 / 0, Podien je Kundenstart 6,5 / 4,8 / 1,4 % gegen 4,3 / 2,8 / 1,5 %; meist Moss 1958 im Cooper.
+- Ticker-Parität 40/40.
+
+### 25.12.2026 (4): Warum Kundenwagen fast nie gewinnen — zur Hälfte Fahrer, zur Hälfte Wagen, Vorjahresmodell doppelt (`kundenwagen-ursache.js`, `tools/werksmeldungen.json`)
+
+Nutzerfrage: ohne Rob Walker und einmal FISA gewinnen Privatiers praktisch nie — altes Wagenmodell oder schwächere Fahrer? `node tests/kundenwagen-ursache.js 1950 1979`, Werk laut gepflegter Tabelle `tools/werksmeldungen.json` (siehe Messfalle unten).
+
+- **Siege Kunde · Werk:** 1950er 4 · 73, 1960er 15 · 84, 1970er 1 · 143; Podien je Start 4,3 / 5,0 / 2,7 % gegen 18,8 / 21,3 / 13,5 %. Kundensiege: Walker 9 (Moss 7, Trintignant 1958, Siffert 1968), FISA 1 (Baghetti 1961), Matra International 9 (Stewart 1968 ×3, 1969 ×6, Grenzfall halb Werk), Tyrrell-March 1970 (Stewart, Grenzfall). Ab 1981 keine Kundenwagen mehr (1980er 4 Starts, 2010er 18).
+- **Zerlegung Startplatz-Abstand Kunde minus Werk im selben Rennen** (lineare Anpassung an ΔPACE_RATINGS[0], 0,29–0,38 Plätze je Pace-Punkt): gesamt +6,7 / +6,5 / +5,4 Plätze, davon **Fahrer 52 / 56 / 62 %**, Wagen bei gleichem Fahrer **+3,2 / +2,8 / +2,0**.
+- **Chassis:** Kunde mit dem Chassis, das das Werk im selben Jahr meldet: Wagen +2,7 / +2,4 / +1,5. Kunde mit anderem oder älterem Chassis: **+6,3 / +4,1 / +4,1**, gesamt +9,5 / +8,2 / +8,4. Anderer Motor als das Werk (1960er, n 440): Wagen +3,9 gegen +2,4 bei gleichem Motor.
+- **Fahrermaterial:** Pace-Rang im Feld Kunde 0,59 / 0,61 / 0,64 gegen Werk 0,47 / 0,43 / 0,49; im besten Fünftel 5–8 % der Kunden-Fahrersaisons gegen 22–31 %.
+- **Antwort:** beides, etwa je zur Hälfte. Mit aktuellem Chassis fehlen dem Kunden nur 1,5–2,7 Startplätze, dann entscheidet der Fahrer: alle Kundensiege haben einen Spitzenfahrer (Moss, Stewart, Siffert) oder einen Sonderfall (Baghetti im aktuellen Ferrari 156). Mit altem Chassis verdoppelt sich der Wagenabstand.
+- **Folge für den Kundenabschlag (Weg 1):** nur der Wagen-Anteil gehört in `carSpeed` (≈ +2,5 Plätze aktuell, ≈ +4–6 alt), der Fahrer-Anteil steckt schon in der Pace. Der Abschlag ist ein Erwartungswert am Wagen, kein Startplatz: Fahrer und Zufall können den Kunden weiter vorn landen lassen (Nutzer 26.12.2026).
+- ⚠ **Messfalle Werk-Regel — der Meldename beweist nichts** (Nutzer 26.12.2026: Brabham hieß BRO, Motor Racing Developments, Martini, Parmalat). Zwei Datenregeln geprüft, beide falsch: „meiste Starts" macht die Cooper Car Company 1960 zum Kunden (Yeoman Credit 21 gegen 18 Starts) und Marlboro-McLaren 1974 ist dann Werk, Yardley nicht; „Kennung enthält den Konstrukteur, sonst meiste Starts" weicht in 11 Konstrukteursjahren ab und versagt in 22 mit mehreren passenden Namen (Surtees 1971–78 je 2–4 Sponsornamen, Shadow 1976/79, March 1975/76/82, Hesketh 1976): Beta-March 1975 (Brambilla) war **Werk**, Ceramica Pagnossin MRD 1973 der dritte Werks-Brabham. Deshalb gepflegte Tabelle `tools/werksmeldungen.json` für alle 170 Konstrukteursjahre bis 1985 mit mehreren Meldern, Grenzfälle dort notiert (NART 1964/65/69 Werk; Matra International 1968/69, Tyrrell-March 1970 Kunde; Maserati 1958–60, Penske 1977 ohne Werk); Prüfung gegen F1DB `node tools/werk-regel.js`. Chassis je Meldebewerber und Jahr, nicht je Rennen.
+
+### 25.12.2026 (3): Ursache Rookie-Podien — der Kundenwagen fährt im Spiel mit dem Werkswagen (`rookie-paarvergleich.js`, `rookie-quali-duell.js`, `kundenwagen-real.js`, Beobachtung)
+
+Fortsetzung von (2). Vier Erklärungen geprüft, drei verworfen:
+
+- **Verworfen: Rookie-Pace zu hoch.** Spielwert `pace` minus `PACE_RATINGS[0]` des Jahres je Rookie-Start (echtes Debütjahr): −0,08 / −0,01 / +0,30 (1950er/60er/70er), Erfahrene +0,32 / +0,12 / −0,02.
+- **Verworfen: Quali zu zufällig.** Pace-Stärkerer im Team vorn (Δ ≥ 1): Spiel 80,5 / 80,3 / 78,9 % gegen real 74,1 / 76,1 / 73,2 %; Δ ≥ 5: 87–89 gegen 77–80 %. Das Spiel ist eher zu entschieden.
+- **Verworfen: Rookies gewinnen bei gleichem Abstand öfter.** Schwächerer vorn nach Abstand `PACE_RATINGS[0]`, Rookie gegen Erfahrenen, z. B. 1960er 5–10: 20,3 gegen 28,6 %, 10+: 5,5 gegen 14,0 %; 1970er 10+: 10,9 gegen 13,4 %. Im Spiel eher seltener.
+- **Bestätigt: der Wagen.** Gleicher Fahrer, gleiches Jahr, im Spiel beim realen Konstrukteur, relativer Startplatz (Platz / Feld) und Saison mit Podium, Spiel · real (`node tests/rookie-paarvergleich.js 6 1950 30`, Werk laut `tools/werksmeldungen.json`, mit `applyGuestMoves`):
+
+| Dekade | Rookie, real Werkswagen | Rookie, real Kundenwagen | Erfahren, real Werkswagen | Erfahren, real Kundenwagen |
+|---|---|---|---|---|
+| 1950er | 0,62 · 0,58 / 21 · 15 % | **0,61 · 0,74 / 10 · 4 %** | 0,57 · 0,51 / 33 · 32 % | 0,62 · 0,71 / 15 · 6 % |
+| 1960er | 0,61 · 0,70 / 12 · 15 % | **0,61 · 0,82 / 13 · 3 %** | 0,54 · 0,51 / 42 · 48 % | 0,68 · 0,74 / 20 · 11 % |
+| 1970er | 0,63 · 0,71 / 14 · 11 % | **0,59 · 0,80 / 13 · 15 % (n 10)** | 0,59 · 0,59 / 38 · 38 % | 0,68 · 0,80 / 12 · 5 % |
+
+  Rookies im Werkswagen stimmen. Rookies, die real im Kundenwagen saßen, starten im Spiel 0,13–0,21 Feldanteile weiter vorn (bei 25 Startern 3–5 Plätze) und haben in den 1950ern/60ern die zwei- bis vierfache Podiumsquote (1970er nur 10 Fahrer je Sim). Erfahrene im Kundenwagen dasselbe in schwächer (0,06–0,12), Erfahrene im Werkswagen stehen im Spiel leicht weiter hinten. Das Feld wird zusammengeschoben.
+- **Code:** Quali `team.carSpeed * 0.25`, Rennen `_effCarSpeed = team.carSpeed` — ein Wert je Team. Ein Spiel-Team ist der Konstrukteur mit allen Kundenwagen: Belgien 1962 „Lotus" mit acht Fahrern (Brabham, Ireland/UDT Laystall, Siffert/Filipinetti, Trintignant/Walker, Campbell-Jones, Vaccarella …), alle Wagen 92. Wagen je Team-Rennen Spiel 3,4 / 2,7 / 2,0, real je Meldebewerber 2,0 / 1,6 / 1,6.
+- **Real (`node tests/kundenwagen-real.js`):** Rookie-Starts im Kundenwagen 30 / 49 / 19 %, übrige 20 / 32 / 7 %. Kunde startet im selben Rennen 6,2 / 5,6 / 6,2 Plätze hinter dem Werk (Fahrer und Wagen zusammen). Die Rookies treffen es doppelt so oft, deshalb fällt der Fehler zuerst bei ihnen auf.
+- **`isPrivateer` taugt nicht als Kunden-Merkmal:** `td.forEach((d, i) => { d.isPrivateer = i >= 2; })` macht den dritten Fahrer eines Teams zum Privatier. 1962 Phil Hill und Mairesse bei Ferrari „(P)", 1974 Watson (real Hexagon-Brabham) nicht. Im Spiel startet der so markierte Privatier 4,2 / 4,1 / 3,7 Plätze hinter dem Werksfahrer — reiner Fahrerabstand, weil er nach Pace der dritte ist.
+- ⚠ Messfalle: `rookie-quali-duell.js` vergleicht Spiel-Teams (mit Kundenwagen) mit realen Meldebewerbern; die Paare sind verschieden. Nur die Raten bei gleichem Abstand lesen, nicht „Rookie vorn" gesamt (Spiel 36–39 %, real 26–28 %).
+- ⚠ Messfalle Konstrukteur-Abgleich über den Namensanfang. Werk-Regel: Zahlen oben mit der gepflegten Tabelle aus (4); erste Fassung mit „meiste Starts" ergab dasselbe Bild (Rookie im Kundenwagen 1960er 0,63 · 0,82, Rookie-Starts im Kundenwagen 40 / 53 / 27 %).
+
 ### 25.12.2026 (2): Rookies zu früh erfolgreich — sie starten zu weit vorn, die Podiumsquote je Startplatz stimmt (`rookie-podien.js`, Beobachtung)
 
 Bestätigt die Beobachtung vom 23.12.2026 aus dem Nutzerstand über **10 Sims × 1950–1979** (`SIMCORE_FROM_INDEX=1 node tests/rookie-podien.js 10 1950 30`, ≈ 25 s).
 Rookie-Saison = erste Saison mit Start ohne Indy 500, im Spiel und in der F1DB gleich gezählt.
+
+⚠ **Messfalle (26.12.2026): ohne `applyGuestMoves` gemessen.** Die Kette Training → Quali → Rennen ließ den Schritt aus, den das Spiel vor jedem Rennen macht (Wechsel, Gastspiele, Einsteiger; Tyrrell 1970 fuhr dadurch in 12 von 12 Sims kein Rennen). Mit dem Schritt: Rookie-Saisons mit Podium 13,1 / 11,4 / 9,7 % gegen real 9,2 / 7,0 / 5,9 %, Nicht-Rookies 27,1 / 33,8 / 38,5 gegen 26,9 / 32,9 / 37,4 %. Das Bild bleibt, die Tabelle unten ist der alte Lauf.
 
 | Dekade | Rookie-Saisons je Sim · real | mit Podium Spiel · real | Podien je Rookie-Start Spiel · real | Nicht-Rookies mit Podium Spiel · real |
 |---|---|---|---|---|
@@ -6403,7 +6460,7 @@ Rookie-Saison = erste Saison mit Start ohne Indy 500, im Spiel und in der F1DB g
 - **Rookie-spezifisch:** Nicht-Rookies liegen 1–3 Punkte über real, Rookies beim Doppelten. Starts je Rookie-Saison wie real (Spiel 2,2 / 1,9 / 4,6 beim echten Debütjahr, real 2,0 / 1,8 / 3,8), es liegt also nicht an mehr Einsätzen. Die Podien verteilen sich im Spiel auf doppelt so viele Rookies, real sammeln wenige (Top-Team-Rookies) viele.
 - **Ursache: Rookies stehen zu weit vorn in der Startaufstellung.** Anteil der Rookie-Starts aus Startplatz 4–10: Spiel 1960er 31,9 % gegen real 14,7 %, 1970er 19,0 % gegen 9,5 %; aus 11+: 64,8 gegen 80,2 % und 79,3 gegen 88,3 %. Bei Nicht-Rookies stimmt die Verteilung auf ±1 Punkt (1960er 11+: 42,7 gegen 43,0 %).
 - **Die Umsetzung Startplatz → Podium ist richtig:** Podien je Start aus 7–10 Spiel 10,1 % gegen real 5,3 % (1960er, real n klein), aus 11+ 1,9 gegen 1,6 % (1960er), 0,8 gegen 0,3 % (1970er); Nicht-Rookies je Startplatz-Gruppe auf ±3 Punkte. Am Rennen (`simulateRace`, Chaos) liegt es nicht.
-- **Offen, welcher von zwei Wegen:** Rookies sitzen öfter in starken Autos (Rookie-Starts in der oberen Team-Hälfte 1960er 51 gegen 37 %), oder ihre Quali-Pace ist gegenüber dem Auto zu hoch. Nächste Messung: Rookie gegen Teamkollegen in der Quali, Spiel gegen real.
+- **Geklärt in (3):** nicht die Quali-Pace, sondern der Wagen — Rookies, die real im Kundenwagen saßen, fahren im Spiel mit dem `carSpeed` des Werks.
 - **Nebenbefund, Herkunft:** je Sim ~20 Spiel-Rookies sind echte Fahrer, die real früher debütierten (Revson 1973, real ab 1964). Sie kommen mit fertiger Pace und haben 1960er/70er 20,7 % Saisons mit Podium. Echtes Debütjahr 1950er 14,7 %, 1960er 8,8 %, 1970er 13,1 %. Generierte Rookies bis 1979: 0,1 je Sim.
 - ⚠ Messfalle Team-Hälfte: Spiel-Teams sind Meldebewerber, F1DB zählt den Konstrukteur. Real 1960er Nicht-Rookies in der unteren Hälfte 13,8 % Podien je Start (Kundenwagen unter Lotus/Cooper oben), Spiel 10,1 %. Der Wert „Rookie-Podium im Team der unteren Hälfte" (Spiel 4,0–6,5 je Sim, real 1–5 je Dekade) ist deshalb vor 1970 kein fairer Vergleich. Maß ohne Team-Einheit: der eigene Startplatz.
 - ⚠ Rauschen: Herkunftsgruppen schwanken zwischen Läufen um bis zu 6 Punkte; die Dekadensummen „mit Podium" lagen in drei Läufen (6/6/10 Sims) bei 12,1–13,0 / 11,2–13,9 / 11,5–12,3 %.

@@ -69,6 +69,19 @@ function auswerten(starts, gruppe) {
         g.n++; g.starts += z.starts; if (z.pod) g.mitPod++; if (z.podUnten) g.unten++;
         if (z.pod && LISTE) faelle.push({ liste: true, fahrer: k, ...z });
     }
+    // Quali-Duell Rookie gegen erfahrenen Teamkollegen (gleiches Rennen, gleiches Team/Meldebewerber)
+    const proRennen = {};
+    for (const s of starts) if (s.grid && s.rk) (proRennen[s.rk + '|' + s.tm] = proRennen[s.rk + '|' + s.tm] || []).push(s);
+    for (const l of Object.values(proRennen)) {
+        const rook = l.filter(x => erst[x.fahrer] === x.y), alt = l.filter(x => erst[x.fahrer] !== x.y);
+        for (const r of rook) for (const v of alt) {
+            const d = D[dek(r.y)]; d.duelle = (d.duelle || 0) + 1; if (r.grid < v.grid) d.vorn = (d.vorn || 0) + 1;
+            d.diffSum = (d.diffSum || 0) + (r.grid - v.grid);
+            const b = v.grid <= 6 ? 'k1' : v.grid <= 12 ? 'k2' : 'k3'; d[b] = (d[b] || 0) + 1;
+            if (r.grid <= 10) { d.vorn10 = (d.vorn10 || 0) + 1; }
+        }
+        if (rook.length && !alt.length) for (const r of rook) { const d = D[dek(r.y)]; d.ohneKollege = (d.ohneKollege || 0) + 1; }
+    }
     return { D, G, faelle };
 }
 
@@ -78,12 +91,14 @@ const races = L('f1db-races.json');
 const indy = new Set(races.filter(r => r.circuitId === 'indianapolis' && r.year <= 1960).map(r => r.id));
 const gridPos = {};
 for (const g of L('f1db-races-starting-grid-positions.json')) if (g.positionNumber) gridPos[g.raceId + '|' + g.driverId] = g.positionNumber;
+const ENTR = {};
+for (const e of L('f1db-seasons-entrants-drivers.json')) for (const rd of e.rounds || []) ENTR[e.year + '|' + rd + '|' + e.driverId + '|' + e.constructorId] = e.entrantId;
 const realStarts = [], REAL_ERST = {};
 for (const r of L('f1db-races-race-results.json')) {
     if (!indy.has(r.raceId) && !['DNQ', 'DNPQ', 'EX', 'DNS'].includes(r.positionText) && !(REAL_ERST[r.driverId] <= r.year)) REAL_ERST[r.driverId] = r.year;
     if (indy.has(r.raceId) || r.year < 1950 || r.year > ENDE) continue;
     if (r.positionText === 'DNQ' || r.positionText === 'DNPQ' || r.positionText === 'EX' || r.positionText === 'DNS') continue;
-    realStarts.push({ y: r.year, fahrer: r.driverId, team: r.constructorId, grid: gridPos[r.raceId + '|' + r.driverId] || r.gridPositionNumber || null, pos: r.positionNumber || null });
+    realStarts.push({ y: r.year, rk: r.raceId, tm: (ENTR[r.year + '|' + r.round + '|' + r.driverId + '|' + r.constructorId] || '?') + '|' + r.constructorId, fahrer: r.driverId, team: r.constructorId, grid: gridPos[r.raceId + '|' + r.driverId] || r.gridPositionNumber || null, pos: r.positionNumber || null });
 }
 const REAL = auswerten(realStarts).D;
 
@@ -100,7 +115,7 @@ for (let s = 0; s < SIMS; s++) {
         const gs = ctx.GAME_STATE;
         for (let i = 0; i < gs.races.length; i++) {
             try {
-                ctx.simulateTraining(i);
+                ctx.applyGuestMoves(i); ctx.simulateTraining(i);   // Rennwochenende wie im Spiel: erst Wechsel, Gastspiele, Einsteiger
                 const q = ctx.simulateQualifying(i, false);
                 const r = ctx.simulateRace(i, false);
                 if (!r) continue;
@@ -112,7 +127,7 @@ for (let s = 0; s < SIMS; s++) {
                         const d = gs.drivers.find(x => x.id === e.driver);
                         const key = (d && (d.histId || d.name)) || e.name;
                         const pace = d ? (d.currentPace || d.pace || 0) : 0;
-                        starts.push({ y, fahrer: key, echt: !!(d && d.histId), team: e.team, grid: grid[e.driver] || null, pos: e.dnf ? null : e.position,
+                        starts.push({ y, rk: y + '|' + i, tm: e.team, fahrer: key, echt: !!(d && d.histId), team: e.team, grid: grid[e.driver] || null, pos: e.dnf ? null : e.position,
                             info: { name: e.name, team: e.teamName, rennen: gs.races[i].name, pace: Math.round(pace), rang: feld.indexOf(pace) + 1 + '/' + feld.length, echt: !!(d && d.histId) } });
                     }
                 }
@@ -155,6 +170,11 @@ console.log('\nNach eigenem Startplatz — Anteil der Starts · Podien je Start,
 for (const k of Object.keys(SPIEL).sort()) { if (+k < dek(START) || +k > ENDE) continue; const g = SPIEL[k], r = REAL[k] || {};
     for (const w of ['r', 'v']) { const z = o => ['1-3', '4-6', '7-10', '11+'].map(b => b + ' ' + pct(o[w + 'gs' + b] || 0, o[w + 'gsAlle']) + ' · ' + pct(o[w + 'gp' + b] || 0, o[w + 'gs' + b] || 0)).join('  ');
         console.log(`  ${k}er ${w} ${z(g)} | ${z(r)}`); } }
+console.log('\nQuali-Duell Rookie gegen erfahrenen Teamkollegen (gleiches Rennen, gleiches Team) — Spiel | real');
+console.log('  Duelle je Sim · Rookie vorn · Ø Startplatz Rookie minus Kollege · Kollege startet 1-6 / 7-12 / 13+ · Rookie-Starts ohne erfahrenen Kollegen');
+for (const k of Object.keys(SPIEL).sort()) { if (+k < dek(START) || +k > ENDE) continue; const g = SPIEL[k], r = REAL[k] || {};
+    const z = (o, n) => `${((o.duelle || 0) / n).toFixed(1)} · ${pct(o.vorn || 0, o.duelle)} · ${((o.diffSum || 0) / (o.duelle || 1)).toFixed(1)} · ${pct(o.k1 || 0, o.duelle)} / ${pct(o.k2 || 0, o.duelle)} / ${pct(o.k3 || 0, o.duelle)} · ${pct(o.ohneKollege || 0, o.starts)}`;
+    console.log(`  ${k}er ${z(g, SIMS)} | ${z(r, 1)}`); }
 const untenFaelle = alleFaelle.filter(f => !f.liste);
 if (untenFaelle.length) {
     console.log('\nRookie-Podien im Team der unteren Hälfte (Spiel):');
