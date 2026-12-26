@@ -826,6 +826,12 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Rookies nach Team-Rang und Weg ins Top-Team — `rookie-topteam.js` (26.12.2026)
+`SIMCORE_FROM_INDEX=1 node tests/rookie-topteam.js [Sims=2] [Start=1998] [Saisons=28]`, 2 Sims ≈ 1 min.
+Zählt Rookies (erster Start seit Simstart) nach Team-Rang der Vorsaison (1–3 / 4–5 / 6–7 / 8+ / neu) gegen F1DB und listet
+jeden ersten Start im Top-Team mit Weg (Realsitz, Lockerung, Winter, mitten in der Saison) und den letzten Log-Zeilen.
+Messfalle: umbenannte Teams fallen aus dem Realsitz-Abgleich. Befund BEFUNDE 26.12.2026 (3).
+
 ## Rookie nach Karrierelänge — `rookie-kurzkarriere.js` (26.12.2026)
 
 `SIMCORE_FROM_INDEX=1 node tests/rookie-kurzkarriere.js [Sims=6]` (1950–1979, ≈ 40 s): relativer Startplatz Spiel · real

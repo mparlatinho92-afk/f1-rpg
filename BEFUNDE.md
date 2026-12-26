@@ -6389,6 +6389,28 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 26.12.2026 (3): Moderne Rookies sitzen nicht in Top-Teams, sondern auf Rang 4–5; Top-Lockerungen ab 2000 = 0
+Frage (Nutzer): Wie viele Notfall-Ausnahmen der Top-Team-Sperre gibt es, wenn moderne Rookies so oft vorn stehen? Rookie =
+erster Start seit Simstart (wie `rookie-podien.js`). Rang = Team-Rang der Vorsaison (`_teamRangLetzteSaison`), real F1DB-
+Konstrukteurswertung des Vorjahres. Spiel 6 Läufe ab 1998, gewertet 2000–2025 (`tests/rookie-topteam.js`).
+- **`GAME_STATE.topLockerungen` 2000–2025: 0** in allen 6 Läufen. Die Lockerung greift nur in den frühen 1950ern.
+- Erster Start im Top-Team (`_istTopTeam`): **Spiel 2,7–5 je Lauf, real 6** in 26 Saisons (Montoya 01, Massa 02,
+  Hamilton/Kovalainen 07, Piquet 08, Bearman 24). Die Sperre hält, eher zu streng.
+- Verteilung der Rookies nach Team-Rang, Spiel (5 Läufe, je ≈ 95 Rookies) · real (107): Rang 1–3 **1,4–2,6 % · 4,7 %**,
+  Rang 4–5 **20–21 % · 11,2 %**, Rang 6–7 24–25 % · 19,6 %, Rang 8+ 44–45 % · 46,7 %, neues Team 8–9 % · 17,8 %.
+  Der Überschuss in der oberen Team-Hälfte (BEFUNDE 26.12.2026 (2): 27,7 % gegen 16,7 %) sitzt also auf Rang 4–5 —
+  für das Spiel Mittelfeld (`getTopTeamCount` = 3 bei 10 Teams), wo keine Sperre gilt.
+- **Undokumentierter Weg ins Top-Team:** „Rückkehr nach realer Pause“ (`_realePausenParken` → `_pauseCockpitEinplanen`).
+  Geparkt wird jeder Pool-Fahrer mit realer Vollsaison davor und danach, auch wenn er im Spiel nie gestartet ist. Fehlt sein
+  reales Team im Spiel, bekommt er ein festes Cockpit beim **stärksten Top-Team**: Gutiérrez 2016 Red Bull/Ferrari,
+  Giovinazzi 2019 Ferrari, ≈ 1,5 Fälle je Lauf. Nur in `GAME_STATE.comebacks` und im Log, nicht in `topLockerungen`.
+  Die übrigen Fälle: Besitzer-Fahrer (Stroll), reales Team (de la Rosa 2002 Jaguar), Ersatz mitten in der Saison.
+- Messfalle: der Top-Status wechselt mit dem laufenden Punktestand; gezählt wird der Status vor dem ersten Start.
+- **Fix (Weg 1, Nutzer):** `_realePausenParken` parkt nur noch, wer schon F1 gefahren ist (`getF1DebutYear` < Jahr: reales
+  Debüt vor Spielstart oder Start im Spiel). Danach 4 Läufe ab 1998: **0 Rückkehr-Plan-Fälle im Top-Team**, erster Start im
+  Top-Team 1,0 je Lauf (real 6 in 26 Saisons); übrig Petrov 2010 McLaren, Chandhok 2010, Haryanto 2016 über den Wintermarkt.
+  Gegenprobe Pausen weiter geplant: Fangio 1952 → Maserati 1953 (Start 1952), Tambay 1980/82, Panis 2000, Massa 2003, Salo 2001.
+
 ### 26.12.2026 (2): Rest der Rookie-Lücke = Einmal-Fahrer, Neulings-Prior der Pace-Daten zu hoch; moderne Saisons (`rookie-kurzkarriere.js`, `normalize-elo.js`)
 
 Fortsetzung des Negativergebnisses unten (Rookies im Kundenwagen starten mit Abschlag noch 0,08–0,13 Feldanteile zu weit vorn).
