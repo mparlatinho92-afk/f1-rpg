@@ -6389,6 +6389,78 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 26.12.2026 (4): Rookie-Überschuss auf Rang 4–5 hat keinen eigenen Weg — der Markt verteilt Rookies nach freien Sitzen, nicht nach Team-Stärke
+Frage: Über welchen Weg kommen moderne Rookies auf Team-Rang 4–5 (Spiel 20 %, real 11 %, BEFUNDE 26.12.2026 (3))? Spiel 10 + 6
+Läufe ab 1998, gewertet 2000–2025, Rookie = erster Start seit Simstart, Weg nach F1DB-Erststart (Scratch-Skript, nicht im Repo).
+- **Wege je Lauf:** verspätet (real früher debütiert) 37, pünktlich (Debütjahr = real) 24, verfrüht (real später oder nie) 22,
+  generiert 11. **Jeder Weg landet ähnlich oft auf Rang 4–5:** 17–20 / 13–19 / 16 / 11–22 % (Rauschen zwischen den Läufen ±5).
+  Kein einzelner Weg trägt den Überschuss.
+- **Auch pünktliche Rookies sitzen fast nie in ihrem realen Team:** 17 von 142 (12 %), z. B. Klien 2004 und Glock 2004 bei BAR
+  statt Jaguar/Jordan, de Vries 2022 bei McLaren statt Williams. Ihr reales Team stand meist auf Rang 8+.
+- **Saison-Debüts:** 41 % der Spiel-Rookies starten zuerst nach Runde 1, real 31 % (33 von 107, 2000–2025).
+- Bild: Das Spiel verteilt Rookies etwa im Verhältnis der Sitze (Rang 4–5 ≈ 2 von 10 Teams ≈ 20 %), die Realität
+  hält sie aus der oberen Mittelfeldhälfte fern (11 %, ≈ halber Sitzanteil). Der Hebel sitzt in der Fahrerwahl der
+  Mittelfeld-Teams (Wintermarkt Phase 3 in `processTeamChanges`, nicht `acquireSeatDriver`), nicht in einem Sonderweg. Rang-4–5-Rookie-Saisons mit Podium: 39 von 168 (23 %).
+- Messfalle: Namensabgleich Spiel-Team ↔ F1DB-Konstrukteur über die ersten 5 Buchstaben; umbenannte Teams zählen als „anderes Team".
+- **Wintermarkt Phase 3 nach Rang** (`processTeamChanges`, `poolLoseSkalieren` umhüllt; 4 Läufe ab 1998, 2000–2025):
+  Neulinge im Los 5,2 / 5,9 / 5,8 je Los auf Rang 4–5 / 6–7 / 8+, Los-Anteil der Neulinge 40 / 50 / 52 %, Gewinner Neuling
+  40 / 44 / 54 % (Los fair, Gewinner = Los-Anteil). Rang 1–3: 0 %. Ab 1990 ist `ERA_ERFAHRUNG_VORRANG` = 0, also kein Vorrang
+  für Erfahrene, bei keinem Team-Rang.
+- **Neuzugänge je Team** (im Jahr gefahren, im Vorjahr nicht beim selben Team), Anteil Rookies real · Spiel: Rang 1–3
+  18 · 6 %, **4–5 32 · 39 %**, 6–7 46 · 35 %, **8+ 51 · 33 %**. Real steigt der Rookie-Anteil zum Feldende hin stetig an, im Spiel
+  ist er im Mittelfeld und hinten gleich. Die Neuzugangs-Zahlen dieser Zeile (Spiel 56 · real 37 je Lauf auf Rang 4–5) sind ohne Linien-Abgleich gerechnet und
+  real zu niedrig — Korrektur im nächsten Punkt.
+- **Wechsel je Team-Saison nach Rang** (4 Läufe, real · Spiel, Scratch `wechsel-rang.js`; real Umbenennungen über
+  `f1db-constructors-chronology.json` zur Team-Linie zusammengefasst — Jaguar → Red Bull ist kein Abgang). Rang 4–5:
+  Fahrer je Team-Saison 2,29 · 2,24 (keine zusätzlichen Vertretungen), Neuzugang zum Saisonstart 0,59 · 0,64, mitten in der
+  Saison 0,27 · 0,26, **Abgänge 0,82 · 0,92** (zu Top-Team 0,04 · 0,13, zu schlechterem 0,31 · 0,33, fährt nicht mehr 0,33 · 0,38).
+  ⚠ Der erste Lauf ohne Linien-Abgleich zeigte 0,70 · 1,06 — die höhere Wechselzahl war zum größten Teil die Umbenennungs-Falle.
+- **Woher die Neuzugänge auf Rang 4–5 kommen** (real · Spiel): Rookie **0,25 · 0,37**, Rückkehrer nach Pause **0,18 · 0,08**,
+  von Rang 8+ **0,20 · 0,13**, von 1–3 0,10 · 0,15, von 4–5 0,06 · 0,06, von 6–7 0,08 · 0,12. Der Rookie-Überschuss geht vor
+  allem zulasten der Aufsteiger von hinten; die Rückkehrer-Lücke liegt im Stichprobenfehler (nächste Punkte).
+- **Top-Teams** (Rang 1–3): Rookies 0,08 · 0,06 je Team-Saison, von 4–5 geholt 0,09 · 0,09, von 1–3 0,04 · 0,13,
+  Rückkehrer 0,05 · 0,12. Das Rookie-Verbot fehlt dort ≈ 0,02–0,04 je Team-Saison (≈ 0,1 je Saison); der Überschuss auf
+  Rang 4–5 ist ≈ 0,24 je Saison. **Das Verbot erklärt höchstens einen Teil**; eine Kette „Top-Team holt Ersatz von 4–5"
+  ist nicht zu sehen (gleich oft wie real).
+- **Rang 8+:** Rookies 0,69 · 0,49, fährt nicht mehr 0,99 · 0,74, zu schlechterem Team 0,07 · 0,18. Hinterbänkler bleiben
+  im Spiel länger und ziehen seitwärts, statt Platz für Rookies zu machen. Rang 6–7 nahe an real (Rookies 0,48 · 0,47).
+- **Wintermarkt-Wege aus Rang-4–5-Teams** (`seasonTransfers`, je Lauf): `downgrade` zu 8+ 13,5, `lateral` zu 6–7 7,3,
+  ohne Cockpit 7,0, Aufstieg zu 1–3 (`buyout` 1,8, `poached` 1,8, `upgrade` 1,5), `dismissed` 2,5.
+- **Rückkehrer werden nicht ausgesperrt** (Scratch `rueckkehr.js`, 3 Läufe; Rückkehrer = F1-Starts, in der abgelaufenen
+  Saison kein Start): im Phase-3-Los eines Rang-4–5-Teams im Schnitt 2,3 Rückkehrer, 20 % der Los-Masse, Gewinner 22 %
+  (Rang 6–7 / 8+: 23 / 20 % Los, 20 / 21 % Gewinner); alle 14 geprüften Gewinner fuhren die Folgesaison beim Team.
+  Rückkehrer im Reserve-Pool, die nicht im Los liegen, je Los: Status `retired` 2,6, nicht unter den 4 Wertbesten 0,9,
+  Pace < 60 0,8, Altersgrenze Pool 0,7. Alter im Pool Median 28 (Quartile 25/31), reale Rückkehrer auf Rang 4–5 Median 31.
+- **Real sind es nur 9 Rückkehrer auf Rang 4–5 in 26 Saisons** (Panis 01, Alonso 03/21, Wurz 05, de la Rosa 05, Räikkönen 12,
+  Grosjean 12, di Resta 17, Ocon 20), 3 davon Vertretungen für ein Rennen. Spiel · real je Team-Saison: zum Saisonstart
+  0,07 · 0,12, mitten in der Saison 0,04 · 0,06 — innerhalb des Stichprobenfehlers (±0,06 bei n 9). **Rückkehrer sind nicht der Hebel.**
+- **Rookies nach Zeitpunkt** (4 Läufe, real · Spiel je Team-Saison): Rang 4–5 zum Saisonstart 0,18 · 0,27, mitten in der Saison
+  **0,08 · 0,17**; Rang 8+ zum Saisonstart **0,45 · 0,21**, Mitte 0,24 · 0,17; Rang 6–7 0,32 · 0,28 / 0,16 · 0,20.
+  Der Überschuss auf Rang 4–5 kommt zur Hälfte aus Debüts mitten in der Saison; hinten fehlen vor allem Winter-Rookies.
+- **Wege der Rookie-Debüts mitten in der Saison** (Scratch `mitte-rookie.js`, `acquireSeatDriver` umhüllt, Aufrufer aus dem
+  Stack; 4 Läufe, je Lauf). Rang 4–5, 5,5 Debüts: Ersatz nach Entlassung (`processMidSeasonDismissals`) 2,5, Ersatz für einen
+  Wechsler (`_wechselAusfuehren`) 1,5, Verletzung 0,5, Nachbesetzung nach Abwerbung 0,5, ohne `acquireSeatDriver` 0,5.
+  Rang 8+ 18,5 / 6–7 9,3 / 1–3 2,5 in derselben Reihenfolge. Quelle fast immer der Reserve-Pool.
+- **Der Rookie-Slot greift nicht:** Ersatz mitten in der Saison, Rookie-Slot-Chance (`_seatRookieChance`) · tatsächlich Rookie:
+  Rang 4–5 **19 · 48 %**, 6–7 **25 · 65 %**, 8+ 68 · 74 %, 1–3 0 · 0 %. Echter Pool je Aufruf ≈ 46 Fahrer, davon 83 % nie gestartet.
+  Ursache: `_isBeginner` in `acquireSeatDriver` verlangt `debutYear`, das nie gestartete Pool-Fahrer nicht haben (steht dort
+  im Kommentar zu `_topPoolOk`). Im Profil „erfahren" (`!_isBeginner`) bleiben sie deshalb drin, und als Pool-Mehrheit mit
+  guter Pace gewinnen sie. Nur Top-Teams sperrt `_topPoolOk`.
+- **Fix:** Profil in `acquireSeatDriver` nach `getF1DebutYear` (`_neuling`: nie gestartet oder Debüt in diesem Jahr), für den
+  Rookie- und den Erfahrenen-Slot; `_isBeginner` bleibt fürs Abwerben. Danach (4 Läufe ab 1998) Slot · tatsächlich Rookie:
+  Rang 4–5 **19 · 15 %**, 6–7 25 · 19 %, 8+ 67 · 69 %, 1–3 0 · 0 %. Rookies mitten in der Saison je Team-Saison real · Spiel:
+  Rang 4–5 0,08 · **0,09** (vorher 0,17), 6–7 0,16 · 0,10, 8+ 0,24 · 0,20. Anteil der Rookies auf Rang 4–5 (`rookie-topteam.js 4`)
+  **16 %** (vorher 20–21 %, real 11 %); Rest = Winter (Rang 4–5 zum Saisonstart 0,23 · real 0,18; Rang 8+ 0,22 · 0,45 unverändert).
+- Nebenwirkungen: Rookie-Saisons je Sim (`rookie-podien.js 10 1950 30`) 1950er 180,8 → 176,0, 1960er 117,8 → 115,1,
+  **1970er 102,5 → 92,2** (real 207 / 128 / 118); Rookie-Podien 12,4 / 7,9 / 8,3 → 12,4 / 6,3 / 7,7 % (real 9,2 / 7,0 / 5,9).
+  Modern (`8 1998 28`) 2000er 17,7 → 20,8, 2010er 14,9 → 12,2, 2020er 17,4 → 16,4 % (real 12,2 / 4,9 / 17,6) — im Rauschen,
+  die Podien hängen nicht an diesem Weg. `generiert-herkunft.js 15 1980 6`: generiert 0 → 0, Debüts 44 → 36 je 90 Saisons.
+  Ticker-Parität 40/40.
+- Messfalle: `lastRacedYear` ist im Wintermarkt noch nicht aufs laufende Jahr gesetzt, `driverStandings[id].races` trifft
+  Pool-Kopien nicht — „in dieser Saison gefahren" nur über die eigenen Rennergebnisse (histId oder Name) messen.
+- Messfalle: Rauschen zwischen zwei 4-Lauf-Messungen ±0,1 je Team-Saison; Abgangs-Band nutzt den Rang der Abgangssaison,
+  Herkunfts-Band den Vorjahresrang des Zielteams, beides nicht 1:1 aufrechenbar.
+
 ### 26.12.2026 (3): Moderne Rookies sitzen nicht in Top-Teams, sondern auf Rang 4–5; Top-Lockerungen ab 2000 = 0
 Frage (Nutzer): Wie viele Notfall-Ausnahmen der Top-Team-Sperre gibt es, wenn moderne Rookies so oft vorn stehen? Rookie =
 erster Start seit Simstart (wie `rookie-podien.js`). Rang = Team-Rang der Vorsaison (`_teamRangLetzteSaison`), real F1DB-

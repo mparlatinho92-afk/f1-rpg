@@ -826,6 +826,10 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Ersatzfahrer mitten in der Saison: Rookie-Slot gegen Ergebnis — `ersatz-rookie.js` (26.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/ersatz-rookie.js [Sims=4] [Start=1998] [Saisons=28]` (≈ 10 s je Lauf): umhüllt `acquireSeatDriver`, je Ersatz mitten in der Saison Rookie-Slot-Chance (`_seatRookieChance`) gegen tatsächlichen Rookie (`getF1DebutYear` leer oder = Jahr) nach Team-Rang des laufenden Punktestands, dazu der Weg jedes Rookie-Debüts nach Runde 1 (Aufrufer aus dem Stack: `processMidSeasonDismissals` erscheint als `evalmachine…<Array.forEach`, `_wechselAusfuehren`, `_vertreterHolen`, Nachbesetzung nach Abwerbung als `acquireSeatDriver<ctx.acquireSeatDriver`). Sollstand: tatsächlich ≈ Slot (vor v0.9.21.132 Rang 4–5 48 % bei 19 %, danach 15 %). ⚠ 1 Lauf schwankt um ±10 Punkte. Befund BEFUNDE 26.12.2026 (4).
+
 ## Rookies nach Team-Rang und Weg ins Top-Team — `rookie-topteam.js` (26.12.2026)
 `SIMCORE_FROM_INDEX=1 node tests/rookie-topteam.js [Sims=2] [Start=1998] [Saisons=28]`, 2 Sims ≈ 1 min.
 Zählt Rookies (erster Start seit Simstart) nach Team-Rang der Vorsaison (1–3 / 4–5 / 6–7 / 8+ / neu) gegen F1DB und listet
