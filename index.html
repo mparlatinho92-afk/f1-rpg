@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.128</title>
+    <title>F1 RPG v0.9.21.129</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.128 (aktuell) - 25.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.129 (aktuell) - 26.12.2026</div>
+                            <div>&#8226; NEU: Kundenwagen 1950-1985 mit Abschlag je Fahrer und Jahr nach realer Meldung (aktuelles oder altes Chassis), Werk aus gepflegter Tabelle</div>
+                            <div>&#8226; FIX: Kundenwagen fuhren mit dem Tempo des Werkswagens, Rookies landeten dadurch zu oft auf dem Podium</div>
+                            <div class="font-bold text-slate-400">v0.9.21.128 - 25.12.2026</div>
                             <div>&#8226; NEU: Kein historisches Karriereende mehr - wann reale Fahrer aufhoeren, entscheiden Pace, Bewertung, Alter und Markt</div>
                             <div>&#8226; NEU: Abschied auf Raten so haeufig wie Gastfahrer in der Saison (1950er oft, ab den 1990ern kaum)</div>
                             <div>&#8226; NEU: Rueckzuegler fahren ihre Einzelrennen als Gast bei jedem Team mit freiem Wagen oder als Vertretung (nie bei Top-Teams), auch generierte Fahrer</div>
@@ -4413,6 +4416,7 @@
     <script src="data/vertretungen.js"></script>
     <script src="data/ausfaelle-real.js"></script>
     <script src="data/konstanz.js"></script>
+    <script src="data/kundenwagen.js"></script>
     <script>
 
         // === CUSTOM SVG FLAGS v0.8.7 ===
@@ -4812,7 +4816,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.128';
+        const VERSION = '0.9.21.129';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -11107,6 +11111,22 @@
             const m = Object.keys(KUNDENWAGEN_JAHRE).find(x => k === x || k.startsWith(x));
             const sp = m && KUNDENWAGEN_JAHRE[m];
             return !!sp && year >= sp[0] && year <= sp[1];
+        }
+
+        // === KUNDENWAGEN-ABSCHLAG (Nutzer 26.12.2026, BEFUNDE 25.12.2026 (3)/(4)) ===
+        // Ein Spiel-Team ist der Konstrukteur samt aller Kundenwagen, alle fuhren mit dem Werks-carSpeed. Real stand
+        // ein Kunde bei gleichem Fahrer 1,5–2,7 Startplaetze hinter dem Werk (aktuelles Chassis), 4–6 mit altem.
+        // Nur der Wagen-Anteil, der Fahrer-Anteil steckt schon in der Pace. Erwartungswert am Wagen, kein Startplatz.
+        // Quelle: KUNDENWAGEN_REAL (data/kundenwagen.js, Jahr/Fahrer/Konstrukteur). Ohne realen Eintrag bei diesem
+        // Konstrukteur (Wechsel im Spiel, generierte Fahrer): Privatier in einer Kundenmarke des Jahres = aktuell.
+        const KUNDEN_ABSCHLAG = { w: 0, a: 9, o: 16 };   // carSpeed-Punkte, abgestimmt mit tests/rookie-paarvergleich.js (Erfahrene im Kundenwagen)
+        function kundenAbschlag(driver, team, year) {
+            if (!driver || !team || driver.homeOnly) return 0;   // Lokalgaeste haben schon ihren Deckel
+            const k = String(team.histId || team.name || team.id || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const jahr = (typeof KUNDENWAGEN_REAL !== 'undefined') && KUNDENWAGEN_REAL[year];
+            const s = jahr && driver.histId && jahr[driver.histId] ? jahr[driver.histId][k] : null;
+            if (s) return KUNDEN_ABSCHLAG[s] || 0;
+            return (driver.isPrivateer && _kundenmarkeImJahr(team, year)) ? KUNDEN_ABSCHLAG.a : 0;
         }
         function _isCustomerMarque(team) {
             if (!team) return false;
@@ -19325,6 +19345,7 @@
                 // gelistet sind. Ihr Fahrer-Können (effPace/ELO) bleibt echt, aber das GERÄT ist
                 // schwächer. Ohne das trägt ein Werks-BRM/Lotus den Gast zu P5–P8 (Nutzer-Report).
                 if (driver.homeOnly) _effCarSpeed = Math.min(_effCarSpeed, 52);
+                _effCarSpeed -= kundenAbschlag(driver, team, GAME_STATE.currentYear);   // Kundenwagen, s. KUNDEN_ABSCHLAG
                 // === SCHLECHTER TAG KOSTET, ABER ENTWAFFNET NICHT (v0.9.18.6) ===
                 // Konstanz = P(Skill-Zugriff). Der schlechte Tag hat die Pace bis
                 // hierher KOMPLETT gestrichen (_paceFactor 0.0). Bei pace 85 waren das
@@ -20653,7 +20674,7 @@
                 let qualiPerformance = (
                     driver.pace * (_qAusreisser ? KONSTANZ_MODELL.qualiTag : 1) * 0.60 +
                     (isRain ? driver.rain * 0.2 : 15) +
-                    team.carSpeed * 0.25
+                    (team.carSpeed - kundenAbschlag(driver, team, GAME_STATE.currentYear)) * 0.25   // Kundenwagen [SYNC simulateRace]
                 );
                 const _qHalfVar = KONSTANZ_MODELL.aktiv ? KONSTANZ_MODELL.rauschenQuali
                     : 8 + (100 - _qConsVal) * 0.08; // ±8..16 (Minimum erhöht für mehr Pole-Vielfalt)
