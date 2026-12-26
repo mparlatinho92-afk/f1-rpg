@@ -6389,6 +6389,45 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 27.12.2026: Hinten fehlte der Weg aus der F1 hinaus — Abwanderung in andere Serien ab 1990 auch in echten Jahren (eingebaut)
+Offen aus 26.12.2026 (4): Hinterbänkler hören zu selten auf (Rang 8+ 0,74 gegen real 0,99 je Team-Saison), deshalb zu wenige
+Rookies hinten. **Ursache:** Seit v0.9.21.128 gibt es kein historisches Karriereende mehr. Damals nur für 1975–85 geprüft
+(Abgangsquote stimmte ohne Skript). In der Moderne trug es aber den Großteil der Abgänge hinten (10.10.2026 (8): Markt allein
+ab 2018 4 / 10 / 18 % „weg“, real 3 / 23 / 36). Die Abwanderung (11.10.2026 (3)) galt nur ab dem Datenende.
+**Stand** (`markt-abgang.js 1998 27 6 --ab=2000`, Stammfahrer, Drittel nach Startplatz; real `markt-real.js` 2000–2025, n-gewichtet):
+- bleibt / rauf / gleich / runter / weg: Mitte 59,0 / 7,0 / 10,0 / 10,3 / 13,7 (real 59,4 / 8,3 / 10,4 / 4,9 / 17,5),
+  schwach 48,4 / 11,0 / 10,7 / 0 / 29,9 (real 44 / 8,2 / 8,5 / 0 / 40); schwach bis 27 J. „weg“ 25 % (real ab 1990 36 %)
+- Mittelfeld und hinteres Feld tauschen Fahrer, statt dass einer die F1 verlässt. Weg der Verschwundenen hinten (scratch
+  `abweg.js`): 67 von 116 „Nicht verlängert“ gehen, 49 finden wieder einen Sitz (9 davon beim eigenen Team).
+- ⚠ **Messfalle Umbenennung:** `markt-abgang.js` vergleicht Teamnamen, `markt-real.js` nimmt Umbenennungen als dasselbe Team.
+  Über die Team-ID verglichen (bleibt bei `applyTeamSuccessions`) ändert sich wenig (hinten rauf 12,8 → 14,3, Rauschen).
+**Negativergebnisse (Testpatch, 6 Läufe):**
+- `lateralChance` Mittelfeld/hinten 0,50 → 0,20: Mitte runter 10,3 → 6,6, bleibt 66 (real 59), schwach „weg“ nur 33,1.
+- Abstieg bei „poor“ im Mittelfeld 70 → 30 %: schwach „weg“ 32,2, Mitte 15,1.
+- Abwanderung und Sonderdebüts ab 2000 für alle Nicht-Topteams: schwach 38,7, aber stark „weg“ 9,4 (real 4,3);
+  nur Abwanderung: schwach 41,1, Mitte 24,3 (real 17,5), Mitte bleibt 52,4.
+- Abwanderung hinten ohne Ära-Grenze: 1960 schwach 24,2 → 27,7 %, 1975 26,3 → 29,3 % (real 60er 14, 70er 21 — schon vorher zu hoch).
+**Eingebaut:** Abwanderung bei Hinterbänklern auch in echten Jahren ab `ABWANDERUNG_HINTEN_AB` = 1990 (Sprung real 80er 25 % →
+90er 42 % „weg“ hinten, gleiche Grenze wie `ERA_ERFAHRUNG_VORRANG`). Zielserie nach Ära (`ABWANDERUNG_SERIEN`): Sportwagen-WM bis
+1992, Le Mans 1993–2011, WEC ab 2012, CART bis 2003, Champ Car 2004–07, IndyCar ab 2008, DTM 1984–96 und ab 2000, japanische F3000
+1987–95, Formel Nippon 1996–2012, Super Formula ab 2013, Formel E ab 2014; gleich verteilt. Vorher hieß jedes Ziel WEC/IndyCar/Formel E.
+**Ergebnis** (vorher → nachher, real):
+- 2000–2025 „weg“ stark / mittel / schwach 7,6 / 13,7 / 29,9 → 7,1 / 13,1 / **39,1** % (4,3 / 17,5 / 40); schwach bis 27 J. 25 → **35** % (36);
+  Wechselquote 27,6 → 27,7 % (real ~23,5, unverändert zu hoch)
+- 1960 / 1975 schwach 24,2 / 26,3 → 24,5 / 24,7 % (Rauschen, Grenze greift); 1985+12 schwach 24,1 → 34,0 % (Mischung 80er 25 / 90er 42)
+- `rookie-topteam.js 4`: Rookies je Lauf 88,3 → 98,0 (real 107); Anteil Rang 4–5 19,3 → 16,1 % (11,2), 8+ 48,2 → 51,8 % (46,7)
+- scratch `wechsel-rang.js 4 1998 28` (je Team-Saison, Rang der Vorjahres-WM): 8+ „fährt nicht mehr“ 0,74 → **0,79** (0,99),
+  Rookies 0,44 → 0,48 (0,69); 4–5 Rookies 0,38 (0,25). ⚠ **Hier wirkt es kaum:** Der Rang dort ist der der Vorjahres-WM,
+  die Abwanderung entscheidet nach dem laufenden Rang. Und die Abwanderung ersetzt zum Teil Abgänge, die ohnehin kamen:
+  22,4 % der Stammfahrer hinten wandern je Saison ab, „weg“ steigt nur um 9 Punkte (Messfalle wie 11.10.2026 (3)).
+- Ticker-Parität 40/40.
+**Abfluss** (`tests/abwanderung.js 1988 40 3`, je Lauf): 1990er 12,7 · 2000er 18,0 · 2010er 17,7 · 2020–25 11,3 je Jahrzehnt,
+fast nur Rang 8+ der Konstrukteurs-WM; Ziele gleich verteilt nach Ära (2000er: Formel Nippon 5,3, Le Mans 3,3, Champ Car 3,0 …).
+Median-Alter 26, bis 27 J. 62 %. Ein gutes Drittel sind echte Fahrer, die real im Folgejahr noch F1 fuhren (2000er 7,0 von 18,0):
+Ohne Drehbuch weicht das ab, das ist gewollt. Rückkehr in die F1 30 % (59 von 195), nach 1 / 2 / 3 / ≥ 4 Jahren 15 / 8 / 5 / 24;
+real kehrten 1990–2019 27 % der gewöhnlichen Stammfahrer zurück, 55 % davon nach einem Jahr. ▶ Im Spiel kommen auffällig viele
+erst nach ≥ 4 Jahren zurück — Beobachtung, nicht geprüft.
+
 ### 26.12.2026 (4): Rookie-Überschuss auf Rang 4–5 hat keinen eigenen Weg — der Markt verteilt Rookies nach freien Sitzen, nicht nach Team-Stärke
 Frage: Über welchen Weg kommen moderne Rookies auf Team-Rang 4–5 (Spiel 20 %, real 11 %, BEFUNDE 26.12.2026 (3))? Spiel 10 + 6
 Läufe ab 1998, gewertet 2000–2025, Rookie = erster Start seit Simstart, Weg nach F1DB-Erststart (Scratch-Skript, nicht im Repo).

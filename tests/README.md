@@ -826,6 +826,10 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Abfluss in andere Serien — `abwanderung.js` (27.12.2026)
+
+`node tests/abwanderung.js [Start=1988] [Saisons=40] [Läufe=3]` (≈ 25 s): zählt je Winter die Abwanderungen (`seasonRetirements` Typ `other_series`) je Lauf und Jahrzehnt nach Zielserie, Team-Rang der laufenden Konstrukteurs-WM, echt/generiert, dazu echte Fahrer, die real im Folgejahr noch F1 fuhren (F1DB), Alter, Rückkehr in die F1 nach k Jahren (über den Namen) und den Anteil der Stammfahrer hinten (letzte 35 % der WM) bis 2025, die abwandern. Jahre nach dem Datenende stehen getrennt. ⚠ Abwanderung ersetzt zum Teil Abgänge, die ohnehin kamen: Die Wirkung auf „weg“ misst `markt-abgang.js`, nicht dieses Werkzeug. Befund BEFUNDE 27.12.2026.
+
 ## Ersatzfahrer mitten in der Saison: Rookie-Slot gegen Ergebnis — `ersatz-rookie.js` (26.12.2026)
 
 `SIMCORE_FROM_INDEX=1 node tests/ersatz-rookie.js [Sims=4] [Start=1998] [Saisons=28]` (≈ 10 s je Lauf): umhüllt `acquireSeatDriver`, je Ersatz mitten in der Saison Rookie-Slot-Chance (`_seatRookieChance`) gegen tatsächlichen Rookie (`getF1DebutYear` leer oder = Jahr) nach Team-Rang des laufenden Punktestands, dazu der Weg jedes Rookie-Debüts nach Runde 1 (Aufrufer aus dem Stack: `processMidSeasonDismissals` erscheint als `evalmachine…<Array.forEach`, `_wechselAusfuehren`, `_vertreterHolen`, Nachbesetzung nach Abwerbung als `acquireSeatDriver<ctx.acquireSeatDriver`). Sollstand: tatsächlich ≈ Slot (vor v0.9.21.132 Rang 4–5 48 % bei 19 %, danach 15 %). ⚠ 1 Lauf schwankt um ±10 Punkte. Befund BEFUNDE 26.12.2026 (4).
