@@ -6389,6 +6389,16 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 27.12.2026 (3): Absteiger aus der Mitte besetzten die Rookie-Plätze hinten (Abstieg nach ganz hinten ab 1990 gebremst)
+Offen aus 27.12.2026 (2): Rookies je Team-Saison Rang 8+ 0,46 gegen real 0,69; Neuzugänge hinten aus Rang 4–5 / 6–7 0,19 / 0,21 gegen 0,09 / 0,13; Rang 6–7 behält im Winter zu viele Stammfahrer.
+- **Ursache:** Ein Mittelfeldfahrer mit „average“ (Seitenwechsel 0,50) oder „poor“ (Abstieg 70 %) bekommt in Phase 2 von `processTeamChanges` den ersten freien Platz hinten (`findTeamWithSpace`, das Team wählt nicht). Die Rookies kommen erst in Phase 3, dann sind die Plätze weg. Real verlässt so ein Fahrer öfter die F1.
+- **Gegenversuch** (`SIMCORE_PATCH`, Fahrer aus Rang 4–7, dessen Ziel Rang 8+ wäre, wird mit P Free Agent; P getrennt nach Rang 4–5 / 6–7). Rookies Rang 8+ · Rang 6–7 „fährt nächste Saison nicht“ (`tests/stammfahrer-weg.js`) · Rang 4–5 dasselbe · Rookies Rang 4–5 · Rookies Rang 6–7; real 0,69 · 21,6 % · 9,6 % · 0,25 · 0,48:
+  - 12 Läufe 1998–2025: ohne 0,50 · 14,1 · 9,5 · 0,37 · 0,47; P 0/1 0,55 · 17,4 · 11,9 · 0,34 · 0,40; **P 0,3/1 0,58 · 19,8 · 11,3 · 0,31 · 0,43**.
+  - 6 Läufe, P 1/1: 0,65 · 21,7 · 16,5 · 0,25 · 0,43 — Rang 4–5 verliert zu viele. **Messfalle:** mit 6 Läufen schwankte Rang 4–5 bei P 0 zwischen 11,2 und 14,0 % und P 0/1 sah nach 0,63 Rookies aus; erst 12 Läufe tragen.
+  - **Negativ 1960–84** (6 Läufe, P 0/1): Rookies Rang 8+ 0,57 → 0,57 (real 1,10), Rang 6–7 21,7 → 27,0 % (real 23,0). Der Rookie-Mangel der frühen Jahre hat eine andere Ursache.
+- **Eingebaut:** `ABSTIEG_RAUS = [0.3, 1]` ab `ABWANDERUNG_HINTEN_AB` (1990), beim direkten Wechsel und in der Warteschlange (`_abstiegRaus`, Eintrag 🚪 „Nicht verlängert (kein Cockpit)“). Nachmessung 12 Läufe: 0,59 · 20,0 · 13,1 · 0,26 · 0,42. Der neue Weg trägt auf Rang 4–5 nur 1,4–1,7 Punkte bei (Eintrag „released [ohne]“), der Rest des Anstiegs liegt bei Entlassungen mit Sitz und ist Streuung. 1960–84 unverändert (Grenze). Ticker-Parität 40/40.
+- **Rest:** hinten fehlen ≈ 0,1 Rookies je Team-Saison; die frei gewordenen Plätze gehen auch an Fahrer, die schon hinten fuhren (0,18 → 0,25), und an Rückkehrer. Rookies Rang 6–7 0,42 gegen 0,48.
+
 ### 27.12.2026 (2): Rang 8+ nach Vorjahresrang war Messversatz — die Mitte entließ zu oft mitten in der Saison (Abstufung eingebaut)
 Offen aus 27.12.2026: Rang 8+ nach Vorjahresrang „fährt nicht mehr“ 0,79 gegen real 0,99, Rookies 0,48 gegen 0,69 je Team-Saison.
 - **Messfalle in `wechsel-rang.js` (Scratch):** Abgänge werden nach dem Rang des Teams von **zwei** Saisons vorher eingeordnet, Zugänge nach dem Vorjahresrang. Nach v0.9.21.133 mit 6 Läufen: Abgänge gesamt Rang 8+ 1,43 · real 1,37 (stimmt), „fährt nicht mehr“ 0,86 · 0,99, „zu schlechterem Team“ 0,22 · 0,07.
