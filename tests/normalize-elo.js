@@ -219,6 +219,17 @@ for (const drivers of Object.values(relData)) {
 
 const P5  = percentile(allRelElos, 5);
 const P95 = percentile(allRelElos, 95);
+// Startwert-Korrektur (abgestimmt 27.12.2026, BEFUNDE 27.12.2026 (7): Faktor 3, N0 = 6; Gegenversuch STARTKORR=0): Neulinge starten bei Elo 1500. Liegt der
+// Median der Stammfahrer darunter (1980er 1468, 1990er 1433), startet ein Neuling über dem Durchschnitt und bleibt
+// bei wenigen Duellen dort. Nach den Perzentilen angewandt, damit die übrigen Einträge unverändert bleiben. Debütsaison: driverElo − Faktor × max(0, 1500 − Median) × N0 / (N0 + Starts).
+const STARTKORR = +(process.env.STARTKORR ?? 3), STARTKORR_N0 = +(process.env.STARTKORR_N0 ?? 6);
+if (STARTKORR) {
+    const debut = {};
+    for (const y of Object.keys(raceCountByYear).sort((p, q) => p - q)) for (const [slug, n] of Object.entries(raceCountByYear[y])) if (n > 0 && debut[slug] === undefined) debut[slug] = +y;
+    for (const [year, drivers] of Object.entries(relData)) { const gap = Math.max(0, 1500 - eloStat[year].med); if (!gap) continue;
+        for (const [slug, d] of Object.entries(drivers)) { if (debut[slug] !== +year) continue; const n = (raceCountByYear[year] || {})[slug] || 0;
+            d.relElo -= (ZMODUS ? ELO_REF_SD / eloStat[year].sd : 1) * STARTKORR * gap * STARTKORR_N0 / (STARTKORR_N0 + n); } }
+}
 
 console.log(`\nGlobale Normalisierung:`);
 console.log(`  P5  = ${P5.toFixed(1)} rel-Elo → ${PACE_MIN} pace`);
@@ -252,9 +263,9 @@ const ALT = process.argv.includes('--alt');   // nur Prior zum Feld-Schnitt; --b
 const _arg = (n, d) => process.argv.includes(n) ? +process.argv[process.argv.indexOf(n) + 1] : d;
 const NEULING_ABZUG = _arg('--neuling', 3);                 // Neuling im Werkswagen (oder ohne Eintrag); abgestimmt 26.12.2026
 const NEULING_ABZUG_KUNDE = _arg('--neuling-kunde', 10);   // Neuling, real mehrheitlich im Kundenwagen
-// Abzug je Jahrzehnt [Werk, Kunde], abgestimmt 27.12.2026 (BEFUNDE 27.12.2026 (5)): Einmal-Fahrer der 60er/70er
+// Abzug je Jahrzehnt [Werk, Kunde], abgestimmt 27.12.2026 (BEFUNDE 27.12.2026 (5), 80er/90er (7)): Einmal-Fahrer der 60er–90er
 // lagen real weiter hinten als die der 50er. Gegenversuch: NEULING_DEKADE='{"1970":[Werk,Kunde]}' ersetzt die Tabelle.
-const NEULING_DEKADE = process.env.NEULING_DEKADE ? JSON.parse(process.env.NEULING_DEKADE) : { 1960: [6, 14], 1970: [9, 18] };
+const NEULING_DEKADE = process.env.NEULING_DEKADE ? JSON.parse(process.env.NEULING_DEKADE) : { 1960: [6, 14], 1970: [9, 18], 1980: [9, 18], 1990: [9, 18] };
 function neulingAbzug(year, slug) {
     const kunde = istKundenNeuling(year, slug), d = NEULING_DEKADE[Math.floor(year / 10) * 10];
     return d ? d[kunde ? 1 : 0] : kunde ? NEULING_ABZUG_KUNDE : NEULING_ABZUG;
