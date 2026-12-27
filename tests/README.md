@@ -126,7 +126,7 @@ SIMCORE_FROM_INDEX=1 node tests/feld-verteilung-dauerlauf.js 2025 16 3   Pace-Ve
 
 **Pace-Daten neu bauen** (`tests/normalize-elo.js`, elo_ratings.json → PACE_RATINGS): `node tests/normalize-elo.js
 [--out <ordner>] [--alt | --b]` schreibt `pace_ratings.json` + `pace_ratings_compact.js` (ohne `--out` nach `tests/`).
-Standard = Saison-Skala (v0.9.21.53), `--b` = Stand v0.9.21.52, `--alt` = bis v0.9.21.51 (Dämpfung zum Feld-Schnitt). Neulings-Prior seit 26.12.2026 `AVG_PACE` minus `--neuling 3` (Werk) / `--neuling-kunde 10` (real Kundenwagen, `data/kundenwagen.js`). Übernahme ins Spiel:
+Standard = Saison-Skala (v0.9.21.53), `--b` = Stand v0.9.21.52, `--alt` = bis v0.9.21.51 (Dämpfung zum Feld-Schnitt). Neulings-Prior seit 26.12.2026 `AVG_PACE` minus `--neuling 3` (Werk) / `--neuling-kunde 10` (real Kundenwagen, `data/kundenwagen.js`). Seit 27.12.2026 je Jahrzehnt: 1960er 6 / 14, 1970er 9 / 18 (Tabelle `NEULING_DEKADE`, Gegenversuch per Umgebungsvariable `NEULING_DEKADE='{"1970":[Werk,Kunde]}'`). Übernahme ins Spiel:
 Spalten [0]/[1] in PACE_RATINGS von `data/f1db.js` ersetzen, [2]/[3] behalten. Gegenprobe ohne `data/f1db.js` anzufassen:
 `SIMCORE_PACE=<pace_ratings_compact.js>` vor jedem sim-core-Werkzeug (z. B. `vakuum-batch --alle 5`, ≈ 5 Min.).
 ⚠ simulateRace liest PACE_RATINGS des laufenden Jahres direkt — Einzel-Saison-Tests messen die Daten also mit.

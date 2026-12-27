@@ -252,6 +252,13 @@ const ALT = process.argv.includes('--alt');   // nur Prior zum Feld-Schnitt; --b
 const _arg = (n, d) => process.argv.includes(n) ? +process.argv[process.argv.indexOf(n) + 1] : d;
 const NEULING_ABZUG = _arg('--neuling', 3);                 // Neuling im Werkswagen (oder ohne Eintrag); abgestimmt 26.12.2026
 const NEULING_ABZUG_KUNDE = _arg('--neuling-kunde', 10);   // Neuling, real mehrheitlich im Kundenwagen
+// Abzug je Jahrzehnt [Werk, Kunde], abgestimmt 27.12.2026 (BEFUNDE 27.12.2026 (5)): Einmal-Fahrer der 60er/70er
+// lagen real weiter hinten als die der 50er. Gegenversuch: NEULING_DEKADE='{"1970":[Werk,Kunde]}' ersetzt die Tabelle.
+const NEULING_DEKADE = process.env.NEULING_DEKADE ? JSON.parse(process.env.NEULING_DEKADE) : { 1960: [6, 14], 1970: [9, 18] };
+function neulingAbzug(year, slug) {
+    const kunde = istKundenNeuling(year, slug), d = NEULING_DEKADE[Math.floor(year / 10) * 10];
+    return d ? d[kunde ? 1 : 0] : kunde ? NEULING_ABZUG_KUNDE : NEULING_ABZUG;
+}
 // KUNDENWAGEN_REAL[Jahr][slug][Konstrukteur] = 'w' | 'a' | 'o' (tests/build-kundenwagen.js, bis 1985)
 const KUNDENWAGEN_REAL = require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'data', 'kundenwagen.js'), 'utf8') + ';KUNDENWAGEN_REAL', {});
 function istKundenNeuling(year, slug) {
@@ -276,7 +283,7 @@ for (const year of Object.keys(relData).sort((x, y) => x - y)) {
         const eloPace    = normalizeRelElo(d.relElo);
         const races      = (raceCountByYear[year] || {})[slug] || 0;
         const reliability = reliabilityVon(year, races);
-        const prior      = ALT ? AVG_PACE : (letzterWert[slug] ?? AVG_PACE - (istKundenNeuling(year, slug) ? NEULING_ABZUG_KUNDE : NEULING_ABZUG));
+        const prior      = ALT ? AVG_PACE : (letzterWert[slug] ?? AVG_PACE - neulingAbzug(year, slug));
         rawPace[year][slug] = {
             pace:       eloPace * reliability + prior * (1 - reliability),
             raceCount:  races,
