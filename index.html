@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.134</title>
+    <title>F1 RPG v0.9.21.135</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.134 (aktuell) - 27.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.135 (aktuell) - 27.12.2026</div>
+                            <div>&#8226; FIX: Mittelfeldfahrer besetzen ab 1990 seltener die Plätze der hinteren Teams, dort kommen mehr Rookies zum Zug</div>
+                            <div class="font-bold text-slate-400">v0.9.21.134 - 27.12.2026</div>
                             <div>&#8226; FIX: Top- und Mittelfeldteams entlassen mitten in der Saison seltener (Faktor nach laufendem Team-Rang)</div>
                             <div class="font-bold text-slate-400">v0.9.21.133 - 27.12.2026</div>
                             <div>&#8226; FIX: Hinterbaenkler verlassen die F1 wieder so oft wie real (schwaches Drittel 30 auf 39 Prozent, real 40), mehr Rookies hinten</div>
@@ -4827,7 +4829,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.134';
+        const VERSION = '0.9.21.135';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -29190,9 +29192,29 @@
             // (BEFUNDE.md 29.09.2026). Jetzt wartet der Wunsch bis nach der Phase; Wuerfel und
             // Wahrscheinlichkeiten bleiben, nur die Reihenfolge entscheidet nicht mehr.
             const _wechselWarteschlange = [];
+            // Kein Abstieg aus der Mitte nach ganz hinten (27.12.2026): ein Fahrer aus Rang 4–7, dessen Wechsel bei Rang 8+
+            // landen wuerde, bleibt mit ABSTIEG_RAUS[Rang 4–5 / 6–7] ohne Cockpit — der Platz bleibt einem Rookie.
+            // 1998–2025, 12 Laeufe: Rookies je Team-Saison Rang 8+ 0,50 → 0,58 (real 0,69), Rang 6–7 faehrt nicht mehr
+            // 14,1 → 19,8 % (real 21,6), Rang 4–5 9,5 → 11,3 % (real 9,6). Vor 1990 ohne Wirkung auf Rookies, Rang 6–7
+            // ueberschiesst (27,0 gegen real 23,0) — BEFUNDE.md 27.12.2026 (3).
+            const ABSTIEG_RAUS = [0.3, 1];
+            const _abstiegRaus = (drv, t, isIndy) => {
+                if (isIndy || currentYear < ABWANDERUNG_HINTEN_AB || _isLockedOwner(drv)) return false;
+                const von = teamRanking.findIndex(x => x.id === drv.team), nach = teamRanking.findIndex(x => x.id === t.id);
+                if (von < 3 || von >= 7 || nach < 7 || Math.random() >= ABSTIEG_RAUS[von < 5 ? 0 : 1]) return false;
+                const altTeam = GAME_STATE.teams.find(x => x.id === drv.team);
+                drv.team = null;
+                drv.contractEnd = currentYear;
+                drv._movedThisSeason = true;
+                changes.push({ driverId: drv.id, driverName: drv.name, type: 'released', typeEmoji: '🚪',
+                    typeText: 'Nicht verlängert (kein Cockpit)', contractSource: 'expired',
+                    fromTeam: altTeam?.name || '–', toTeam: 'Free Agent', score: (evaluateDriverPerformance(drv.id) || {}).score });
+                logInfo('TRANSFER', `🚪 ${drv.name} nicht verlängert bei ${altTeam?.name} — kein Cockpit, nur ${t.name} hätte Platz`);
+                return true;
+            };
             const _wechselOderWarten = (drv, von, bis, isIndy, typ, rueckfall) => {
                 const t = findTeamWithSpace(teamRanking, von, bis, drv.team, isIndy);
-                if (t) executeTransfer(drv, t, typ, changes);
+                if (t) { if (!_abstiegRaus(drv, t, isIndy)) executeTransfer(drv, t, typ, changes); }
                 else _wechselWarteschlange.push({ driver: drv, von, bis, isIndy, typ, rueckfall });
             };
 
@@ -29460,7 +29482,7 @@
                 for (const w of [..._wechselWarteschlange]) {
                     const t = findTeamWithSpace(teamRanking, w.von, w.bis, w.driver.team, w.isIndy);
                     if (!t) continue;
-                    executeTransfer(w.driver, t, w.typ, changes);
+                    if (!_abstiegRaus(w.driver, t, w.isIndy)) executeTransfer(w.driver, t, w.typ, changes);
                     _wechselWarteschlange.splice(_wechselWarteschlange.indexOf(w), 1);
                     _neu = true;
                 }
