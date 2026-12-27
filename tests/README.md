@@ -826,6 +826,9 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Kurzeinsätze und Rookie-Durchsatz je Team-Rang — `kurzeinsatz.js` (27.12.2026)
+`node tests/kurzeinsatz.js [Sims=4] [Start=1998] [Saisons=28] [K=4]` (≈ 3 s je Saison und Lauf, setzt `SIMCORE_FROM_INDEX` selbst): je Team-Saison nach Vorjahresrang Fahrerzahl, Kurzeinsätze (höchstens K Rennen beim Team, ab Runde 1 oder später), Rookies darunter und ob die Karriere im selben Jahr endet, dazu später Dazugekommene mit mehr als K Rennen; Spiel gegen F1DB. Rookie = erstes Jahr im Spiel bzw. in F1DB; Fahrer, die im letzten Jahr noch fahren, zählen nicht als Karriereende. ⚠ Real hinten nur ≈ 14 Kurzeinsatz-Rookies in 26 Jahren: Unterschiede um 0,05 je Team-Saison sind Rauschen (BEFUNDE 27.12.2026 (4)).
+
 ## Sitzverlust in der Saison und Stammfahrer im Winter — `entlassung-saison.js`, `stammfahrer-weg.js` (27.12.2026)
 
 `node tests/entlassung-saison.js [Sims=4] [Start=1998] [Saisons=28]` (≈ 20 s bei 6 Läufen): Stammfahrer (Runde 1) je Rang-Band des Endstands, die in den letzten 3 Rennen nicht mehr im selben Team fahren, Spiel gegen F1DB; im Spiel mit Grund aus dem Log (`logInfo` wird per `SIMCORE_PATCH` mitgeschnitten: Entlassung mitten in der Saison, Abwerbung, Rückkehrer, Verletzung, ohne Log). Sollstand 1999–2025 real 3,1 / 4,6 / 9,4 / 15,1 %.

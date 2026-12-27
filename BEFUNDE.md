@@ -6389,6 +6389,19 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 27.12.2026 (4): Rest-Lücke Rookies hinten — kein Hebel bei Abstieg oder Ersatz-Wahl (Negativergebnisse)
+Offen aus (3): Rookies je Team-Saison Rang 8+ 0,59 gegen real 0,69 (1998–2025, 12 Läufe). Code unverändert.
+- **Unsicherheit der Referenz:** real sind es 87 Team-Saisons, ≈ 60 Rookies → ±0,09. Die Lücke liegt bei ≈ 1 Standardfehler. Spiel ±0,02.
+- **Wo die Lücke sitzt:** Rookies zum Saisonstart 0,42 · real 0,45, mitten in der Saison 0,17 · 0,24; Neuzugänge mitten in der Saison 0,35 · 0,41; Fahrer je Team-Saison 2,32 · 2,44.
+- **Negativ, Abstiegsregel auch für Rang 1–3** (`_abstiegRaus` ohne `von < 3`, P 1): Neuzugänge hinten aus Rang 1–3 0,12 → 0,05 (real 0,07), Rookies hinten 0,59 → 0,59, Rang 4–5 0,26 → 0,31. Die frei gewordenen Plätze nehmen Rückkehrer (0,21 → 0,22) und Fahrer, die schon hinten fuhren.
+- **Negativ, Rookie-Chance beim Ersatz hinten 0,75 → 0,95** (`_seatRookieChance`): Rookie-Anteil der Ersatzfahrer hinten 59 → 81 % (`tests/ersatz-rookie.js 8`), Rookies hinten 0,59 → 0,56, mitten in der Saison 0,17 → 0,18. **Ein Debüt mitten in der Saison verschiebt nur den Zeitpunkt:** derselbe Fahrer wäre zum nächsten Saisonstart Rookie gewesen. Die Zahl der Rookies hängt daran, wie viele Fahrer durch die Cockpits gehen, nicht an der Wahl des Ersatzes.
+- **Messfalle über 1990–2025** (`wechsel-rang2.js 5 1988 38`, zweimal): 0,53 / 0,55 gegen 0,68, aber das Spiel hat 146 Team-Saisons auf Rang 8+ gegen real 122 (1990–97 mehr hintere Teams). Rookies je Saison hinten absolut 2,2 gegen 2,3.
+- **Durchsatz:** Stammfahrer ab Runde 1 verlassen hinten so oft wie real (41,3 gegen 39,8 %). Real setzen die hinteren Teams mehr kurzzeitige Fahrer ein (2,44 gegen 2,32 je Team-Saison).
+- **Kurzeinsätze gemessen** (`tests/kurzeinsatz.js 6 1998 28 4`, zweimal; Kurzeinsatz = höchstens 4 Rennen beim Team), Rang 8+ je Team-Saison real · Spiel: Fahrer 2,44 · 2,37–2,39; Kurzeinsätze 0,29 · 0,22–0,26, davon Rookies 0,16 · 0,10–0,11; später dazu und mehr als 4 Rennen 0,24 · 0,26–0,29. **Ein Ersatz bleibt im Spiel eher bis Saisonende, real probieren hintere Teams einen Neuling für wenige Rennen.** Das erklärt gut die Hälfte der Rest-Lücke.
+  - Real sind das nur **14 Rookies in 26 Jahren** (Spiel ≈ 9, Poisson ±3,7): Saisonend-Tests in den letzten Rennen (Yoong und Enge 2001, Davidson 2002, Nakajima 2007, Stevens 2014) und Vertretungen bei Verletzung oder Krankheit (Vandoorne 2016, Giovinazzi 2017, Fittipaldi und Aitken 2020, de Vries 2022, Bearman 2024), dazu Einmal-Einsätze (Winkelhock 2007, Lotterer 2014).
+  - Rang 4–5: Team-Saisons mit 3 Fahrern 0,25 · 0,14, Kurzeinsätze 0,24 · 0,14 — dort fehlen Kurzeinsätze ebenfalls, nicht nur bei den Rookies.
+- **Schluss:** jeder Teil der Rest-Lücke liegt bei ≈ 1 Standardfehler der realen Zahl. Kein Eingriff; der Saisonend-Test für Nachwuchs wäre eine mögliche eigene Mechanik, gemessen aber klein (≈ 5 Rookies in 26 Jahren).
+
 ### 27.12.2026 (3): Absteiger aus der Mitte besetzten die Rookie-Plätze hinten (Abstieg nach ganz hinten ab 1990 gebremst)
 Offen aus 27.12.2026 (2): Rookies je Team-Saison Rang 8+ 0,46 gegen real 0,69; Neuzugänge hinten aus Rang 4–5 / 6–7 0,19 / 0,21 gegen 0,09 / 0,13; Rang 6–7 behält im Winter zu viele Stammfahrer.
 - **Ursache:** Ein Mittelfeldfahrer mit „average“ (Seitenwechsel 0,50) oder „poor“ (Abstieg 70 %) bekommt in Phase 2 von `processTeamChanges` den ersten freien Platz hinten (`findTeamWithSpace`, das Team wählt nicht). Die Rookies kommen erst in Phase 3, dann sind die Plätze weg. Real verlässt so ein Fahrer öfter die F1.
