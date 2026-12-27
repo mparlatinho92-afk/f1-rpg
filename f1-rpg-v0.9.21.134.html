@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.133</title>
+    <title>F1 RPG v0.9.21.134</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.133 (aktuell) - 27.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.134 (aktuell) - 27.12.2026</div>
+                            <div>&#8226; FIX: Top- und Mittelfeldteams entlassen mitten in der Saison seltener (Faktor nach laufendem Team-Rang)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.133 - 27.12.2026</div>
                             <div>&#8226; FIX: Hinterbaenkler verlassen die F1 wieder so oft wie real (schwaches Drittel 30 auf 39 Prozent, real 40), mehr Rookies hinten</div>
                             <div>&#8226; FIX: Zielserie der Abwanderung passt zur Aera (CART, Champ Car, Le Mans, DTM, Formel Nippon statt Formel E vor 2014)</div>
                             <div class="font-bold text-slate-400">v0.9.21.132 - 26.12.2026</div>
@@ -23740,7 +23742,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.133';
+        const VERSION = '0.9.21.134';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -46938,9 +46940,14 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
 
                 // Pfad A: Deutlich schlechter als Kollege (delta > 0.30) UND objektiv schwach (< 0.15 ≈ UI-Score ~44)
                 // Verhindert Entlassung guter Fahrer die nur einen überragenden Teamkollegen haben (Senna/Prost)
-                const pathA = delta > 0.30 && ss.seasonScore < 0.15 && Math.random() < 0.10;
+                // Abstufung nach laufendem Team-Rang (27.12.2026): Top- und Mittelfeldteams entlassen in der Saison seltener.
+                // Stammfahrer ohne Sitz in den letzten 3 Rennen (1999–2025) Rang 1–3/4–5/6–7/8+: real 3,1/4,6/9,4/15,1 %,
+                // vorher 5,3/8,1/14,6/14,3, mit Faktor 2,6/7,6/10,2/14,8 — BEFUNDE.md 27.12.2026 (2). Rookie-Lücke hinten bleibt.
+                const _rangM = _teamRangLetzteSaison()[driver.team];
+                const _faktorM = _rangM == null ? 1 : _rangM < 5 ? 0.4 : _rangM < 7 ? 0.5 : 1;
+                const pathA = delta > 0.30 && ss.seasonScore < 0.15 && Math.random() < 0.10 * _faktorM;
                 // Pfad B: Konstant negativ (< -0.10 = häufige DNQ/DNPQs), unabhängig vom Kollegen
-                const pathB = ss.seasonScore < -0.10 && Math.random() < 0.06;
+                const pathB = ss.seasonScore < -0.10 && Math.random() < 0.06 * _faktorM;
 
                 if (!pathA && !pathB) return;
 
