@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.136</title>
+    <title>F1 RPG v0.9.21.137</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.136 (aktuell) - 27.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.137 (aktuell) - 27.12.2026</div>
+                            <div>&#8226; FIX: Beim Laden eines Spielstands übernahm ein Team den historischen Wagen seines Fahrers (Prost bei Osella machte Osella so schnell wie McLaren)</div>
+                            <div>&#8226; FIX: Rookies der 1980er und 1990er starten nicht mehr zu weit vorn (Elo-Startwert der Debütsaison korrigiert, Stars wie Senna oder Villeneuve bleiben stark)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.136 - 27.12.2026</div>
                             <div>&#8226; FIX: Rookies der 1960er und 1970er starten nicht mehr zu weit vorn (Neulings-Abzug je Jahrzehnt in den Pace-Daten)</div>
                             <div class="font-bold text-slate-400">v0.9.21.135 - 27.12.2026</div>
                             <div>&#8226; FIX: Mittelfeldfahrer besetzen ab 1990 seltener die Plätze der hinteren Teams, dort kommen mehr Rookies zum Zug</div>
@@ -4831,7 +4834,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.136';
+        const VERSION = '0.9.21.137';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -15123,7 +15126,7 @@
                 team.color = team.color || '#888888';
                 
                 // Team-StATS (Default: 75)
-                team.carSpeed = team.carSpeed ?? 75;
+                if (team.carSpeed == null) { team.carSpeed = 75; team._csMigration = true; }   // nur dann greift unten PACE_RATINGS
                 team.reliability = team.reliability ?? 75;
                 team.strategy = team.strategy ?? 75;
 
@@ -15142,9 +15145,15 @@
             });
 
             // === MIGRATION v0.9.9.57: Team-carSpeed aus PACE_RATINGS ===
+            // Nur für Teams OHNE gespeicherten carSpeed (Alt-Saves). Bis v0.9.21.136 lief das bei JEDEM Laden und
+            // übernahm pr[3] des ersten echten Fahrers ungeprüft — pr[3] ist der Wagen, in dem er HISTORISCH saß:
+            // Prost 1985 bei Osella → Osella 80 → 96 (McLaren) nach dem Neuladen, für beide Fahrer.
+            // Gleicher Fehler wie in _eloDisplayCS (v0.9.18.3), dort mit Historien-Prüfung behoben.
             if (typeof PACE_RATINGS !== 'undefined') {
                 const _csYearStr = String(sanitized.currentYear);
                 sanitized.teams.forEach(team => {
+                    if (!team._csMigration) return;
+                    delete team._csMigration;
                     for (const d of sanitized.drivers) {
                         if (d.team !== team.id || !d.histId) continue;
                         const pr = PACE_RATINGS[d.histId]?.[_csYearStr];
