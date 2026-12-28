@@ -2618,6 +2618,8 @@ Tempo. Ein großer Quali-Rückstand darf dort nicht in eine große `carSpeed`-L�
 
 ### 24.09.2026 (4): `ERA_TEAM_SPREAD` am Ergebnis kalibriert
 
+> **Überholt am 28.12.2026 (6):** Diese Werte galten für das alte Fahrer-Gewicht 0,45/0,60. Seit v0.9.21.140: 80er 30 · 00er 28 · 10er 30 · 20er 28.
+
 Aus den zwei Messpunkten je Dekade (Spreizung 36 und Quali-Wert) linear auf
 „schwaches Drittel = real" interpoliert. Nur wo die Messung trägt (Messfehler je Dekade
 ≤ 0,6 Pp): **80er 17 · 90er 33 · 00er 22 · 10er 26 · 20er 22**. Die 50er bis 70er sind
@@ -6388,6 +6390,55 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
+
+### 28.12.2026 (6): `ERA_TEAM_SPREAD` für das neue Fahrer-Gewicht neu abgestimmt — Spitze dichter, schwaches Drittel trifft
+**Nutzer:** dünne Spitze und Podien der hinteren Mitte angehen.
+
+**Ursache:** Die Spreizung vom 24.09.2026 (4) war am Punkteanteil des schwachen Drittels abgestimmt, mit dem Fahrer-Gewicht 0,45/0,60. Nach v0.9.21.138/.139 (0,25) war sie zu klein. Schwaches Drittel, Spiel − real in Prozentpunkten je Dekade (zwei Läufe):
+- 80er +3,8 / +3,5 (1986 6,4 · 0,3 %, 1988 6,3 · 1,3 %)
+- 00er +2,5 / +2,3
+- 20er +2,1 / +2,6
+
+**Varianten** (`vakuum-batch --alle 2 5 --regen --quali` per `SIMCORE_PATCH`, Spiel − real in Prozentpunkten):
+
+| | 80er | 90er | 00er | 10er | 20er | schwaches Drittel | starkes Drittel | Punktefahrer Ø Betrag |
+|---|---|---|---|---|---|---|---|---|
+| alt (17/33/22/26/22) | +3,84 | −0,04 | +2,54 | +1,00 | +2,07 | +0,93 | −5,28 | 1,83 |
+| 1980 → 26 | +0,98 | | | | | +0,62 | −4,88 | 1,62 |
+| 1980 → 33 | −0,72 | | | | | +0,31 | −3,82 | 1,65 |
+| 1980 26, Rest +6 | +1,02 | −0,34 | −0,30 | −0,76 | +0,37 | +0,12 | −3,60 | 1,55 |
+| **K** (30/33/28/30/28), Lauf 1 | +0,58 | −0,18 | 0,00 | −0,22 | +0,67 | +0,06 | −3,15 | 1,42 |
+| **K**, Lauf 2 | +0,78 | −0,22 | −0,06 | −0,04 | +0,67 | +0,39 | −3,99 | 1,33 |
+
+- Die 90er (33) und 1950–79 (36) bleiben, wie sie waren.
+- Die 70er streuen ohne Änderung um ±1 Prozentpunkt, vor allem durch die Saison 1970 (34,7–38,7 · 32,7).
+- Ø Spearman 0,819–0,826 → 0,828–0,832.
+
+**Spitze** (`podz.js`, 6 Läufe 1978–2025, alt → K · real):
+
+| | Starter „vorn“ je Rennen | M-hint-Podestplätze je Rennen |
+|---|---|---|
+| 1980–99 | 2,22 → 3,00 · 4,74 | 0,54 → 0,32 · 0,18 |
+| 2000–25 | 2,59 → 2,92 · 3,23 | 0,34 → 0,20 · 0,15 |
+
+- Team-Reihenfolge im langen Lauf (`leiter.js`): Spearman Jahr 11+ 0,83 → 0,87, Jahr 4–10 0,60 → 0,80.
+
+**Rookie-Matrix** (12 Läufe, Rookies im Team „hinten“, rel. Start Spiel · real):
+
+| | Spiel | real | vorher |
+|---|---|---|---|
+| 80er | 0,802 | 0,803 | 0,686 |
+| 90er | 0,813 | 0,845 | |
+| 00er | 0,819 | 0,866 | 0,751 |
+| 10er | 0,805 | 0,836 | |
+
+- Rookie-Saisons mit Podium dort: 1,5–5,4 % · 0–2,5 %, vorher 9–15 %. Der Rest der Rookie-Lücke hinten aus Zeile 27 schrumpft damit deutlich.
+
+**Ticker-Parität:** 40/40.
+
+**Rest:**
+- 1980–99 fehlen weiter Autos aus Spitzenteams: 3,0 · 4,7. Real waren es mehr Spitzenteams mit zwei Autos.
+- Der Exponent der Pyramide (`TEAM_PYRAMID_EXP` 1,4) ist nicht angefasst.
 
 ### 28.12.2026 (5): Vor-Qualifikation und Training — Vorquali braucht 0,35, nicht 0,25
 **Nutzer:** Training und Vorquali an das neue Fahrer-Gewicht angleichen.
