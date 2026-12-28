@@ -6391,6 +6391,154 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 28.12.2026 (9): Marktvergleich für alle Team-Drittel, zufällige Wechsel bei „average“ seltener
+**Nutzer:** Den Hebel aus (8) umsetzen und nachmessen („1“).
+
+**Änderung** (Vertragsverlängerung, Zweig „average“):
+- `_besserAmMarkt` (Kandidat mit `MARKT_ABSTAND` 4 Pace mehr, Hoffnungslos-Stufe unverändert) gilt jetzt für alle Drittel, nicht nur für Hinterbänkler. Rohdiamanten bleiben ausgenommen.
+- Ausgleich: Die zufällige Wechselchance bei „average“ sinkt beim Topteam von 0,15 auf 0,05 und im Mittelfeld von 0,50 auf 0,25. Der Bonus nach 5+ Jahren im Team ist halbiert, Hinterbänkler behalten 0,50.
+
+**Varianten** (`markt-abgang`, 3 Läufe; stark „bleibt“ · Wechselquote):
+
+| | ab 1985 (1975+25) | ab 2005 (1995+30) |
+|---|---|---|
+| vorher | 71,7 % · 27,9 % | 77,3 % · 21,0 % |
+| A: nur Marktvergleich | 65,3 · 32,8 | 62,2 · 34,1 |
+| B: mit Ausgleich (übernommen) | 62,2 · 34,9 | 69,4 · 26,7 (zweiter Lauf 73,5 · 24,2) |
+| real | 1980er 64 · 42 / 1990er 60 · 40 | 2000er 75 · 27 / 2010er 85 · 23 |
+
+- A allein bringt ab 2005 zu viel Bewegung bei den starken Teams. B liegt dort im realen Band, ab 1985 bleibt die Wechselquote unter real (wie vorher).
+- Ab 1965 (1960+25) kaum Wirkung: stark „bleibt“ 59,5 → 63,5 %, Wechselquote 37,4 → 37,8 %.
+- „weg“ je Drittel ab 2005 mit B: 11,9 / 17,2 / 38,7 % (real 2000er 4 / 16 / 45, 2010er 3 / 23 / 36).
+
+**„weg“ nach Pace mit B** (`austritt.js`, Spiel · real; vorher in Klammern):
+
+| Team | < 65 | 65–69 | 70–74 | 75–79 | 80+ |
+|---|---|---|---|---|---|
+| stark | 36 (19) · 33 % | 27 (13) · 25 % | 14 (13) · 13 % | 9 (8) · 16 % | 5 (5) · 5 % |
+| mittel | 46 (34) · 33 % | 27 (22) · 43 % | 19 (14) · 20 % | 12 (15) · 12 % | 9 (11) · 8 % |
+
+- Bei den starken Teams geht jetzt der Langsame, im realen Verhältnis. Im Mittelfeld trifft es Pace < 65 sogar öfter als real (real n 24), 65–69 weiter seltener.
+
+**Was sie jetzt hält** (`halt.js`, Langsame Pace < 70): bei starken Teams verlängert 29 % statt 78 %, bleiben 48 statt 80 %, Fahrer-Saisons je Lauf 69 statt 98. Mittelfeld: verlängert 35 statt 59 %, bleiben 53 statt 65 %.
+
+**⚠ Negativergebnis — das Feld als Ganzes ändert sich kaum** (`spaet.js 4 1975 51`, gegen (7) mit 12 Läufen):
+- Ø Pace der Erfahrenen 1980er–2010er 74,5 / 74,9 / 74,8 / 75,4 gegen vorher 73,5 / 74,6 / 74,9 / 74,1 (real 77,6–78,8).
+- Anteil der Starts nach dem realen Ende 30,6 / 31,1 / 23,2 / 23,9 % gegen vorher 25,8 / 31,9 / 23,8 / 29,8 %.
+- Anteil der Fahrer-Saisons mit Pace < 65 21 % statt 23 % (real 13 %).
+- Rookies je Saison 1980er–2010er 5,5 / 5,4 / 4,0 / 3,9 (real 7,1 / 5,9 / 4,9 / 4,1).
+- Lesart: Die Langsamen wandern von den starken und mittleren Teams nach hinten oder werden durch freie Fahrer ersetzt, die oft selbst nach ihrem realen Ende fahren. Die Menge der Fahrer nach dem realen Ende bleibt, sie sitzen nur an anderen Stellen. ⚠ Läufe nicht gleich (Start 1975 statt 1950, 4 statt 12) — Unterschiede unter 2–3 Punkten sind Rauschen.
+- `ticker-paritaet --alle 40` erfüllt.
+
+### 28.12.2026 (8): Wer geht — schwache Fahrer verlassen die F1 im Spiel zu selten, vor allem bei starken und mittleren Teams
+**Nutzer:** Messen, warum Fahrer nach ihrem realen Ende im Spiel bleiben. Code unverändert (v0.9.21.140).
+
+**Werkzeuge:** `markt-abgang.js` und `markt-real.js --zugang` für Mengen und Herkunft, `austritt.js` (Scratch) für den Abgang nach Pace.
+- „weg“ heißt: Stammfahrer mit ≥ 5 Starts hat im Folgejahr keinen Start.
+- Gezählt wird nach Pace-Band × Team-Drittel, die Drittel nach Ø rel. Start.
+- 1985–2024, Spiel 3 Läufe ab 1975.
+
+**Die Mengen stimmen** (`markt-abgang` 1975+25 ab 1985 und 1995+30 ab 2005, je 3 Läufe, gegen real je Dekade):
+- „weg“ je Drittel: stark 10–11 · 4–11 %, mittel 18–20 · 16–23 %, schwach 35–37 · 25–45 %.
+- Zugang „kein Start im Vorjahr“: mittel 20–22 · 13–20 %, schwach 30–31 · 26–35 %.
+- **Wie viele gehen und kommen, passt also. Nicht passt, wer geht.**
+
+**„weg“ nach Pace** (Spiel · real, n Fahrer-Saisons):
+
+| Team | < 65 | 65–69 | 70–74 | 75–79 | 80+ |
+|---|---|---|---|---|---|
+| alle | 40 % (645) · 55 % (121) | 30 % (593) · 39 % (182) | 21 · 17 % | 16 · 16 % | 8 · 6 % |
+| stark | 19 % (**112**) · 33 % (**6**) | 13 % (**158**) · 25 % (**12**) | 13 · 13 % | 8 · 16 % | 5 · 5 % |
+| mittel | 34 % (**272**) · 33 % (**24**) | 22 % (**241**) · 43 % (77) | 14 · 20 % | 15 · 12 % | 11 · 8 % |
+| schwach | 56 % (261) · 62 % (91) | 53 % (194) · 38 % (93) | 45 · 16 % | 30 · 30 % | 13 · 17 % |
+
+Anteil der Fahrer-Saisons je Band, Spiel · real:
+
+| | < 65 | 65–69 | 70–74 | 75–79 | 80+ |
+|---|---|---|---|---|---|
+| Spiel · real | 23 · 13 % | 21 · 19 % | 16 · 19 % | 13 · 16 % | 26 · 34 % |
+
+**Lesart:**
+- Fahrer unter Pace 70 gehen im Spiel 9–15 Punkte seltener als real.
+- **Vor allem sitzen sie dort, wo es sie real kaum gab:** Bei den starken Teams gibt es pro Lauf 37 Fahrer-Saisons mit Pace < 65, real 6 in 40 Jahren. Bei den mittleren sind es 91 pro Lauf, real 24.
+- Das passt zu (7): Fahrer nach ihrem realen Ende haben Pace 63–69, weil der Altersabbau nach dem Ende der Pace-Daten weiterläuft. Als Stammfahrer behalten sie ihren Platz.
+- Real hätten starke und mittlere Teams sie ersetzt. Ein schwacher Fahrer verliert dort den Platz, auch ohne Altersgrund.
+- Im schwachen Drittel stimmen die Abgänge unter 70 grob (56 · 62 %, 53 · 38 %).
+
+**Was sie hält** (`halt.js`, Scratch).
+- Schnappschuss vor dem Saisonende, danach Vergleich mit dem neuen Stand.
+- Gezählt werden Stammfahrer mit ≥ 5 Starts bei starken oder mittleren Teams, 1985–2024, 3 Läufe ab 1975.
+- Die Bewertung ist nachgerechnet wie in der Verlängerung: Karriere-Mittel, dann 35 % Ansehen, dann Band.
+
+| Gruppe | n/Lauf | Vertrag lief weiter | bleibt / wechselt / weg | verlängert bei Vertragsende | Bewertung „average“ / „poor“ | Saison-Score roh · Karriere-Mittel | nach realem Ende | freier Fahrer ≥ 3 Pace besser |
+|---|---|---|---|---|---|---|---|---|
+| stark, Pace < 70 | 98 | 14 % | 80 / 14 / 6 % | 78 % | 94 / 2 % | 34 · 42 | 56 % | 53 % |
+| stark, Pace 75+ | 203 | 18 % | 82 / 18 / 0 % | 80 % | 51 / 0 % | 53 · 56 | 9 % | 10 % |
+| mittel, Pace < 70 | 152 | 25 % | 65 / 20 / 15 % | 59 % | 93 / 1 % | 43 · 45 | 46 % | 58 % |
+| mittel, Pace 75+ | 91 | 27 % | 70 / 26 / 4 % | 73 % | 44 / 0 % | 62 · 58 | 8 % | 7 % |
+
+- **Nicht der Vertrag:** Nur 14–25 % hatten einen laufenden Vertrag. Bei Vertragsende werden 78 % (stark) und 59 % (mittel) verlängert, fast so oft wie die schnellen Fahrer.
+- **Die Bewertung trennt nicht:** Der rohe Saison-Score der Langsamen bei starken Teams liegt bei 34, knapp über der Grenze von „average“ (31, `BEWERTUNG_BAENDER`). Karriere-Mittel und Ansehen heben ihn auf etwa 42. „poor“ bekommen nur 1–2 %.
+- **„average“ heißt bei starken Teams fast immer verlängert:** Ein Wechselversuch kommt mit 15 % (bei 5+ Jahren im Team 35 %), sonst gibt es 1 Jahr Verlängerung.
+- **Der Marktvergleich wirkt nur bei den Hinterbänklern:** `_besserAmMarkt` mit `MARKT_ABSTAND` greift nur bei `isBackmarker`. Bei starken und mittleren Teams sah keiner der Langsamen einen Besseren am Markt, obwohl in 53–58 % der Fälle ein freier Fahrer mit ≥ 3 Pace mehr da war (Ø 1,2–1,4). ⚠ Gezählt mit roher `pace` und nur freien Fahrern ohne Reserve-Pool. Das Spiel verlangt `MARKT_ABSTAND` 4 auf `_paceM`, die Zahl ist also eine Näherung.
+- Etwa die Hälfte der Langsamen dort fährt nach dem realen Ende (46–56 %). Das bestätigt (7).
+- Der Kommentar zur Sperre auf Hinterbänkler (11.10.2026) begründet sie mit dem Mittelfeld: Ohne den Vergleich lag „weg“ dort bei 19–24 % gegen real 16–23 %, mit ihm bei 29–38 %.
+  - Die Menge stimmt auch jetzt (mittel 18–20 % gegen 16–23 %).
+  - Die Auswahl nach Pace fehlt aber: unter 70 sind es 22–34 % gegen real 33–43 %, dafür bei 70–74 nur 14 % gegen 20 %.
+- **Hebel, nicht umgesetzt:** Ein Marktvergleich bei starken und mittleren Teams wäre möglich, mit einer gleich hohen Menge an Abgängen an anderer Stelle (z. B. weniger zufällige Wechsel bei „average“). Er ersetzt dann den Langsamen statt eines Zufälligen. Oder ein Bewertungsband relativ zum Team. Beides ist nicht gemessen.
+
+### 28.12.2026 (7): Spät-Debütanten nachgemessen — kein eigener Fehler mehr; Hauptbefund: ein Drittel der erfahrenen Starts sind Fahrer nach ihrem realen Karriereende
+**Nutzer:** „Spiel-Rookies, die später als real debütieren“ angehen. Code unverändert (Stand v0.9.21.140).
+
+**Werkzeuge:**
+- `tests/rookie-matrix.js 12`.
+- `spaet.js` (Scratch, eine Kopie der Rookie-Matrix mit Pace je Start). Es vergleicht ab 1980 je Teamband × Pace-Band. Dazu kommen der Ø Pace je Dekade und die Zusammensetzung des Feldes.
+
+**1. Die Spät-Debütanten verhalten sich wie Rookies im echten Debütjahr** (12 Läufe, rel. Start · Podien je Start):
+
+| Team | Spät-Debütant | echtes Debütjahr | Spiel erfahren | real erfahren | real Rookie |
+|---|---|---|---|---|---|
+| M-vorn, Pace < 80 | 0,442 · 8,9 % | 0,426 · 10,6 % | 0,385 · 14,1 % | 0,416 · 7,8 % | 0,560 · 2,2 % |
+| M-hint, Pace < 80 | 0,556 · 4,5 % | 0,566 · 3,3 % | 0,557 · 3,6 % | 0,571 · 1,7 % | 0,656 · 0,7 % |
+| hinten, Pace < 80 | 0,802 · 0,7 % | 0,821 · 0,3 % | 0,815 · 0,3 % | 0,779 · 0,5 % | 0,840 · 0,1 % |
+
+- Rookie-Saisons mit Podium ab 1980: Spät-Debütanten 23–31 %, echtes Debütjahr 19–37 %, also kein Unterschied mehr.
+- **Was auffällt:** Rookies im Spiel stehen auf der Höhe der Erfahrenen ihres Teambands. Real stehen sie 0,09–0,14 dahinter.
+
+**2. Ursache: Die Erfahrenen im Spiel sind schwächer als real, die Rookies nicht.** Ø Pace je Start, Spiel · real:
+
+| | 1980er | 1990er | 2000er | 2010er | 2020er |
+|---|---|---|---|---|---|
+| Erfahrene | 73,5 · 78,8 | 74,6 · 77,6 | 74,9 · 77,8 | 74,1 · 77,8 | 73,0 · 78,1 |
+| Rookies | 66,8 · 67,0 | 67,8 · 66,2 | 68,4 · 66,7 | 69,1 · 68,4 | 68,4 · 68,0 |
+
+- In den 1950er–70ern liegen die Erfahrenen nur 1,8–2,3 Punkte zurück.
+- Die Pace realer Fahrer in realen Jahren stimmt mit `PACE_RATINGS` überein: Spiel − Daten −0,02 bis −0,26, 2020er −0,65.
+- **Der Unterschied liegt also in der Zusammensetzung des Feldes.**
+
+**3. Woher die schwachen Erfahrenen kommen** (ab 1980, Anteil an den Starts der Erfahrenen, Ø Pace):
+
+| | nach dem realen Karriereende | Lücke in der realen Karriere | vor dem realen Debüt | nie in der F1 |
+|---|---|---|---|---|
+| 1980er | **25,8 %** (Pace 69,3) | 4,8 % | 3,3 % | 4,1 % |
+| 1990er | **31,9 %** (68,5) | 6,2 % | 2,1 % | 2,1 % |
+| 2000er | **23,8 %** (66,0) | 7,3 % | 1,9 % | |
+| 2010er | **29,8 %** (63,6) | 6,4 % | 1,7 % | |
+| 2020er | **26,0 %** (62,9) | 1,6 % | 1,2 % | |
+
+- Generierte Fahrer gibt es erst in den 2020ern (8,6 % der Erfahrenen, 37 % der Rookies).
+- Bei den Rookies sitzen 13–25 % „vor dem realen Debüt“ (Pace 60–67).
+
+**Lesart:**
+- Ein Viertel bis ein Drittel der Starts der Erfahrenen fahren reale Fahrer **nach** ihrem realen Karriereende, mit Pace 63–69. Real hatten diese Plätze stärkere Erfahrene oder Rookies.
+- Das erklärt drei Dinge:
+  - Die Erfahrenen sind im Schnitt 3–5 Punkte schwächer.
+  - Rookies sehen dagegen nicht langsam aus.
+  - Echte Debütanten finden selten einen Platz: ab 1980 nur 1,1 je Saison im echten Debütjahr, gegen real 5–7 Rookies je Saison.
+- **Die Spät-Debütanten sind damit eine Folge** und kein eigener Fehler: Die Plätze sind belegt, also kommen die echten Neulinge später.
+- **Messfalle:** Die Rookie-Matrix läuft durchgehend ab 1950. Spätere Dekaden enthalten also 30–70 Jahre Abweichung vom realen Fahrermarkt. Das ist gewollt, denn so spielt der Nutzer.
+- **Offen, nicht gemessen:** warum Fahrer nach ihrem realen Ende im Spiel bleiben. Möglich sind Vertrag, Markt-Schutz oder Karriereende-Wahrscheinlichkeit nach Pace. Dazu, ob ihr Anteil mit der Simulationsdauer wächst.
+
 ### 28.12.2026 (6): `ERA_TEAM_SPREAD` für das neue Fahrer-Gewicht neu abgestimmt — Spitze dichter, schwaches Drittel trifft
 **Nutzer:** dünne Spitze und Podien der hinteren Mitte angehen.
 
