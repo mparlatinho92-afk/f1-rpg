@@ -6389,6 +6389,190 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 28.12.2026 (4): Fahrer-Gewicht auf das reale Teamkollegen-Duell gesetzt (Rennen und Quali 0,25, Quali-Auto-Decke)
+**Nutzer:** „warum müssen wir akzeptieren, dass der Fahrer doppelt so viel zählt wie das Auto?“ Das Ziel ist die Ursache, nicht Folgegrößen.
+
+**Änderung** (3 Stellen `index.html`, v0.9.21.138):
+- Rennen `_effPace × 0,45` → `× 0,25 + 16`.
+- Quali `pace × 0,60` → `× 0,25 + 28`.
+- Die Konstanten halten das Niveau bei Pace 80, denn die Car-Ceiling ist absolut.
+- Neue Quali-Auto-Decke: carSpeed − Kundenabschlag + 4, darüber Steigung 0,18, vor der Sonderrunde.
+- **Nicht geändert:** Training (`pace × 0,45`, nur Anzeige) und Vor-Qualifikation (`pace × 0,45 + Auto × 0,3`). Die Vor-Qualifikation hat Wirkung: Sie entscheidet, wer weiterkommt. Sie ist noch offen.
+
+**Abstimmung** (`bremse2.js` mit Ziel-Steigung, 6 Läufe 1978–2025, Rennen 0,20–0,30 × Quali 0,24–0,30):
+- Das Quali-Gewicht wirkt mit Decke kaum: Startplatz-Steigung im Mittel 0,0095–0,0108 für Quali 0,24–0,30.
+- Das Rennen-Gewicht bewegt vor allem die Ziel-Steigung: 0,20 → 0,0111, 0,30 → 0,0128, real 0,0100.
+- **Das Jahrzehnt-Muster bleibt in jeder Variante:** In den 1990ern liegt das Spiel zu niedrig (0,0062–0,0077 · 0,0089), in den 2000ern zu hoch (0,0120–0,0135 · 0,0092). Mit einem globalen Gewicht lässt sich das nicht beheben.
+
+**Prüfung nach der Änderung** (Spiel · real; Basis = v0.9.21.137):
+
+Teamkollegen-Duell, Startplatz je Pace-Punkt:
+
+| | 1980er | 1990er | 2000er | 2010er | 2020er |
+|---|---|---|---|---|---|
+| neu | 0,0106 | 0,0065 | 0,0125 | 0,0093 | 0,0107 |
+| real | 0,0100 | 0,0089 | 0,0092 | 0,0081 | 0,0106 |
+| Basis | 0,018–0,021 in jedem Jahrzehnt | | | | |
+
+- Ziel-Steigung 0,0101–0,0140 · 0,0090–0,0111, Basis 0,015–0,019.
+- Bei ≥ 8 Pace Unterschied steht der Schnellere zu 77–87 % vorn, real 73–81 %.
+
+Team aus der hinteren Mitte:
+- Pace 85+, rel. Start 0,40–0,50 · 0,43–0,49 (Basis 0,23–0,32).
+- Pace < 74: 0,55–0,62 · 0,58–0,62.
+- **Podien Pace 85+ dort weiter 9–26 % · 0–7 %.** Siehe (2): Die dünne Spitze bleibt, vorn 2,17 / 2,46 Starter je Rennen · 4,74 / 3,23.
+
+Team-Leiter, langer Lauf:
+- Spearman Jahr 11+ 0,50 → 0,83, Jahr 4–10 0,41 → 0,60.
+- Rang 1 1990–2025 bei 0,19–0,22 · 0,10–0,19.
+- Die 1980er bleiben flach, Rang 1 0,26 · 0,14. Ursache ist die Spreizung der Autos (`ERA_TEAM_SPREAD`), sie ist noch offen.
+
+`vakuum-batch --alle 2 5 --regen --quali` (vorher = Monolith v.137):
+
+| | vorher | neu | real |
+|---|---|---|---|
+| Ø Spearman (Rauschgrenze) | 0,825 (0,847) | 0,815 (0,829) | |
+| Punktefahrer Ø Betrag | 1,47 | 1,49 | |
+| schwaches Drittel, Spiel − real | +0,88 | +0,72 | |
+| starkes Drittel, Spiel − real | −4,29 | −4,90 | |
+| Spearman Start→Ziel trocken | 0,784 | 0,749 | `chaos-real` 0,66 / 0,73 / 0,77 je Ära |
+| dto. durchgehend nass | 0,758 | 0,697 | 0,683 |
+| Sieg ab P10 trocken | 0,6 % | 1,4 % | 2–5 % |
+
+Talent je Start, Punkte %:
+
+| | vorher | neu | real |
+|---|---|---|---|
+| Auto mittel, Fahrer schwach | 7,8 | 13,8 | 13,7 |
+| Auto schwach, Fahrer stark | 31,8 | 26,4 | 24,6 |
+| Auto mittel, Fahrer stark | 45,4 | 40,9 | 39,5 |
+
+- Rookie-Matrix (12 Läufe): Die Rookies im Team „hinten“ sind kaum verändert. Sie stehen im Spiel etwa auf Höhe ihrer Teamkollegen (2000er 0,751 gegen 0,755 Erfahrene), real deutlich dahinter (0,866 gegen 0,782). Mit dem kleineren Fahrer-Gewicht zählt der Pace-Rückstand der Rookies weniger. Das ist eine Beobachtung, der Punkt bleibt in Zeile 27 offen.
+- Ticker-Parität 40/40.
+
+**Preis:**
+- Das starke Drittel verliert 0,6 Punkte.
+- Der Saison-Spearman sinkt um 0,01, bleibt aber unter der Rauschgrenze.
+- Beides kommt daher, dass die Rennen jetzt stärker mischen. Das ist näher an real: Start→Ziel trocken und nass, Sieg ab P10.
+
+### 28.12.2026 (3): Team-Leiter — im langen Lauf folgt die Team-Reihenfolge den Fahrern statt den Autos
+Nutzer: nur messen. Code unverändert. Werkzeuge (Scratch):
+- `leiter.js`: Konstrukteure je Saison nach Ø rel. Start, Spiel gegen F1DB. Dazu ein Spearman der Team-Reihenfolge Spiel gegen real nach Jahren seit Simstart.
+- `csdrift.js`: Autowerte-Leiter zum Saisonstart, langer Lauf gegen frischen Start.
+
+**Messfalle:** `team.histId` ist der **Anzeigename** („McLaren“), nicht der F1DB-Slug, wie `driver-objects.schema.json` bis heute behauptete (dort korrigiert). Für die Zuordnung braucht es `f1db-constructors` über den Namen. Ohne diese Abbildung findet sich kein einziges Team.
+
+**Frischer Start** (je Halbjahrzehnt 1980–2020, 4 Läufe × 2 Saisons): Der Spearman Spiel gegen real liegt 1980–90 bei 0,69–0,75 und ab 1995 bei 0,88–0,96.
+- In allen Jahrzehnten stehen die hintersten Teams zu weit vorn: Rang 10+ bei 0,65–0,82 · 0,77–0,88.
+- Die 1980er sind eng, weil die Autowerte von Rang 1 bis 6 nur 95–89 auseinanderliegen. Das ist `ERA_TEAM_SPREAD` 1980 = 17.
+
+**Langer Lauf** (4 Läufe ab 1978):
+- Der Spearman fällt auf 0,41 (Jahr 4–10) und 0,50 (Jahr 11+).
+- **Die Autowerte zum Saisonstart sind dabei dieselben wie bei einem frischen Start** (`csdrift.js`: Bester, Zweiter, Dritter, Median und Letzter liegen je 5 Jahre um höchstens 2 Punkte auseinander). Die Autos laufen also nicht zusammen.
+- **In der eigenen Rangliste des Spiels** hat das Team auf Platz 1 im Schnitt nur ein Auto von 84–89, gegen 96 für das beste Auto. 1980er: Rang 1 86,3, Rang 7–9 84,5.
+- Die Team-Reihenfolge entsteht also aus den Fahrern. Sobald der Fahrermarkt von der Geschichte abweicht, verlieren die Teams mit dem besten Auto ihre Spitze.
+- Das ist die dünne Spitze aus (2): Rang 1 in der eigenen Rangliste 0,19–0,23 · 0,10–0,19, Podien 37–51 · 48–66 %.
+
+**Mit AB1** (Auto-Bremse A/B, kleinere Fahrer-Spreizung):
+- Spearman Jahr 11+ **0,50 → 0,81**, Jahr 4–10 0,41 → 0,58.
+- Das Team auf Platz 1 hat ein Auto von 88–93.
+- Rang 1 1990–2025 0,18–0,20 · 0,10–0,19, Rang 10+ 0,80–0,85 · 0,81–0,87.
+- Die 1980er bleiben zu flach (Rang 1 0,26 · 0,14).
+
+**Messfalle Wächter:** `vakuum-batch` simuliert jede Saison frisch. Dieses Weglaufen über viele Saisons sieht es nicht. Der Nachteil von AB1 im starken Drittel (−5,1 statt −4,2, Abschnitt A/B unten) ist damit ein Frischstart-Wert und kein Langlauf-Wert.
+
+### 28.12.2026 (2): Podien der hinteren Mitte — im Spiel fahren halb so viele Autos aus Spitzenteams
+Nutzer: nur messen. Code unverändert. Werkzeug `podz.js` (Scratch, Aufbau wie `bremse2.js`, alle Fahrer, Team-Stärke = rel. Start der Erfahrenen), 6 Läufe 1978–2025, zusätzlich mit Patch AB1 aus dem Abschnitt darunter. Zahlen Spiel · real, Rennen je Lauf gleich viele wie real (318 / 503).
+
+**Starter je Rennen aus Teams der Gruppe „vorn“ (rel. Start ≤ 0,25):**
+
+| | Spiel | real |
+|---|---|---|
+| 1980–99 | 2,40 | 4,74 |
+| 2000–25 | 2,29 | 3,23 |
+
+Im Spiel erreicht im Schnitt gut ein Team diesen Bereich, real zwei bis zweieinhalb. Die fehlenden Autos landen in „Mitte vorn“: 6,7 · 5,2 und 6,0 · 5,0.
+
+**Podestplätze je Rennen:**
+
+| | vorn | M-vorn | M-hint |
+|---|---|---|---|
+| 1980–99 | 0,94 · 1,98 | 1,50 · 0,77 | 0,46 · 0,18 |
+| 2000–25 | 1,04 · 1,75 | 1,43 · 1,07 | 0,46 · 0,15 |
+
+**M-hint nach Startplatz** (Anteil der Starts · Podium je Start):
+- 2000–25: P1–3 6,0 · 1,9 % der Starts, Podium 53 · 30 %; P4–6 12,3 · 8,5 %, Podium 23 · 7 %.
+- 1980–99: P1–3 4,5 · 1,0 %, P4–6 9,2 · 4,9 %.
+- Ab P11 stimmt es, ebenso P7–10 als Anteil.
+- Es kommen also zu viele Fahrer dieser Teams nach vorn, und von P4–6 kommen sie zu leicht aufs Podium, weil vor ihnen weniger Spitzenautos stehen.
+
+**Ausfälle sind nicht die Ursache:**
+- Die Ausfallquote der Spitzenteams ist 32,8 · 35,4 % (1980–99) und 14,2 · 11,4 % (2000–25).
+- Ohne einen Ausfall vorn holt M-hint im Spiel 0,44 Podestplätze je Rennen, real 0,02 (1980–99) und 0,14 (2000–25).
+- Im Spiel fallen in 1980–99 zu 47 % kein Auto aus den Spitzenteams aus, real nur zu 18 %. Das ist eine Folge der dünnen Spitze, weniger Autos fallen seltener aus.
+
+**Rote Flagge:** 9,3 % der Rennen, 10,0 % der M-hint-Podien. Sie ist also nicht überrepräsentiert.
+
+**AB1 ändert daran nichts:** vorn 2,52 / 2,43 Starter, M-hint 0,56 / 0,38 Podestplätze je Rennen. Die Fahrer-Spreizung ist für den Startplatz der richtige Hebel, für die Podien nicht.
+
+**Lesart:**
+- Der Überschuss sitzt in der Team-Leiter. Unterhalb des besten Teams ist die Spitze zu flach, das zweite Spitzenteam fällt zu oft ins Mittelfeld zurück.
+- Das passt zum bekannten Defizit des starken Drittels (Punkteanteil −4,2 Prozentpunkte, Abschnitt darunter) und zu `ERA_TEAM_SPREAD` 1980 = 17, gegen 33–36 in den Nachbarjahrzehnten.
+- Das ist eine Hypothese, nicht gemessen.
+
+**Messfalle:** `podz.js`, `bremse2.js` und `tests/rookie-matrix.js` rufen `simulateRace(i, false)` auf und rechnen ohne Regen. Regen mischt das Feld stärker, er würde den Überschuss also eher vergrößern als erklären. `vakuum-batch` hat dafür `--regen`.
+
+### 28.12.2026: Auto-Bremse A/B — Quali-Decke plus halbes Pace-Gewicht trifft den Startplatz, die Podien der Mitte bleiben zu hoch
+Nutzer: nur messen. Code unverändert, Varianten per `SIMCORE_PATCH`:
+- **A:** Auto-Decke auch im Qualifying, wie im Rennen: carSpeed − Kundenabschlag + 4, darüber Steigung 0,18, nach dem Rauschen und vor der Sonderrunde.
+- **B1:** Pace-Gewicht Rennen 0,45 → 0,25 (+16), Quali 0,60 → 0,30 (+24). Die Konstante hält das Niveau bei Pace 80.
+- **B2:** Rennen 0,35 (+8), Quali 0,45 (+12).
+- **AB1:** A und B1 zusammen.
+
+`bremse2.js` lief mit 8 Läufen 1978–2025, `vakuum-batch --alle 2 5 --quali` (jedes 2. Jahr 1950–2024, 5 Läufe je Saison) je Variante. Zahlen Spiel · real.
+
+**Teamkollegen-Duell (Δ rel. Start je Pace-Punkt, real 0,008–0,011):**
+- Basis 0,018–0,021, A 0,013–0,019, B2 0,016–0,020, B1 0,012–0,016.
+- AB1 0,008–0,013, also als einzige im realen Bereich.
+- Bei ≥ 8 Pace Unterschied steht der Schnellere in AB1 zu 81–91 % vorn, real 73–81 %, Basis 92–96 %.
+
+**Team aus der hinteren Mitte, Fahrer Pace 85+ (rel. Start, real 0,43–0,49):**
+- Basis 0,23–0,32, A 0,35–0,44, B1 0,35–0,41, AB1 0,44–0,51. AB1 trifft.
+- Schwache Fahrer (< 74) dort in AB1 0,57–0,61 · 0,58–0,62, Basis 0,63–0,67. Das stimmt jetzt auch.
+- **Die Podien je Start bleiben in jeder Variante zu hoch:** AB1 7,5–21 % · 0–7 %. Das gilt auch für Pace 74–79, schon in der Basis 6–8 % · 1–5 %. Der Überschuss hängt also nicht an der Pace-Spreizung, sondern daran, wie oft Teams der hinteren Mitte überhaupt aufs Podium kommen. Ursache nicht gemessen.
+- **Nebenwirkung A:** Starke Fahrer in den ganz hinteren Teams rutschen zu weit nach hinten, 0,69–0,79 · 0,61–0,67 bei Pace 80+. Kleine n (5–60 Starts je Lauf).
+
+**Wächter vom 26.09. (vakuum-batch, jedes 2. Jahr × 5 Läufe; Unterschiede von 0,01 im Spearman liegen nahe am Rauschen):**
+
+| | Basis | A | B1 | AB1 |
+|---|---|---|---|---|
+| Ø Spearman (Rauschgrenze) | 0,826 (0,850) | 0,829 (0,845) | 0,814 (0,815) | 0,816 (0,828) |
+| Punktefahrer Ø Betrag | 1,51 | 1,51 | 1,87 | 1,75 |
+| Punkteanteil schwaches Drittel, Spiel − real | +0,87 | +0,62 | +1,56 | +0,96 |
+| dasselbe, starkes Drittel | −4,18 | −3,52 | −6,49 | −5,12 |
+| Spearman Start→Ziel trocken | 0,778 | 0,782 | 0,741 | 0,760 |
+
+**Talent je Start, Punkte %** (Spiel AB1 · Basis · real aus `talent-real.js`):
+- Auto mittel, Fahrer schwach: 13,7 · 8,6 · 13,7
+- Auto schwach, Fahrer stark: 27,8 · 33,2 · 24,6
+- Auto mittel, Fahrer stark: 41,5 · 44,7 · 39,5
+
+AB1 bringt alle drei Zellen näher an real.
+
+**Lesart:**
+- Die Hypothese aus (8) bestätigt sich in der Richtung: Die Spreizung zu verkleinern gibt den schwachen Fahrern Punkte zurück und kostet dem schwachen Drittel nichts.
+- Der Preis liegt beim starken Drittel (−4,2 → −5,1) und beim Spearman, der um 0,01 sinkt. Beides ist klein, aber ein Lauf je Variante trennt es nicht sicher vom Rauschen.
+- Vor einer Übernahme: Wiederholung mit anderem Zufall und mit `--regen`, dazu Ticker-Parität.
+- Der Podiums-Überschuss der hinteren Mitte ist ein eigener Befund und mit der Auto-Bremse nicht zu lösen.
+
+### 27.12.2026 (8): Auto-Bremse gemessen — der Fahrer zählt im Spiel doppelt so viel wie real, das Qualifying hat keine Auto-Decke
+Nutzer: erst nur messen. Code unverändert (Stand v0.9.21.137). Werkzeug `bremse2.js` (Scratch: rel. Start, rel. Zielplatz unter den Ankommenden, Podien je Start nach Dekade × Team-Stärke × Pace; Teamkollegen-Duell), 8 Läufe 1978–2025, nur Erfahrene, Pace real = PR0, Spiel = aktuelle Pace. Zahlen Spiel · real.
+- **Teamkollegen-Duell** (gleiches Rennen, gleiches Team, beide erfahren): Startplatz-Vorsprung je Pace-Punkt **0,018–0,021 · 0,008–0,011** in jeder Dekade 1980–2020. Bei ≥ 8 Punkten Pace-Unterschied steht der Schnellere vorn 92–96 · 73–81 %, bei 4–7 Punkten 71–81 · 52–66 %. Im gleichen Auto entscheidet die Pace im Spiel etwa doppelt so stark.
+  - ⚠ Messfalle Messfehler: PR0 ist eine Schätzung, das dämpft die reale Steigung etwas. PR0 stammt aber zur Hälfte aus Quali-Teamduellen (`calculate-elo.js`, K 32), hängt also eher zu eng am Duell als zu lose — der Faktor 2 ist nicht durch Messfehler erklärbar.
+- **Wo es wirkt — Team „Mitte hinten", starke Fahrer:** Pace 85+ rel. Start 0,23–0,33 · 0,43–0,49, Podien je Start 19–39 · 0–7 %; Pace 80–84 0,36–0,44 · 0,48–0,56, 9–17 · 2–11 %. **Spiegelbild:** schwache Fahrer (< 74) im selben Teamband zu weit hinten (0,65–0,67 · 0,58–0,62). Im Team „hinten" stimmen schwache Fahrer (0,76–0,80 · 0,76–0,81).
+- **Rennen und Qualifying:** rel. Zielplatz folgt dem Startplatz (M-hint 85+ 0,29–0,42 · 0,45–0,55). Die Formeln: Rennen `pace × 0,45 + carSpeed × 0,20` mit Auto-Decke (`_CEIL_HEADROOM` 4, darüber Steigung 0,18), **Qualifying `pace × 0,60 + carSpeed × 0,25` ohne Auto-Decke**. Die Decke greift nur bei schwachen Autos (carSpeed + 4 unter der Fahrerleistung); im Mittelfeld-Auto wirkt die volle Fahrer-Spreizung, und den Startplatz aus dem Qualifying bremst gar nichts.
+- **Bezug 26.09.2026** (Auto-Gewicht 0,20 statt 0,30, weil 0,30 dem schwachen Drittel Punkte nahm): dort wurde das Gewicht für alle verschoben. Die Lücke hier ist die Spreizung **zwischen Fahrern im selben Auto**. Eine kleinere Fahrer-Spreizung gäbe schwächeren Fahrern (meist in schwachen Teams) eher Punkte zurück — Richtung entgegengesetzt zum damaligen Konflikt. Nicht gemessen; Hypothese.
+
 ### 27.12.2026 (7): Startwert-Fehler der Elo in den 1980ern/90ern, Auto bremst starke Fahrer zu wenig, Osella erbte Prosts McLaren beim Laden
 Folge aus (6). Zahlen Spiel · real.
 - **Elo-Startwert:** Neulinge starten bei 1500 (`calculate-elo.js`). Median der Stammfahrer je Dekade 1569 / 1585 / 1565 / **1468 / 1433** / 1518 / 1569 / 1569 — in den 1980ern/90ern starten Neulinge über dem Schnitt, Debütsaison im Mittel nur −35 / −29 Elo unter dem Median (sonst −62 bis −170). Viele Ausfälle = wenige Duelle, der Startwert bleibt stehen.
@@ -6404,7 +6588,7 @@ Folge aus (6). Zahlen Spiel · real.
   - Mitte hinten, erfahren, Pace 85+: 0,271 · 0,458, **27,2 · 4,7 %**; Pace 80–84: 0,397 · 0,509, 13,9 · 6,7 %; Pace 74–79: 0,496 · 0,538, 7,4 · 2,0 %
   - hinten, erfahren, Pace 80–84: 0,486 · 0,644, 4,5 · 1,2 %; Rookie Pace 80–84: 0,382 · 0,565, 16,7 · 0 %
   - hinten, Pace < 74: 0,776 · 0,796, 0,6 · 0,2 % — **schwache Fahrer im schwachen Auto stimmen, starke Fahrer im schwachen Auto fahren dem Auto davon.** Bezug: Auto-Gewicht ab 2000 0,20 statt 0,30 (26.09.2026, Konflikt mit dem Punkteanteil der schwachen Teams) — hier sitzt die Lücke bei den starken Fahrern, nicht im Mittel.
-- **Fehler: Osella erbte Prosts McLaren beim Laden** (Nutzer 27.12.2026: Prost bei Osella, plötzlich hohe Pace für beide Fahrer). Die Migration v0.9.9.57 in `sanitizeGameState` lief bei jedem Laden und setzte `team.carSpeed = PACE_RATINGS[Fahrer][Jahr][3]` des ersten echten Fahrers, ohne zu prüfen, ob er historisch dort fuhr. Nachgestellt: Osella 1985 carSpeed 80 → **96** nach dem Neuladen. Gleicher Fehler wie in `_eloDisplayCS` (v0.9.18.3), dieser zweite Weg war offen. Behoben: greift nur noch für Teams ohne gespeicherten carSpeed (Alt-Saves). Ein Prämien- oder Entwicklungs-Effekt durch Erfolge ist keine Spielmechanik. Die Sim-Messungen laden nie neu und waren nicht betroffen; im Spiel verstärkte der Fehler die Auto-Bremse-Lücke nach jedem Neuladen.
+- **Fehler: Osella erbte Prosts McLaren beim Laden** (Nutzer 27.12.2026: Prost bei Osella, plötzlich hohe Pace für beide Fahrer). Die Migration v0.9.9.57 in `sanitizeGameState` lief bei jedem Laden und setzte `team.carSpeed = PACE_RATINGS[Fahrer][Jahr][3]` des ersten echten Fahrers, ohne zu prüfen, ob er historisch dort fuhr. Nachgestellt: Osella 1985 carSpeed 80 → **96** nach dem Neuladen. Gleicher Fehler wie in `_eloDisplayCS` (v0.9.18.3), dieser zweite Weg war offen. Behoben: greift nur noch für Teams ohne gespeicherten carSpeed (Alt-Saves). Ein Prämien- oder Entwicklungs-Effekt durch Erfolge ist keine Spielmechanik. Die Sim-Messungen laden nie neu und waren nicht betroffen (geprüft 1952/65/78/85/91/99/2008/16: Teamwerte nach dem Start mit altem und neuem Code gleich). **Im Spiel wirkte der Fehler bei jedem Neuladen auf fast das ganze Feld**, nicht nur bei Fahrerwechseln: nach einer Saison und Neuladen änderte der alte Code 8–14 Teams, weil er den Rang-Remap des Saisonstarts durch den rohen `pr[3]` ersetzte (Williams 2016 → 96, Jaguar 1999 → 96, Ferrari 1999 → 61); neuer Code 0 Teams. ⚠ Beobachtungen aus eigenen Spielständen nach einem Neuladen (z. B. Spielstand 1980, 23.12.2026) können davon verzerrt sein; die Sim-Messungen bestätigten den Rookie-Befund unabhängig davon.
 
 ### 27.12.2026 (6): Rookie-Matrix 1950–2025 — ab 1980 starten Rookies hinten zu weit vorn, zu wenige Rookies bis 2019
 Frage (Nutzer): Stimmen die Rookies in allen Epochen und bei allen Team-Stärken? Neues Werkzeug `tests/rookie-matrix.js 12 1950 76` (Stand v0.9.21.136), Code unverändert. Zahlen Spiel · real.

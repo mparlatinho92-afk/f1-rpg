@@ -826,6 +826,12 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Fahrer gegen Auto messen — drei Messfallen (28.12.2026)
+- **`vakuum-batch` sieht keinen langen Lauf.** Es simuliert jede Saison frisch. Ob die Team-Reihenfolge über viele Saisons von der realen wegläuft, zeigt nur ein durchgehender Lauf ab einem Startjahr, mit einem Spearman der Team-Reihenfolge Spiel gegen real je Jahre seit Start. Basis 0,50 ab Jahr 11, nach v0.9.21.138 0,83 (`BEFUNDE.md` 28.12.2026 (3)/(4)).
+- **Sauberster Maßstab für das Gewicht des Fahrers ist das Teamkollegen-Duell:** Δ rel. Start oder Ziel je Pace-Punkt, beide erfahren, gleiches Rennen. Real liegt es bei etwa 0,010 je Jahrzehnt.
+- **`team.histId` ist der Anzeigename** („McLaren“), nicht der F1DB-Slug. Für den Abgleich mit F1DB über `f1db-constructors.name` abbilden.
+- Skripte, die `simulateRace(i, false)` aufrufen (z. B. `rookie-matrix.js`), rechnen **ohne Regen**.
+
 ## Rookies je Dekade × Team-Stärke — `rookie-matrix.js` (27.12.2026)
 `SIMCORE_FROM_INDEX=1 node tests/rookie-matrix.js [Sims=2] [Start=1950] [Saisons=76]` (≈ 13 s je Lauf über 1950–2025): Rookies je Saison je Dekade, dann je Dekade × Team-Stärke (mittlerer rel. Startplatz der **erfahrenen** Fahrer des Teams: vorn ≤ 0,25 · M-vorn ≤ 0,45 · M-hint ≤ 0,65 · hinten · ohne Erfahrenen) Rookie-Anteil an den Starts, Anteil an allen Rookie-Starts, rel. Startplatz Rookie und Erfahrene, Rookie-Saisons mit Podium, Podien je Start Rookie und Erfahrene; dazu Spiel-Rookies nach Herkunft (echtes Debütjahr / später / früher als real / generiert). Spiel gegen F1DB, ohne Indy 500. ⚠ Gruppen nach Wert, nicht nach Rang: das Spiel fasst 1950er/60er Privatiers unter dem Konstrukteurs-Team zusammen (1950er 107 Team-Saisons gegen 299 Meldebewerber real), Ränge und „Rookies je Team-Saison" sind dann nicht vergleichbar. ⚠ Real-Stichprobe je Zelle steht unten; unter ≈ 20 Rookie-Saisons ist eine Zelle Rauschen (Top-Teams ab 1980 real 0–4 je Dekade). ⚠ Simstart-Dekade nicht lesen, wenn Start ≠ 1950 (BEFUNDE 27.12.2026 (6)).
 
