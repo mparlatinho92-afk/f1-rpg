@@ -826,6 +826,34 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Messwerkzeuge aus dem Scratchpad übernommen (28.12.2026)
+Skripte, auf die sich `BEFUNDE.md` beruft, gehören nach `tests/` und nicht ins Scratchpad. Von dort gingen zwei verloren und wurden neu geschrieben (`dominator-langlauf.js`, `pool-top-pfad.js`).
+Alle: `SIMCORE_FROM_INDEX=1 node tests/<name>.js …`. Ohne `SIMCORE_FROM_INDEX` messen sie den letzten Monolithen (Stand „vorher“). Varianten per `SIMCORE_PATCH="alt~>neu@@alt2~>neu2"`.
+Laufzeit: 3 Läufe × 50 Saisons ≈ 3–6 Minuten.
+
+| Werkzeug | Misst | Aufruf (Vorgabe) | Befund |
+|---|---|---|---|
+| `nach-ende-feld.js` | Stammfahrer je Saison nach Herkunft (reales Jahr, nach dem Ende von `PACE_RATINGS`, Lücke, vor Debüt, generiert). Bei Fahrern nach dem Ende: Jahre über das Ende und Weg zum Platz. Reale Stammfahrer des Jahres ohne Platz und wo sie stecken, Pool-Pace und Pool-Sperren | `3 1975 50 1980` | 28.12. (10) |
+| `winter-vergabe.js` | Winter-Phase 3 von `processTeamChanges`: Kandidaten-Topf je Verpflichtung (Logger per Patch), Lose-Anteil und Wahl nach Herkunft, Score, `erfahrungsGewicht`, je Team-Drittel und Dekade | `3 1975 50 1980` | 28.12. (12) |
+| `abgang-pace.js` | „weg“ (kein Start im Folgejahr) je Pace-Band × Team-Drittel, Spiel gegen F1DB | `3 1975 50 1985` | 28.12. (8)/(9) |
+| `verlaengerung-langsame.js` | Was langsame Fahrer bei starken/mittleren Teams hält: Vertrag, Verlängerung, Bewertung wie in der Verlängerung nachgerechnet, freier Besserer da | `3 1975 50 1985` | 28.12. (8)/(9) |
+| `spaet-debuetanten.js` | Kopie der Rookie-Matrix mit Pace je Start: Spät-Debütanten, Ø Pace je Dekade, Zusammensetzung des Feldes | `[Sims] [Start] [Saisons]` | 28.12. (7) |
+| `auto-bremse.js` | Wo entsteht der Vorsprung starker Fahrer in schwachen Autos (rel. Start, rel. Ziel, Ziel-Steigung)? | `6 1978 48` | 28.12. (A/B) |
+| `podien-herkunft.js` | Woher die Podien der hinteren Mitte kommen | `6 1978 48` | 28.12. (2) |
+| `team-leiter.js` | Teams je Saison nach realem Ø rel. Start sortiert; Spiel gegen real je Rang, Spearman nach Jahren seit Start | `4 1978 48` | 28.12. (3) |
+| `vorquali-gewicht.js` | Vor-Qualifikation: Spearman Pace ↔ Platz, Teamkollegen-Duell im Pool, gegen `F1DB_PREQUALIFYING` (Logger eingebaut) | `4 1985 8` | 28.12. (5) |
+| `carspeed-drift.js` | carSpeed-Leiter zum Saisonstart: langer Lauf gegen frischen Start im selben Jahr | `3 1978 2025` | 28.12. (6) |
+| `rookie-mitte-saison.js` | Rookie-Debüts mitten in der Saison nach Team-Rang: Aufrufer von `acquireSeatDriver`, Grund, Rookie-Slot | `4 1998 28` | 26.12. (4) |
+| `rueckkehr-phase3.js` | Warum Rückkehrer (F1-Starts, Vorsaison ohne Start) in Phase 3 selten zum Zug kommen. ⚠ Nicht dasselbe wie `rueckkehr.js` | `3 1998 28` | 26.12. (4) |
+| `wechsel-nach-rang.js` | Fahrerwechsel nach Team-Rang (Vorjahr): Neuzugänge zum Saisonstart und mitten in der Saison, Abgänge und wohin, gegen F1DB | `4 1998 28` | 26.12. (4), 27.12. (2) |
+| `dominator-langlauf.js` | Dominator (meiste Siege je Saison): Starts, DNF, im Ziel Sieg / P2–3 / P4+, Spiel als langer Lauf gegen F1DB. Je Saison frisch: Zeile „Dominator“ in `vakuum-batch.js` | `3 1950 1998` | 18.10. Nachtrag |
+| `pool-top-pfad.js` | Pool → Top-Team je Weg: Funktionen umhüllt, Fall bei der innersten auslösenden, bei `acquireSeatDriver` mit Aufrufer. Top = Top-N der Vorsaison nach Punkten | `1958,1972,1983,1995 3 8` | 06.12. |
+
+⚠ Messfallen:
+- `pool-top-pfad.js` zeigt anonyme Aufrufer als `evalmachine`.
+- Der Top-Satz der ersten Saison kommt aus `carSpeed`, nicht aus Punkten.
+- `dominator-langlauf.js` mit 1 Lauf reproduziert die alte reale Zeile (614 Starts, DNF 26 %, 56 / 21 / 23 %, damals 610 / 26 / 56 / 21 / 23).
+
 ## Fahrer gegen Auto messen — drei Messfallen (28.12.2026)
 - **`vakuum-batch` sieht keinen langen Lauf.** Es simuliert jede Saison frisch. Ob die Team-Reihenfolge über viele Saisons von der realen wegläuft, zeigt nur ein durchgehender Lauf ab einem Startjahr, mit einem Spearman der Team-Reihenfolge Spiel gegen real je Jahre seit Start. Basis 0,50 ab Jahr 11, nach v0.9.21.138 0,83 (`BEFUNDE.md` 28.12.2026 (3)/(4)).
 - **Sauberster Maßstab für das Gewicht des Fahrers ist das Teamkollegen-Duell:** Δ rel. Start oder Ziel je Pace-Punkt, beide erfahren, gleiches Rennen. Real liegt es bei etwa 0,010 je Jahrzehnt.

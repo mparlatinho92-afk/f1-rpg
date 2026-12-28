@@ -108,7 +108,7 @@ strafen Überqualifikation (Lauda 1975 Pace 98 im Pool: Score ~40 gegen ~100 fü
 Lauda selbst (Sim ab 1979): Rücktritt Ende 1979 wie real, danach dauerhaft weg — Karriereende schließt den Pool aus,
 ein Comeback nach Rücktritt braucht eigenen Mechanismus.
 
-**Regel „Pool nie für Top-Teams" hält nicht (06.12.2026, Prüfung).** Scratch `toppfad2.js`: Funktionen umhüllt, jeder
+**Regel „Pool nie für Top-Teams" hält nicht (06.12.2026, Prüfung).** `tests/pool-top-pfad.js` (das Original `toppfad2.js` ging verloren, am 28.12.2026 neu geschrieben): Funktionen umhüllt, jeder
 Fall Pool → Top-Team (Top-N der Vorsaison wie im Markt) der innersten auslösenden Funktion zugeordnet, 3 Sims × 8:
 
 | Weg | 1958 | 1972 | 1983 | 1995 |
@@ -4730,7 +4730,7 @@ ein Neubau würde beides überschreiben. `tools/f1db-abgleich.js` fasst deshalb 
 - **Messfalle:** Der Pace-Sturz 95 → 87 zum Spielzug 1999 ist KEIN Alterungsfehler – `PACE_RATINGS` trägt
   Schumachers echte 1999er-Wertung (Beinbruch-Saison). Vor „Pace fällt zu stark" immer zuerst dort nachsehen.
 - **Nachtrag – das eigentliche Muster ist messbar:** Fahrer mit den meisten Siegen je Saison, 1950–1998
-  (real ohne Indy 500, Spiel aus demselben Stand; Skript `l.js` im Scratchpad):
+  (real ohne Indy 500, Spiel aus demselben Stand; `tests/dominator-langlauf.js`, am 28.12.2026 neu geschrieben, Spiel dort als langer Lauf):
 
   | | Starts | DNF | im Ziel: Sieg | P2–3 | P4+ |
   |---|---|---|---|---|---|
@@ -6391,6 +6391,117 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 28.12.2026 (12): Wer bekommt freie Cockpits im Winter — Fahrer nach dem Ende gewinnen das Los im Verhältnis ihrer Lose, und die sind zu groß (`tests/winter-vergabe.js`)
+**Nutzer:** Vergabe frei gewordener Plätze messen („1“). Code unverändert (v0.9.21.141).
+
+**Werkzeug:** `tests/winter-vergabe.js`, 3 Läufe ab 1975, Saisons ab 1980.
+- Es loggt per `SIMCORE_PATCH` in Phase 3 von `processTeamChanges` (gewichtete Zufallsauswahl) jeden Kandidaten-Topf: Typ, Score, Pace, Alter, `erfahrungsGewicht`.
+- Herkunft je Kandidat wie in (10).
+- `acquireSeatDriver` (Ersatz mitten in der Saison, Notnagel) ist nicht erfasst.
+
+**Wichtigstes Ergebnis:** Gewählt wird fast genau im Verhältnis der Lose. Fahrer nach dem Ende stellen 20–32 % der Lose und bekommen 15–35 % der Verpflichtungen.
+
+**In 97 % der Fälle saß dabei ein realer Fahrer des Jahres im selben Topf.** 268 von 276 Verpflichtungen eines Fahrers nach dem Ende (bei Topteams 65 von 73).
+
+| Drittel | Dekade | gewählt: realer Fahrer des Jahres · nach dem Ende | Kandidaten je Topf (real · nach Ende) | Pace · Alter (real / nach Ende) | Ø Score (real / nach Ende) | `erfahrungsGewicht` |
+|---|---|---|---|---|---|---|
+| stark | 1980er | 64 · 32 % | 2,4 · 1,2 | 76,0 · 31,6 / 70,5 · 34,0 | 52 / 37 | 2,53 / 2,84 |
+| stark | 1990er | 60 · 35 % | 2,2 · 1,4 | 78,4 · 30,4 / 72,3 · 36,0 | 29 / 17 | 1,05 / 1,21 |
+| stark | 2000er | 75 · 15 % | 2,4 · 1,0 | 79,6 / 69,6 | 31 / 11 | 1 |
+| stark | 2010er | 72 · 19 % | 2,4 · 1,0 | 78,1 / 70,4 | 26 / 14 | 1 |
+| mittel | 1980er | 55 · 32 % | 16,6 · 3,1 | 67,0 · 28,0 / 67,9 · 32,9 | **71 / 214** | **1,32 / 2,46** |
+| mittel | 1990er | 64 · 26 % | 15,7 · 4,5 | 67,0 / 68,5 | 87 / 100 | 1,05 / 1,13 |
+| mittel | 2000er | 70 · 17 % | 8,0 · 2,3 | 67,3 · 26,0 / 67,6 · 31,3 | 78 / 80 | 1 |
+| mittel | 2010er | 61 · 27 % | 7,1 · 3,0 | 68,7 · 25,1 / 67,3 · 29,1 | 79 / 76 | 1 |
+| schwach | 1980er | 64 · 24 % | 15,0 · 2,2 | 66,7 / 68,5 | **98 / 277** | 1,22 / 2,26 |
+| schwach | 2000er | 65 · 22 % | 7,5 · 2,2 | 67,1 / 67,4 | 102 / 103 | 1 |
+
+**Drei Ursachen nach Drittel und Ära:**
+1. **Topteams losen:** Mit Ziel 88 und `Math.max(5, 50 + diff × 3)` bekommt ein Fahrer nach dem Ende mit Pace 70–72 Score 11–37. Ein realer Kandidat mit 76–80 bekommt 26–52.
+   - Bei nur 2–4 Kandidaten (`POOL_LOSE`) gewinnt der Langsame 15–35 % der Verpflichtungen.
+   - Das ist die Quelle der Pace < 70 bei starken Teams (8). Real nahm ein Topteam den Schnellsten, der frei war.
+2. **1980er (`ERA_ERFAHRUNG_VORRANG` 1 bis 1985, 0,5 bis 1990):** Der Erfahrungs-Vorrang gibt Freigestellten ×2,3–2,8 (`ERFAHRUNG_FAKTOR` 3). Fahrer nach dem Ende sind fast immer Freigestellte des Vorjahres, reale Fahrer des Jahres meist Pool-Fahrer (×1).
+   - Ein Fahrer nach dem Ende hat so je Kopf das 2,8- bis 3-fache Los eines gleich schnellen realen Fahrers.
+   - Der Vorrang war für Stammfahrer schwacher Teams ohne Vorjahresstart abgestimmt (28.09.2026 (2)). Er unterscheidet nicht, ob der Freigestellte real noch fuhr.
+3. **Ab 1990, Mittelfeld und hinten:** Die Lose je Kopf sind gleich. Beide Gruppen haben im Spiel dieselbe Pace (67–69). Das Alter (25–28 gegen 29–34) zählt nicht.
+   - Die Fahrer nach dem Ende gewinnen schlicht ihren Kopf-Anteil: 2–3 von 9–10 Kandidaten.
+   - Die Ursache liegt hier nicht in der Vergabe, sondern in der Pace: Nach dem Datenende baut ein realer Fahrer im Spiel nicht schneller ab als einer mit Daten. Real hörten diese Fahrer auf, nicht wegen der Pace, sondern weil Teams Jüngere nahmen (oder aus Gründen außerhalb der F1).
+
+**Nicht gemessen:**
+- Topteams mit `POOL_LOSE` 2 oder deterministisch der Schnellste.
+- Erfahrungs-Vorrang nur für Fahrer unter dem Ära-Rücktrittsalter.
+- Ein Alters-Gewicht in der Phase-3-Glocke (nicht im Marktvergleich, siehe (11)).
+
+### 28.12.2026 (11): Alters-Abschlag im Marktvergleich — Negativergebnis
+**Nutzer:** Varianten aus (10) messen, ohne das Spiel zu ändern („1“).
+
+**Varianten** (per `SIMCORE_PATCH` in `_besserAmMarkt`):
+- Für Fahrer ab dem Ära-Rücktrittsalter (`alterskurveStart`) sinkt der nötige Vorsprung eines Kandidaten, aber nur, wenn der Kandidat mindestens 4 Jahre jünger ist. Für alle anderen gilt weiter `MARKT_ABSTAND` 4.
+- V1: ab dem Rücktrittsalter, Abschlag 4 je Jahr, höchstens 4. Ein jüngerer Kandidat mit gleicher Pace reicht.
+- V2: ab 3 Jahre vor dem Rücktrittsalter, 2 je Jahr, höchstens 6. Ein jüngerer Kandidat darf bis 2 langsamer sein.
+
+**Fahrer nach dem realen Ende je Saison** (`tests/nach-ende-feld.js`, 3 Läufe ab 1975) und reale Stammfahrer ohne Platz:
+
+| | vorher | V1 | V2 |
+|---|---|---|---|
+| 1980er | 7,3 · 13,1 | 6,6 · 12,5 | 6,6 · 13,3 |
+| 1990er | 7,0 · 12,7 | 6,6 · 12,1 | 6,9 · 12,7 |
+| 2000er | 4,1 · 8,6 | 3,9 · 8,5 | 4,5 · 9,0 |
+| 2010er | 5,1 · 8,9 | 5,2 · 8,6 | 5,8 · 9,2 |
+| 2020er | 4,2 · 8,4 | 3,3 · 6,7 | 3,7 · 8,3 |
+
+- Alle Unterschiede liegen im Rauschen (±0,7).
+- `markt-abgang` ab 2005: stark „bleibt“ V1 68,9 %, V2 69,2 % (vorher 69–74), Wechselquote 26,4 / 30,3 % (vorher 24–27).
+- **Lesart:** Die Entlassung bei Vertragsende ist nicht der Engpass. Der Marktvergleich greift nur bei „average“ zum Vertragsende. Frei werdende Plätze besetzt danach die Phase 3. Dort holen andere Teams erneut Fahrer nach dem Ende: Teamwechsel 2,0–2,7 je Saison in den 1980ern und 1990ern.
+- Nicht übernommen, `index.html` unverändert.
+- **Nächste Messstelle:** Wer bekommt einen frei gewordenen Platz (Phase 3, `acquireSeatDriver` und die Warteschlange)? Fahrer nach dem Ende gegen reale Pool-Fahrer des Jahres, nach Pace, Alter und Team-Drittel.
+
+### 28.12.2026 (10): Fahrer nach dem realen Ende — woher ihre Plätze kommen und wer dafür draußen sitzt (`tests/nach-ende-feld.js`)
+**Nutzer:** „Fahrer nach dem realen Ende im Feld erst messen.“ Code unverändert (v0.9.21.141).
+
+**Werkzeug:** `tests/nach-ende-feld.js`.
+- Zählt Stammfahrer (≥ 5 Starts) je Saison nach Herkunft: reales Jahr, nach dem Ende von `PACE_RATINGS`, Lücke, vor Debüt, generiert.
+- Für die Fahrer nach dem Ende: Jahre über das Ende und der Weg zum Platz (selbes Team wie im Vorjahr, Teamwechsel, im Vorjahr kein Stammfahrer).
+- Gegenprobe: reale Stammfahrer des Jahres aus F1DB, die im Spiel keinen Stammplatz haben, und wo sie stecken.
+- 3 Läufe ab 1975 (gezählt ab 1980), dazu 2 Läufe ab 1975 und 2 ab 1990 für Pool-Pace und Sperren.
+
+**Je Saison** (Mittel aus 3 Läufen):
+
+| | Stammfahrer | davon nach dem Ende | Ø Pace · Alter | Weg: selbes Team · Wechsel · neu | reale Stammfahrer ohne Stammplatz im Spiel (Ø reale Pace) |
+|---|---|---|---|---|---|
+| 1980er | 28,4 | 7,3 | 68,6 · 33,8 | 3,9 · 2,5 · 0,9 | 13,1 (73,2) |
+| 1990er | 25,8 | 7,0 | 68,9 · 34,3 | 3,5 · 2,3 · 1,3 | 12,7 (71,9) |
+| 2000er | 21,5 | 4,1 | 66,5 · 32,1 | 2,2 · 0,9 · 0,9 | 8,6 (72,1) |
+| 2010er | 22,2 | 5,1 | 65,7 · 31,0 | 3,0 · 1,2 · 0,9 | 8,9 (72,6) |
+| 2020er | 20,5 | 4,2 | 64,9 · 30,2 | 2,1 · 1,2 · 0,9 | 8,4 (73,9) |
+
+- **Jahre über das Ende** (1 / 2 / 3–4 / 5+): 1980er 1,8 / 1,6 / 2,6 / 1,3, 2000er 1,6 / 1,1 / 0,7 / 0,8. Es ist kein Abschiedsjahr, sondern ein langer Schwanz.
+- **Weg:** Gut die Hälfte bleibt beim selben Team (Verlängerung oder laufender Vertrag), ein Viertel bis ein Drittel wechselt. Nur 0,9–1,3 je Saison kommen neu (zurück) ins Feld.
+
+**Wo die fehlenden realen Stammfahrer stecken** (je Saison):
+
+| | im Pool, im Spiel noch nicht debütiert | im Pool, schon debütiert | gar nicht im Spiel | nur Teilzeit |
+|---|---|---|---|---|
+| 1980er | 6,7 | 0,5 | 3,5 | 1,9 |
+| 1990er | 7,3 | 1,9 | 1,7 | 1,3 |
+| 2000er | 3,9 | 3,7 | 0,6 | 0,3 |
+| 2010er | 3,9 | 3,1 | 1,6 | 0,2 |
+| 2020er | 3,5 | 3,5 | 1,3 | 0,2 |
+
+- **Pace der Pool-Fahrer im Spiel gegen ihre reale Pace im selben Jahr:** 1980er 67,5 gegen 72,0, 1990er 67,7 gegen 69,6, 2000er 69,2–69,9 gegen 69,8–71,2, 2010er 70,4–70,6 gegen 69,6–71,3, 2020er 72,8–72,9 gegen 73,8–75,4.
+- **Im Pool gesperrt** (`poolMinAgeOk`) sind ab 2000 2,2–2,5 je Saison, alle über `andereSerieGebunden`.
+  - Reale Fahrer des Jahres, die im Spiel über die Abwanderung (ab 1990 hinten, `ABWANDERUNG_HINTEN_AB`) in eine andere Serie gingen und nicht zurückwollen.
+  - Die Abwanderung wählt unter „average“ und „poor“ im hinteren Drittel. Ob ein Fahrer noch eine reale Karriere vor sich hat, spielt keine Rolle. Der Fahrer nach dem Ende bleibt, der reale Fahrer geht.
+  - 1990er (Lauf ab 1975): 1,1.
+- „gar nicht im Spiel“ (0,6–3,5) ist nicht weiter aufgeschlüsselt: nicht in `drivers`, nicht im `reservePool`. Offen.
+
+**Lesart:**
+- Die Plätze der Fahrer nach dem Ende fehlen realen Fahrern des Jahres, die im Pool warten.
+- Im Spiel sind diese Pool-Fahrer aber kaum schneller als die Fahrer nach dem Ende: 67–73 gegen 65–69, ab 1990 nur 1–4 Punkte Abstand. Der Marktvergleich verlangt 4 (`MARKT_ABSTAND`), also wird kaum getauscht.
+- In den 1980ern ist ihre Spiel-Pace 4,5 Punkte unter der realen. Das passt zum Pre-Debut-Abschlag (`applyPreDebut`) für Fahrer vor dem Spiel-Debüt. Nicht einzeln gemessen.
+- Real entschied das Alter mit: Teams nahmen den 27-Jährigen mit Zukunft statt des 34-Jährigen nach dem Ende. Der Spielmarkt vergleicht nur die Rundenzeit. Der Kommentar am Marktvergleich begründet das: Mit 30 % Potenzial sah jeder Reserve-Rookie besser aus (2005: 3,4 Nicht-Verlängerungen statt real).
+- **Nicht gemessen:** Ob ein Alters- oder Zukunftsabschlag nur für Fahrer über dem Ära-Rücktrittsalter (statt Potenzial für alle) die Lücke schließt, ohne den Rookie-Überschuss von 2005 zurückzubringen.
+
 ### 28.12.2026 (9): Marktvergleich für alle Team-Drittel, zufällige Wechsel bei „average“ seltener
 **Nutzer:** Den Hebel aus (8) umsetzen und nachmessen („1“).
 
@@ -6411,7 +6522,7 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 - Ab 1965 (1960+25) kaum Wirkung: stark „bleibt“ 59,5 → 63,5 %, Wechselquote 37,4 → 37,8 %.
 - „weg“ je Drittel ab 2005 mit B: 11,9 / 17,2 / 38,7 % (real 2000er 4 / 16 / 45, 2010er 3 / 23 / 36).
 
-**„weg“ nach Pace mit B** (`austritt.js`, Spiel · real; vorher in Klammern):
+**„weg“ nach Pace mit B** (`tests/abgang-pace.js`, Spiel · real; vorher in Klammern):
 
 | Team | < 65 | 65–69 | 70–74 | 75–79 | 80+ |
 |---|---|---|---|---|---|
@@ -6420,9 +6531,9 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 
 - Bei den starken Teams geht jetzt der Langsame, im realen Verhältnis. Im Mittelfeld trifft es Pace < 65 sogar öfter als real (real n 24), 65–69 weiter seltener.
 
-**Was sie jetzt hält** (`halt.js`, Langsame Pace < 70): bei starken Teams verlängert 29 % statt 78 %, bleiben 48 statt 80 %, Fahrer-Saisons je Lauf 69 statt 98. Mittelfeld: verlängert 35 statt 59 %, bleiben 53 statt 65 %.
+**Was sie jetzt hält** (`tests/verlaengerung-langsame.js`, Langsame Pace < 70): bei starken Teams verlängert 29 % statt 78 %, bleiben 48 statt 80 %, Fahrer-Saisons je Lauf 69 statt 98. Mittelfeld: verlängert 35 statt 59 %, bleiben 53 statt 65 %.
 
-**⚠ Negativergebnis — das Feld als Ganzes ändert sich kaum** (`spaet.js 4 1975 51`, gegen (7) mit 12 Läufen):
+**⚠ Negativergebnis — das Feld als Ganzes ändert sich kaum** (`tests/spaet-debuetanten.js 4 1975 51`, gegen (7) mit 12 Läufen):
 - Ø Pace der Erfahrenen 1980er–2010er 74,5 / 74,9 / 74,8 / 75,4 gegen vorher 73,5 / 74,6 / 74,9 / 74,1 (real 77,6–78,8).
 - Anteil der Starts nach dem realen Ende 30,6 / 31,1 / 23,2 / 23,9 % gegen vorher 25,8 / 31,9 / 23,8 / 29,8 %.
 - Anteil der Fahrer-Saisons mit Pace < 65 21 % statt 23 % (real 13 %).
@@ -6433,7 +6544,7 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 ### 28.12.2026 (8): Wer geht — schwache Fahrer verlassen die F1 im Spiel zu selten, vor allem bei starken und mittleren Teams
 **Nutzer:** Messen, warum Fahrer nach ihrem realen Ende im Spiel bleiben. Code unverändert (v0.9.21.140).
 
-**Werkzeuge:** `markt-abgang.js` und `markt-real.js --zugang` für Mengen und Herkunft, `austritt.js` (Scratch) für den Abgang nach Pace.
+**Werkzeuge:** `markt-abgang.js` und `markt-real.js --zugang` für Mengen und Herkunft, `tests/abgang-pace.js` für den Abgang nach Pace.
 - „weg“ heißt: Stammfahrer mit ≥ 5 Starts hat im Folgejahr keinen Start.
 - Gezählt wird nach Pace-Band × Team-Drittel, die Drittel nach Ø rel. Start.
 - 1985–2024, Spiel 3 Läufe ab 1975.
@@ -6465,7 +6576,7 @@ Anteil der Fahrer-Saisons je Band, Spiel · real:
 - Real hätten starke und mittlere Teams sie ersetzt. Ein schwacher Fahrer verliert dort den Platz, auch ohne Altersgrund.
 - Im schwachen Drittel stimmen die Abgänge unter 70 grob (56 · 62 %, 53 · 38 %).
 
-**Was sie hält** (`halt.js`, Scratch).
+**Was sie hält** (`tests/%s.js`).
 - Schnappschuss vor dem Saisonende, danach Vergleich mit dem neuen Stand.
 - Gezählt werden Stammfahrer mit ≥ 5 Starts bei starken oder mittleren Teams, 1985–2024, 3 Läufe ab 1975.
 - Die Bewertung ist nachgerechnet wie in der Verlängerung: Karriere-Mittel, dann 35 % Ansehen, dann Band.
@@ -6492,7 +6603,7 @@ Anteil der Fahrer-Saisons je Band, Spiel · real:
 
 **Werkzeuge:**
 - `tests/rookie-matrix.js 12`.
-- `spaet.js` (Scratch, eine Kopie der Rookie-Matrix mit Pace je Start). Es vergleicht ab 1980 je Teamband × Pace-Band. Dazu kommen der Ø Pace je Dekade und die Zusammensetzung des Feldes.
+- `tests/spaet-debuetanten.js` (eine Kopie der Rookie-Matrix mit Pace je Start). Es vergleicht ab 1980 je Teamband × Pace-Band. Dazu kommen der Ø Pace je Dekade und die Zusammensetzung des Feldes.
 
 **1. Die Spät-Debütanten verhalten sich wie Rookies im echten Debütjahr** (12 Läufe, rel. Start · Podien je Start):
 
@@ -6562,14 +6673,14 @@ Anteil der Fahrer-Saisons je Band, Spiel · real:
 - Die 70er streuen ohne Änderung um ±1 Prozentpunkt, vor allem durch die Saison 1970 (34,7–38,7 · 32,7).
 - Ø Spearman 0,819–0,826 → 0,828–0,832.
 
-**Spitze** (`podz.js`, 6 Läufe 1978–2025, alt → K · real):
+**Spitze** (`tests/podien-herkunft.js`, 6 Läufe 1978–2025, alt → K · real):
 
 | | Starter „vorn“ je Rennen | M-hint-Podestplätze je Rennen |
 |---|---|---|
 | 1980–99 | 2,22 → 3,00 · 4,74 | 0,54 → 0,32 · 0,18 |
 | 2000–25 | 2,59 → 2,92 · 3,23 | 0,34 → 0,20 · 0,15 |
 
-- Team-Reihenfolge im langen Lauf (`leiter.js`): Spearman Jahr 11+ 0,83 → 0,87, Jahr 4–10 0,60 → 0,80.
+- Team-Reihenfolge im langen Lauf (`tests/team-leiter.js`): Spearman Jahr 11+ 0,83 → 0,87, Jahr 4–10 0,60 → 0,80.
 
 **Rookie-Matrix** (12 Läufe, Rookies im Team „hinten“, rel. Start Spiel · real):
 
@@ -6591,7 +6702,7 @@ Anteil der Fahrer-Saisons je Band, Spiel · real:
 ### 28.12.2026 (5): Vor-Qualifikation und Training — Vorquali braucht 0,35, nicht 0,25
 **Nutzer:** Training und Vorquali an das neue Fahrer-Gewicht angleichen.
 
-**Werkzeug:** `pq.js` (Scratch). Es liest per `SIMCORE_PATCH` die Vorquali-Reihenfolge (`_preScores`) mit und vergleicht sie mit `F1DB_PREQUALIFYING` (1985–92, 66 reale Pools mit Pace-Daten). Gemessen werden:
+**Werkzeug:** `tests/vorquali-gewicht.js`. Es liest per `SIMCORE_PATCH` die Vorquali-Reihenfolge (`_preScores`) mit und vergleicht sie mit `F1DB_PREQUALIFYING` (1985–92, 66 reale Pools mit Pace-Daten). Gemessen werden:
 - der Spearman zwischen Pace und Vorquali-Platz je Pool,
 - das Teamkollegen-Duell im Pool.
 
@@ -6623,7 +6734,7 @@ Die realen Duelle sind wenige: 128, davon 52 mit mindestens 8 Pace Unterschied.
 - Neue Quali-Auto-Decke: carSpeed − Kundenabschlag + 4, darüber Steigung 0,18, vor der Sonderrunde.
 - **Nicht geändert:** Training (`pace × 0,45`, nur Anzeige) und Vor-Qualifikation (`pace × 0,45 + Auto × 0,3`). Die Vor-Qualifikation hat Wirkung: Sie entscheidet, wer weiterkommt. Sie ist noch offen.
 
-**Abstimmung** (`bremse2.js` mit Ziel-Steigung, 6 Läufe 1978–2025, Rennen 0,20–0,30 × Quali 0,24–0,30):
+**Abstimmung** (`tests/auto-bremse.js` mit Ziel-Steigung, 6 Läufe 1978–2025, Rennen 0,20–0,30 × Quali 0,24–0,30):
 - Das Quali-Gewicht wirkt mit Decke kaum: Startplatz-Steigung im Mittel 0,0095–0,0108 für Quali 0,24–0,30.
 - Das Rennen-Gewicht bewegt vor allem die Ziel-Steigung: 0,20 → 0,0111, 0,30 → 0,0128, real 0,0100.
 - **Das Jahrzehnt-Muster bleibt in jeder Variante:** In den 1990ern liegt das Spiel zu niedrig (0,0062–0,0077 · 0,0089), in den 2000ern zu hoch (0,0120–0,0135 · 0,0092). Mit einem globalen Gewicht lässt sich das nicht beheben.
@@ -6681,8 +6792,8 @@ Talent je Start, Punkte %:
 
 ### 28.12.2026 (3): Team-Leiter — im langen Lauf folgt die Team-Reihenfolge den Fahrern statt den Autos
 Nutzer: nur messen. Code unverändert. Werkzeuge (Scratch):
-- `leiter.js`: Konstrukteure je Saison nach Ø rel. Start, Spiel gegen F1DB. Dazu ein Spearman der Team-Reihenfolge Spiel gegen real nach Jahren seit Simstart.
-- `csdrift.js`: Autowerte-Leiter zum Saisonstart, langer Lauf gegen frischen Start.
+- `tests/team-leiter.js`: Konstrukteure je Saison nach Ø rel. Start, Spiel gegen F1DB. Dazu ein Spearman der Team-Reihenfolge Spiel gegen real nach Jahren seit Simstart.
+- `tests/carspeed-drift.js`: Autowerte-Leiter zum Saisonstart, langer Lauf gegen frischen Start.
 
 **Messfalle:** `team.histId` ist der **Anzeigename** („McLaren“), nicht der F1DB-Slug, wie `driver-objects.schema.json` bis heute behauptete (dort korrigiert). Für die Zuordnung braucht es `f1db-constructors` über den Namen. Ohne diese Abbildung findet sich kein einziges Team.
 
@@ -6692,7 +6803,7 @@ Nutzer: nur messen. Code unverändert. Werkzeuge (Scratch):
 
 **Langer Lauf** (4 Läufe ab 1978):
 - Der Spearman fällt auf 0,41 (Jahr 4–10) und 0,50 (Jahr 11+).
-- **Die Autowerte zum Saisonstart sind dabei dieselben wie bei einem frischen Start** (`csdrift.js`: Bester, Zweiter, Dritter, Median und Letzter liegen je 5 Jahre um höchstens 2 Punkte auseinander). Die Autos laufen also nicht zusammen.
+- **Die Autowerte zum Saisonstart sind dabei dieselben wie bei einem frischen Start** (`tests/carspeed-drift.js`: Bester, Zweiter, Dritter, Median und Letzter liegen je 5 Jahre um höchstens 2 Punkte auseinander). Die Autos laufen also nicht zusammen.
 - **In der eigenen Rangliste des Spiels** hat das Team auf Platz 1 im Schnitt nur ein Auto von 84–89, gegen 96 für das beste Auto. 1980er: Rang 1 86,3, Rang 7–9 84,5.
 - Die Team-Reihenfolge entsteht also aus den Fahrern. Sobald der Fahrermarkt von der Geschichte abweicht, verlieren die Teams mit dem besten Auto ihre Spitze.
 - Das ist die dünne Spitze aus (2): Rang 1 in der eigenen Rangliste 0,19–0,23 · 0,10–0,19, Podien 37–51 · 48–66 %.
@@ -6706,7 +6817,7 @@ Nutzer: nur messen. Code unverändert. Werkzeuge (Scratch):
 **Messfalle Wächter:** `vakuum-batch` simuliert jede Saison frisch. Dieses Weglaufen über viele Saisons sieht es nicht. Der Nachteil von AB1 im starken Drittel (−5,1 statt −4,2, Abschnitt A/B unten) ist damit ein Frischstart-Wert und kein Langlauf-Wert.
 
 ### 28.12.2026 (2): Podien der hinteren Mitte — im Spiel fahren halb so viele Autos aus Spitzenteams
-Nutzer: nur messen. Code unverändert. Werkzeug `podz.js` (Scratch, Aufbau wie `bremse2.js`, alle Fahrer, Team-Stärke = rel. Start der Erfahrenen), 6 Läufe 1978–2025, zusätzlich mit Patch AB1 aus dem Abschnitt darunter. Zahlen Spiel · real, Rennen je Lauf gleich viele wie real (318 / 503).
+Nutzer: nur messen. Code unverändert. Werkzeug `tests/podien-herkunft.js` (Aufbau wie `tests/auto-bremse.js`, alle Fahrer, Team-Stärke = rel. Start der Erfahrenen), 6 Läufe 1978–2025, zusätzlich mit Patch AB1 aus dem Abschnitt darunter. Zahlen Spiel · real, Rennen je Lauf gleich viele wie real (318 / 503).
 
 **Starter je Rennen aus Teams der Gruppe „vorn“ (rel. Start ≤ 0,25):**
 
@@ -6744,7 +6855,7 @@ Im Spiel erreicht im Schnitt gut ein Team diesen Bereich, real zwei bis zweieinh
 - Das passt zum bekannten Defizit des starken Drittels (Punkteanteil −4,2 Prozentpunkte, Abschnitt darunter) und zu `ERA_TEAM_SPREAD` 1980 = 17, gegen 33–36 in den Nachbarjahrzehnten.
 - Das ist eine Hypothese, nicht gemessen.
 
-**Messfalle:** `podz.js`, `bremse2.js` und `tests/rookie-matrix.js` rufen `simulateRace(i, false)` auf und rechnen ohne Regen. Regen mischt das Feld stärker, er würde den Überschuss also eher vergrößern als erklären. `vakuum-batch` hat dafür `--regen`.
+**Messfalle:** `tests/podien-herkunft.js`, `tests/auto-bremse.js` und `tests/rookie-matrix.js` rufen `simulateRace(i, false)` auf und rechnen ohne Regen. Regen mischt das Feld stärker, er würde den Überschuss also eher vergrößern als erklären. `vakuum-batch` hat dafür `--regen`.
 
 ### 28.12.2026: Auto-Bremse A/B — Quali-Decke plus halbes Pace-Gewicht trifft den Startplatz, die Podien der Mitte bleiben zu hoch
 Nutzer: nur messen. Code unverändert, Varianten per `SIMCORE_PATCH`:
@@ -6753,7 +6864,7 @@ Nutzer: nur messen. Code unverändert, Varianten per `SIMCORE_PATCH`:
 - **B2:** Rennen 0,35 (+8), Quali 0,45 (+12).
 - **AB1:** A und B1 zusammen.
 
-`bremse2.js` lief mit 8 Läufen 1978–2025, `vakuum-batch --alle 2 5 --quali` (jedes 2. Jahr 1950–2024, 5 Läufe je Saison) je Variante. Zahlen Spiel · real.
+`tests/auto-bremse.js` lief mit 8 Läufen 1978–2025, `vakuum-batch --alle 2 5 --quali` (jedes 2. Jahr 1950–2024, 5 Läufe je Saison) je Variante. Zahlen Spiel · real.
 
 **Teamkollegen-Duell (Δ rel. Start je Pace-Punkt, real 0,008–0,011):**
 - Basis 0,018–0,021, A 0,013–0,019, B2 0,016–0,020, B1 0,012–0,016.
@@ -6790,7 +6901,7 @@ AB1 bringt alle drei Zellen näher an real.
 - Der Podiums-Überschuss der hinteren Mitte ist ein eigener Befund und mit der Auto-Bremse nicht zu lösen.
 
 ### 27.12.2026 (8): Auto-Bremse gemessen — der Fahrer zählt im Spiel doppelt so viel wie real, das Qualifying hat keine Auto-Decke
-Nutzer: erst nur messen. Code unverändert (Stand v0.9.21.137). Werkzeug `bremse2.js` (Scratch: rel. Start, rel. Zielplatz unter den Ankommenden, Podien je Start nach Dekade × Team-Stärke × Pace; Teamkollegen-Duell), 8 Läufe 1978–2025, nur Erfahrene, Pace real = PR0, Spiel = aktuelle Pace. Zahlen Spiel · real.
+Nutzer: erst nur messen. Code unverändert (Stand v0.9.21.137). Werkzeug `tests/auto-bremse.js` (rel. Start, rel. Zielplatz unter den Ankommenden, Podien je Start nach Dekade × Team-Stärke × Pace; Teamkollegen-Duell), 8 Läufe 1978–2025, nur Erfahrene, Pace real = PR0, Spiel = aktuelle Pace. Zahlen Spiel · real.
 - **Teamkollegen-Duell** (gleiches Rennen, gleiches Team, beide erfahren): Startplatz-Vorsprung je Pace-Punkt **0,018–0,021 · 0,008–0,011** in jeder Dekade 1980–2020. Bei ≥ 8 Punkten Pace-Unterschied steht der Schnellere vorn 92–96 · 73–81 %, bei 4–7 Punkten 71–81 · 52–66 %. Im gleichen Auto entscheidet die Pace im Spiel etwa doppelt so stark.
   - ⚠ Messfalle Messfehler: PR0 ist eine Schätzung, das dämpft die reale Steigung etwas. PR0 stammt aber zur Hälfte aus Quali-Teamduellen (`calculate-elo.js`, K 32), hängt also eher zu eng am Duell als zu lose — der Faktor 2 ist nicht durch Messfehler erklärbar.
 - **Wo es wirkt — Team „Mitte hinten", starke Fahrer:** Pace 85+ rel. Start 0,23–0,33 · 0,43–0,49, Podien je Start 19–39 · 0–7 %; Pace 80–84 0,36–0,44 · 0,48–0,56, 9–17 · 2–11 %. **Spiegelbild:** schwache Fahrer (< 74) im selben Teamband zu weit hinten (0,65–0,67 · 0,58–0,62). Im Team „hinten" stimmen schwache Fahrer (0,76–0,80 · 0,76–0,81).
@@ -6862,7 +6973,7 @@ Offen aus 27.12.2026 (2): Rookies je Team-Saison Rang 8+ 0,46 gegen real 0,69; N
 
 ### 27.12.2026 (2): Rang 8+ nach Vorjahresrang war Messversatz — die Mitte entließ zu oft mitten in der Saison (Abstufung eingebaut)
 Offen aus 27.12.2026: Rang 8+ nach Vorjahresrang „fährt nicht mehr“ 0,79 gegen real 0,99, Rookies 0,48 gegen 0,69 je Team-Saison.
-- **Messfalle in `wechsel-rang.js` (Scratch):** Abgänge werden nach dem Rang des Teams von **zwei** Saisons vorher eingeordnet, Zugänge nach dem Vorjahresrang. Nach v0.9.21.133 mit 6 Läufen: Abgänge gesamt Rang 8+ 1,43 · real 1,37 (stimmt), „fährt nicht mehr“ 0,86 · 0,99, „zu schlechterem Team“ 0,22 · 0,07.
+- **Messfalle in `tests/wechsel-nach-rang.js`:** Abgänge werden nach dem Rang des Teams von **zwei** Saisons vorher eingeordnet, Zugänge nach dem Vorjahresrang. Nach v0.9.21.133 mit 6 Läufen: Abgänge gesamt Rang 8+ 1,43 · real 1,37 (stimmt), „fährt nicht mehr“ 0,86 · 0,99, „zu schlechterem Team“ 0,22 · 0,07.
 - **Nach dem Rang, den der Markt sieht** (gerade beendete Saison, `tests/stammfahrer-weg.js 6 1998 28`), Stammfahrer ab Runde 1, die nächste Saison nicht fahren, Rang 1–3 / 4–5 / 6–7 / 8+: real 5,1 / 9,6 / 21,6 / 39,8 %, Spiel 8,0 / 13,3 / 14,5 / 42,1 %. **Hinten stimmt es seit .133; vorn und auf 4–5 gehen zu viele, auf 6–7 zu wenige.**
 - **Die stillen Sitzverluste** (kein Wintereintrag, ohne Sitz; Rang 1–7 ≈ 19 je Lauf) hatten zu 17 den Sitz schon **vor** dem Winter verloren. Sitzverlust mitten in der Saison (`tests/entlassung-saison.js 6 1998 28`, Stammfahrer ab Runde 1, in den letzten 3 Rennen nicht im selben Team): real 3,1 / 4,6 / 9,4 / 15,1 %, Spiel 5,3 / 8,1 / 14,6 / 14,3 %; davon `processMidSeasonDismissals` 4,8 / 5,3 / 7,5 / 8,7 je Lauf. Die Entlassung würfelte für jedes Team gleich.
 - **Eingebaut:** Chance von Pfad A und B nach laufendem Team-Rang (`_teamRangLetzteSaison`) × 0,4 (Rang 1–5) / 0,5 (6–7) / 1 (8+). Danach 2,6 / 7,6 / 10,2 / 14,8 %; nächste Saison 6,8 / 12,3 / 14,0 / 41,8 %. Gegenprobe 1960–84 (6 Läufe): Rang 1–3 22,3 → 16,1 % (real 15,2), 4–5 25,6 → 21,5 (20,6), 6–7 26,1 → 23,6 (20,9), 8+ 35,3 → 31,4 (31,7). Ticker-Parität 40/40.
@@ -6897,7 +7008,7 @@ ab 2018 4 / 10 / 18 % „weg“, real 3 / 23 / 36). Die Abwanderung (11.10.2026 
   Wechselquote 27,6 → 27,7 % (real ~23,5, unverändert zu hoch)
 - 1960 / 1975 schwach 24,2 / 26,3 → 24,5 / 24,7 % (Rauschen, Grenze greift); 1985+12 schwach 24,1 → 34,0 % (Mischung 80er 25 / 90er 42)
 - `rookie-topteam.js 4`: Rookies je Lauf 88,3 → 98,0 (real 107); Anteil Rang 4–5 19,3 → 16,1 % (11,2), 8+ 48,2 → 51,8 % (46,7)
-- scratch `wechsel-rang.js 4 1998 28` (je Team-Saison, Rang der Vorjahres-WM): 8+ „fährt nicht mehr“ 0,74 → **0,79** (0,99),
+- `tests/wechsel-nach-rang.js 4 1998 28` (je Team-Saison, Rang der Vorjahres-WM): 8+ „fährt nicht mehr“ 0,74 → **0,79** (0,99),
   Rookies 0,44 → 0,48 (0,69); 4–5 Rookies 0,38 (0,25). ⚠ **Hier wirkt es kaum:** Der Rang dort ist der der Vorjahres-WM,
   die Abwanderung entscheidet nach dem laufenden Rang. Und die Abwanderung ersetzt zum Teil Abgänge, die ohnehin kamen:
   22,4 % der Stammfahrer hinten wandern je Saison ab, „weg“ steigt nur um 9 Punkte (Messfalle wie 11.10.2026 (3)).
@@ -6930,7 +7041,7 @@ Läufe ab 1998, gewertet 2000–2025, Rookie = erster Start seit Simstart, Weg n
   18 · 6 %, **4–5 32 · 39 %**, 6–7 46 · 35 %, **8+ 51 · 33 %**. Real steigt der Rookie-Anteil zum Feldende hin stetig an, im Spiel
   ist er im Mittelfeld und hinten gleich. Die Neuzugangs-Zahlen dieser Zeile (Spiel 56 · real 37 je Lauf auf Rang 4–5) sind ohne Linien-Abgleich gerechnet und
   real zu niedrig — Korrektur im nächsten Punkt.
-- **Wechsel je Team-Saison nach Rang** (4 Läufe, real · Spiel, Scratch `wechsel-rang.js`; real Umbenennungen über
+- **Wechsel je Team-Saison nach Rang** (4 Läufe, real · Spiel, `tests/wechsel-nach-rang.js`; real Umbenennungen über
   `f1db-constructors-chronology.json` zur Team-Linie zusammengefasst — Jaguar → Red Bull ist kein Abgang). Rang 4–5:
   Fahrer je Team-Saison 2,29 · 2,24 (keine zusätzlichen Vertretungen), Neuzugang zum Saisonstart 0,59 · 0,64, mitten in der
   Saison 0,27 · 0,26, **Abgänge 0,82 · 0,92** (zu Top-Team 0,04 · 0,13, zu schlechterem 0,31 · 0,33, fährt nicht mehr 0,33 · 0,38).
@@ -6946,7 +7057,7 @@ Läufe ab 1998, gewertet 2000–2025, Rookie = erster Start seit Simstart, Weg n
   im Spiel länger und ziehen seitwärts, statt Platz für Rookies zu machen. Rang 6–7 nahe an real (Rookies 0,48 · 0,47).
 - **Wintermarkt-Wege aus Rang-4–5-Teams** (`seasonTransfers`, je Lauf): `downgrade` zu 8+ 13,5, `lateral` zu 6–7 7,3,
   ohne Cockpit 7,0, Aufstieg zu 1–3 (`buyout` 1,8, `poached` 1,8, `upgrade` 1,5), `dismissed` 2,5.
-- **Rückkehrer werden nicht ausgesperrt** (Scratch `rueckkehr.js`, 3 Läufe; Rückkehrer = F1-Starts, in der abgelaufenen
+- **Rückkehrer werden nicht ausgesperrt** (`tests/rueckkehr-phase3.js`, 3 Läufe; Rückkehrer = F1-Starts, in der abgelaufenen
   Saison kein Start): im Phase-3-Los eines Rang-4–5-Teams im Schnitt 2,3 Rückkehrer, 20 % der Los-Masse, Gewinner 22 %
   (Rang 6–7 / 8+: 23 / 20 % Los, 20 / 21 % Gewinner); alle 14 geprüften Gewinner fuhren die Folgesaison beim Team.
   Rückkehrer im Reserve-Pool, die nicht im Los liegen, je Los: Status `retired` 2,6, nicht unter den 4 Wertbesten 0,9,
@@ -6957,7 +7068,7 @@ Läufe ab 1998, gewertet 2000–2025, Rookie = erster Start seit Simstart, Weg n
 - **Rookies nach Zeitpunkt** (4 Läufe, real · Spiel je Team-Saison): Rang 4–5 zum Saisonstart 0,18 · 0,27, mitten in der Saison
   **0,08 · 0,17**; Rang 8+ zum Saisonstart **0,45 · 0,21**, Mitte 0,24 · 0,17; Rang 6–7 0,32 · 0,28 / 0,16 · 0,20.
   Der Überschuss auf Rang 4–5 kommt zur Hälfte aus Debüts mitten in der Saison; hinten fehlen vor allem Winter-Rookies.
-- **Wege der Rookie-Debüts mitten in der Saison** (Scratch `mitte-rookie.js`, `acquireSeatDriver` umhüllt, Aufrufer aus dem
+- **Wege der Rookie-Debüts mitten in der Saison** (`tests/rookie-mitte-saison.js`, `acquireSeatDriver` umhüllt, Aufrufer aus dem
   Stack; 4 Läufe, je Lauf). Rang 4–5, 5,5 Debüts: Ersatz nach Entlassung (`processMidSeasonDismissals`) 2,5, Ersatz für einen
   Wechsler (`_wechselAusfuehren`) 1,5, Verletzung 0,5, Nachbesetzung nach Abwerbung 0,5, ohne `acquireSeatDriver` 0,5.
   Rang 8+ 18,5 / 6–7 9,3 / 1–3 2,5 in derselben Reihenfolge. Quelle fast immer der Reserve-Pool.
