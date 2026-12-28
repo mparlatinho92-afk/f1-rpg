@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.139</title>
+    <title>F1 RPG v0.9.21.140</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.139 (aktuell) - 28.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.140 (aktuell) - 28.12.2026</div>
+                            <div>&#8226; FIX: Spitzenteams wieder dichter vorn, Teams der hinteren Mitte seltener auf dem Podium - Abstand der Autos je Ära neu abgestimmt (1980er 17 -> 30, ab 2000 28-30)</div>
+                            <div class="font-bold text-slate-400">v0.9.21.139 - 28.12.2026</div>
                             <div>&#8226; FIX: Vor-Qualifikation mit Fahrer-Gewicht 0,35 (trifft die reale Vorquali 1985-92), Training wie das Qualifying</div>
                             <div class="font-bold text-slate-400">v0.9.21.138 - 28.12.2026</div>
                             <div>&#8226; FIX: Der Fahrer zählte doppelt so viel wie das Auto - starke Fahrer im schwachen Wagen starten nicht mehr weit vorn, die Team-Reihenfolge folgt über viele Saisons den Autos</div>
@@ -4839,7 +4841,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.139';
+        const VERSION = '0.9.21.140';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -7502,9 +7504,13 @@
         // (±0,9–1,5 Pp je Dekade) — bleibt 36. BEFUNDE.md 24.09.2026.
         // Künftige Saisons: letzter Wert. Später soll ein realer Abstand je Team und
         // Saison (Variante B) diese Ära-Pyramide überschreiben, wo es ihn gibt.
+        // Neu abgestimmt v0.9.21.140 (BEFUNDE.md 28.12.2026 (6)): die Werte von 24.09. galten für das alte
+        // Fahrer-Gewicht 0,45/0,60. Mit 0,25 holte das schwache Drittel in den 80ern +3,7 Pp zu viel (80er-Ausfälle
+        // reichen jetzt auch mit größerer Spreizung), die Spitze war zu dünn. 1980 17→30, 2000 22→28, 2010 26→30,
+        // 2020 22→28: schwaches Drittel je Dekade −0,2…+0,8 Pp, starkes −4,8 → −3,6 Pp.
         const ERA_TEAM_SPREAD = {
-            1950: 36, 1960: 36, 1970: 36, 1980: 17,
-            1990: 33, 2000: 22, 2010: 26, 2020: 22
+            1950: 36, 1960: 36, 1970: 36, 1980: 30,
+            1990: 33, 2000: 28, 2010: 30, 2020: 28
         };
 
         // carSpeed eines Teams aus seinem Rang: pos = 1 beim Besten, 0 beim Letzten.
