@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.138</title>
+    <title>F1 RPG v0.9.21.139</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.138 (aktuell) - 28.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.139 (aktuell) - 28.12.2026</div>
+                            <div>&#8226; FIX: Vor-Qualifikation mit Fahrer-Gewicht 0,35 (trifft die reale Vorquali 1985-92), Training wie das Qualifying</div>
+                            <div class="font-bold text-slate-400">v0.9.21.138 - 28.12.2026</div>
                             <div>&#8226; FIX: Der Fahrer zählte doppelt so viel wie das Auto - starke Fahrer im schwachen Wagen starten nicht mehr weit vorn, die Team-Reihenfolge folgt über viele Saisons den Autos</div>
                             <div>&#8226; FIX: Auto-Decke jetzt auch im Qualifying</div>
                             <div class="font-bold text-slate-400">v0.9.21.137 - 27.12.2026</div>
@@ -23752,7 +23754,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.138';
+        const VERSION = '0.9.21.139';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -39390,7 +39392,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 // richtet sich nach dem Regengeschick — es zählt die beste Runde, ein Fehler
                 // lässt sich in der nächsten wettmachen (Nutzer 26.09.2026).
                 let perf = (
-                    driver.pace * 0.45 +
+                    driver.pace * 0.25 + 16 +   // Fahrer-Gewicht wie Rennen/Quali (v0.9.21.139, vorher 0,45; BEFUNDE.md 28.12.2026 (4))
                     team.carSpeed * 0.3 +
                     team.strategy * 0.1
                 ) + (isRain ? (driver.rain ?? 70) * 0.2 : 15);
@@ -39586,7 +39588,8 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 const _preScale   = _preBaseTime / _CIRCUIT_REF_BASE;
                 const _preScores = _pool.map(d => {
                     const t = GAME_STATE.teams.find(t => t.id === d.team);
-                    const sc = (d.pace * 0.45 + (t?.carSpeed || 70) * 0.3 + (t?.strategy || 70) * 0.1 + 15)
+                    const sc = (d.pace * 0.35 + 8 + (t?.carSpeed || 70) * 0.3   // Fahrer-Gewicht 0,45 → 0,35 (v0.9.21.139): traf die reale Vorquali am besten (0,25 zu schwach, BEFUNDE.md 28.12.2026 (5))
+                              + (t?.strategy || 70) * 0.1 + 15)
                              + (Math.random() - 0.5) * 24;
                     const time = (_preBaseTime - _preScale * (sc - 85) * 0.1).toFixed(3);
                     return { d, sc, time };
