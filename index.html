@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.137</title>
+    <title>F1 RPG v0.9.21.138</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.137 (aktuell) - 27.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.138 (aktuell) - 28.12.2026</div>
+                            <div>&#8226; FIX: Der Fahrer zählte doppelt so viel wie das Auto - starke Fahrer im schwachen Wagen starten nicht mehr weit vorn, die Team-Reihenfolge folgt über viele Saisons den Autos</div>
+                            <div>&#8226; FIX: Auto-Decke jetzt auch im Qualifying</div>
+                            <div class="font-bold text-slate-400">v0.9.21.137 - 27.12.2026</div>
                             <div>&#8226; FIX: Beim Laden eines Spielstands übernahm ein Team den historischen Wagen seines Fahrers (Prost bei Osella machte Osella so schnell wie McLaren)</div>
                             <div>&#8226; FIX: Rookies der 1980er und 1990er starten nicht mehr zu weit vorn (Elo-Startwert der Debütsaison korrigiert, Stars wie Senna oder Villeneuve bleiben stark)</div>
                             <div class="font-bold text-slate-400">v0.9.21.136 - 27.12.2026</div>
@@ -4834,7 +4837,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.137';
+        const VERSION = '0.9.21.138';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -19399,7 +19402,10 @@
                     : Math.random() < (_consVal / 100);
                 const _paceFactor = _isGoodDay ? 1.0 : (KONSTANZ_MODELL.aktiv ? KONSTANZ_MODELL.schlechterTag : BAD_DAY_PACE_FACTOR);
                 let performance = (
-                    _effPace * _paceFactor * 0.45 +
+                    // Fahrer-Gewicht 0,45 → 0,25 (v0.9.21.138, BEFUNDE.md 28.12.2026): Teamkollegen-Duell traf mit 0,45 doppelt
+                    // so viel Vorsprung je Pace-Punkt wie real, die Team-Reihenfolge folgte im langen Lauf den Fahrern statt den
+                    // Autos. +16 hält das Niveau bei Pace 80 gleich (Car-Ceiling unten ist absolut).
+                    _effPace * _paceFactor * 0.25 + 16 +
                     (isRain ? 15 + ((driver.rain ?? 75) - 75) * 0.2 : 15) +   // Regen: Abweichung vom Niveau, kein pauschaler Verlust (s. RAIN_CONSISTENCY_WEIGHT)
                     driver.experience * 0.15 +
                     _effCarSpeed * CAR_SPEED_WEIGHT   // konstant, s. Kommentar dort
@@ -20703,7 +20709,8 @@
                 // KONSTANZ_MODELL: Quali-Ausreißer mit (100 − K) %, an das Rennen gekoppelt (wochenendAusreisser)
                 const _qAusreisser = KONSTANZ_MODELL.aktiv && wochenendAusreisser(raceIndex, driver.id, 'quali', _qConsVal, _qConsVal);
                 let qualiPerformance = (
-                    driver.pace * (_qAusreisser ? KONSTANZ_MODELL.qualiTag : 1) * 0.60 +
+                    // Fahrer-Gewicht 0,60 → 0,25 (v0.9.21.138, wie im Rennen; +28 hält das Niveau bei Pace 80, s. Quali-Decke unten)
+                    driver.pace * (_qAusreisser ? KONSTANZ_MODELL.qualiTag : 1) * 0.25 + 28 +
                     (isRain ? driver.rain * 0.2 : 15) +
                     (team.carSpeed - kundenAbschlag(driver, team, GAME_STATE.currentYear)) * 0.25   // Kundenwagen [SYNC simulateRace]
                 );
@@ -20716,6 +20723,12 @@
                                      + wochenendForm(raceIndex, driver.id) * _formFahrer('quali')
                                      + (KONSTANZ_MODELL.aktiv ? wochenendForm(raceIndex, 'team:' + driver.team) * KONSTANZ_MODELL.teamFormQuali : 0));
                 // Sonderrunde: 6% Chance auf außergewöhnliche Runde (perfektes Reifenfenster, ideale Abstimmung)
+                // Auto-Decke auch im Qualifying (v0.9.21.138), Gegenstück zur CAR-CEILING in simulateRace [SYNC simulateRace]:
+                // vorher bremste nichts den Startplatz eines starken Fahrers im schwachen Auto (BEFUNDE.md 27.12.2026 (8)).
+                {
+                    const _qCeil = team.carSpeed - kundenAbschlag(driver, team, GAME_STATE.currentYear) + 4;
+                    if (qualiPerformance > _qCeil) qualiPerformance = _qCeil + (qualiPerformance - _qCeil) * 0.18;
+                }
                 if (Math.random() < 0.06) qualiPerformance += Math.random() * 12;
                 
                 // Simulierte Rundenzeit: Basis von Streckenlänge + Ära, dann Score-Delta
