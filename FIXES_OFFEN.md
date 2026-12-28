@@ -163,6 +163,7 @@ Symptome laut Doc: Nigel Mansell Mitte 1970er, Jack Brabham Mitte 1950er.
   Einbau in die Haupt-HTML bleibt offen
 
 ### Rennsimulation
+- **Teamkollegen-Duell je Jahrzehnt uneinheitlich** (Nutzer 28.12.2026): seit v0.9.21.138 (Fahrer-Gewicht 0,25) stimmt der Startplatz-Vorsprung je Pace-Punkt im Mittel, weicht aber je Jahrzehnt in verschiedene Richtungen ab — 1990er 0,0065 gegen real 0,0089 (zu schwach), 2000er 0,0125 gegen 0,0092 (zu stark); 1980er, 2010er, 2020er passen. Mit einem gemeinsamen Gewicht nicht auszugleichen (BEFUNDE 28.12.2026 (4)). Vermutung, nicht gemessen: Spreizung der Pace-Daten je Jahrzehnt; erst messen
 - **Geteilte Wagen (Fahrerwechsel im Rennen, 1950–1964)** — Konzept in `GETEILTE_WAGEN_PLAN.md` (Nutzer 08.12.2026:
   erst Konzept, nicht versionieren). F1DB: 77 Wagen mit mehreren Fahrern ohne Indy, 3 geteilte Siege, Punkte bis 1957
   geteilt; im Spiel stehen 89 Ablöser unmarkiert doppelt im selben historischen Rennen, die Simulation kennt keinen Wechsel

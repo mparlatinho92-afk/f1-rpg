@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.140</title>
+    <title>F1 RPG v0.9.21.141</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.140 (aktuell) - 28.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.141 (aktuell) - 28.12.2026</div>
+                            <div>&#8226; FIX: Starke und mittlere Teams verlängern langsame Fahrer nicht mehr, wenn ein klar schnellerer frei ist</div>
+                            <div>&#8226; FIX: Zufällige Wechsel bei durchschnittlicher Bewertung seltener, damit die Zahl der Abgänge gleich bleibt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.140 - 28.12.2026</div>
                             <div>&#8226; FIX: Spitzenteams wieder dichter vorn, Teams der hinteren Mitte seltener auf dem Podium - Abstand der Autos je Ära neu abgestimmt (1980er 17 -> 30, ab 2000 28-30)</div>
                             <div class="font-bold text-slate-400">v0.9.21.139 - 28.12.2026</div>
                             <div>&#8226; FIX: Vor-Qualifikation mit Fahrer-Gewicht 0,35 (trifft die reale Vorquali 1985-92), Training wie das Qualifying</div>
@@ -4841,7 +4844,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.140';
+        const VERSION = '0.9.21.141';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -29440,14 +29443,16 @@
 
                 } else if (eval_.rating === 'average') {
                     // Marktvergleich (s. oben): Erwartung erfuellt reicht nicht, wenn ein klar
-                    // Schnellerer frei ist. Nur Hinterbaenkler-Teams: das Mittelfeld lag ohne den
-                    // Vergleich schon real (19–24 % weg gegen 16–23 %), mit ihm 29–38 %.
+                    // Schnellerer frei ist. Bis 28.12.2026 nur Hinterbaenkler-Teams (das Mittelfeld lag
+                    // ohne den Vergleich in der MENGE schon real) — aber die AUSWAHL fehlte: Pace < 65 bei
+                    // Topteams 37 Fahrer-Saisons je Lauf gegen 6 real in 40 Jahren, „average" trotz Score 34.
+                    // Jetzt alle Drittel, die Menge haelt die seltenere Zufallswahl unten (BEFUNDE.md 28.12.2026 (9)).
                     // Rohdiamanten ausgenommen — NICHT aber
                     // „nur jung": 63 von 94 auslaufenden Vertraegen im schwachen Drittel waren
                     // wegen ≤ 3 Karrierejahren geschuetzt, real verlassen gerade die Jungen die
                     // schwachen Teams am haeufigsten (ab 1990: 36 % bis 27 Jahre). Der Schutz vor
                     // Entlassung wegen SCHLECHTER Leistung bleibt fuer sie bestehen.
-                    if (isBackmarker && !istRohdiamant(driver, currentYear)) {
+                    if (!istRohdiamant(driver, currentYear)) {
                         const _m = _besserAmMarkt(driver, driverIsIndy);
                         if (_m) {
                             driver.team = null;
@@ -29469,7 +29474,9 @@
                     const _verl = _verlaengern(1, '➖');
                     // Topteam 0,15 statt 0,50 (11.10.2026): starkes Drittel „bleibt“ 64–69 % gegen real 75–85 %, Wechselquote 2012
                     // 27,7 → 25,2 % (real 22,5), 2005 33,3 → 26,9 % (real 27,4) — BEFUNDE.md 11.10.2026 (4)
-                    const lateralChance = (isTopTeam ? 0.15 : 0.50) + longtimeBonus;
+                    // Seit dem Marktvergleich fuer alle Drittel (28.12.2026) seltener zufaellig: Topteam 0,05, Mittelfeld 0,25,
+                    // Treue-Bonus halbiert — der Abgang trifft jetzt den Langsamen statt eines Beliebigen (BEFUNDE.md 28.12.2026 (9))
+                    const lateralChance = (isTopTeam ? 0.05 : isMidTeam ? 0.25 : 0.50) + longtimeBonus * 0.5;
                     if (Math.random() < lateralChance) {
                         return _wechselOderWarten(driver, teamRank, downgradeMax, driverIsIndy, isMidTeam ? 'lateral' : 'downgrade', _verl);
                     }
