@@ -6389,6 +6389,31 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 28.12.2026 (5): Vor-Qualifikation und Training — Vorquali braucht 0,35, nicht 0,25
+**Nutzer:** Training und Vorquali an das neue Fahrer-Gewicht angleichen.
+
+**Werkzeug:** `pq.js` (Scratch). Es liest per `SIMCORE_PATCH` die Vorquali-Reihenfolge (`_preScores`) mit und vergleicht sie mit `F1DB_PREQUALIFYING` (1985–92, 66 reale Pools mit Pace-Daten). Gemessen werden:
+- der Spearman zwischen Pace und Vorquali-Platz je Pool,
+- das Teamkollegen-Duell im Pool.
+
+8 Läufe 1985–1992, 536 Spiel-Pools. Zahlen Spiel · real:
+
+| Fahrer-Gewicht Vorquali | Spearman | Schnellerer vorn | ab 8 Pace | Steigung |
+|---|---|---|---|---|
+| 0,45 (alt) | 0,438 | 63,9 % | 71,5 % | 0,0141 |
+| 0,35 | **0,379** | 63,7 % | 71,1 % | 0,0134 |
+| 0,25 | 0,296 | 58,2 % | 64,3 % | 0,0098 |
+| real | 0,377 | 64,8 % | 65,4 % | 0,0143 |
+
+Die realen Duelle sind wenige: 128, davon 52 mit mindestens 8 Pace Unterschied.
+
+**Lesart:**
+- In der Vorquali zählt der Fahrer real mehr als im Rennen.
+- Das Spiel würfelt dort ±12, also viel mehr Rauschen. Mit 0,25 ginge der Fahrer im Rauschen unter.
+- **Übernommen: 0,35 + 8.**
+- Training (nur Anzeige): 0,25 + 16 wie im Qualifying, damit Training und Qualifying dieselbe Reihenfolge erzählen.
+- Ticker-Parität 40/40.
+
 ### 28.12.2026 (4): Fahrer-Gewicht auf das reale Teamkollegen-Duell gesetzt (Rennen und Quali 0,25, Quali-Auto-Decke)
 **Nutzer:** „warum müssen wir akzeptieren, dass der Fahrer doppelt so viel zählt wie das Auto?“ Das Ziel ist die Ursache, nicht Folgegrößen.
 
