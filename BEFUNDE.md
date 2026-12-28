@@ -84,7 +84,7 @@ Neue Werksfahrer je Saison gegen Ex-Stammfahrer im Pool mit Pace ≥ Median der 
 
 ⚠ **Messfalle:** Spalte 3 (Bestand im Pool) gegen Spalte 4 (Abgänge je Saison) ist kein fairer Vergleich — das
 „1970er/1990er doppelt so hoch" daraus war falsch. Gleiche Definition im Spiel (Stammfahrer ≥ halbe Saison, Pace ≥
-Median, im Folgejahr ohne Start, inkl. Rücktritte; scratch `spielaus.js`, 3 Sims × 8 Saisons):
+Median, im Folgejahr ohne Start, inkl. Rücktritte; `tests/starke-abgaenge.js` (Original `spielaus.js` verloren, 28.12.2026 neu geschrieben), 3 Sims × 8 Saisons):
 
 | Start | Spiel: Abgänge obere Hälfte je Saison (davon später zurück) | real (Folgezeitraum) |
 |---|---|---|
@@ -100,7 +100,7 @@ nach Glockenkurve um ihr Ziel-Tempo (78 / 68, `processTeamChanges` Phase 3 — �
 reale Fahrer des Fahrjahres losen immer mit (`_echtImFahrjahr`). Hebel, falls gewünscht: flachere Kurve für
 Fahrer mit Vorjahresstarts bzw. Ex-Stammfahrern im Pool; Prüfstein dann die Rückkehrquote oben und
 `markt-abgang.js` (starkes Drittel „weg" liegt schon unter real).
-Filter-Check zum Markt (scratch `rueckgate.js`, 3 Sims × 8, Ex-Stammfahrer = früher ≥ halbe Saison im Spiel):
+Filter-Check zum Markt (`tests/pool-filter-check.js`, Original `rueckgate.js` verloren, 28.12.2026 neu geschrieben; 3 Sims × 8, Ex-Stammfahrer = früher ≥ halbe Saison im Spiel):
 im Pool mit Pace ≥ 72 nur 2,0 / 1,7 / 1,3 je Saison (Start 1972 / 1983 / 1995), davon losen 2,0 / 1,3 / 0,7 mit;
 an der Altersgrenze (`poolAgeGateOk`) scheitern 0 / 0,3 / 0,7 (Surer 1987, Zanardi 1997/98). **Die Filter sind
 nicht der Engpass.** Engpass ist der Losausgang: Top-Teams ziehen nie aus dem Pool, und Mittelfeld/Hinterbänkler
@@ -126,7 +126,7 @@ fallen nicht darunter und kommen so als „Erfahrene" zu Top-Teams. `fillGridEnt
 Privatiers in Williams/Lotus (Zanardi 1996 Williams Pace 65), weil ohne Kundenmarke alle Teams Rückfall sind.
 Messfalle 2: `fillEmptyTeamSeats` rankte die beim Saisonstart schon genullte Wertung (`initStandings` läuft davor) —
 „Top" waren die ersten Teams der Liste (0–2 Pool-Fälle je Sim an falsche „Top"-Teams); `startNewSeason`-Netz fest Top 3.
-Vorab gemessen (scratch `notnagel.js`, 6 Starts × 4 Sims × 8 = 192 Saisons): in jedem Pool-Fall des Notnagels gab es
+Vorab gemessen (scratch `notnagel.js`, verloren und nicht neu geschrieben: seit v0.9.21.68 zieht der Notnagel nicht mehr aus dem Pool; generierte Fahrer bewacht `tests/notnagel-waechter.js`; 6 Starts × 4 Sims × 8 = 192 Saisons): in jedem Pool-Fall des Notnagels gab es
 7–24 abwerbbare echte Fahrer — ohne Pool wäre nie ein Fahrer erzeugt worden.
 
 **Umbau v0.9.21.68 (Nutzer 06.12.2026):** eine Definition `_istTopTeam` (laufende Wertung, ohne Punkte die Vorjahres-
@@ -134,7 +134,7 @@ wertung aus der History). Kundenwagen eines Top-Teams nur als Kundenmarke der Sa
 Jahre mit ≥ 2 Meldern, z. B. Lotus –1979, March –1982, Williams nur 1980) und nie volle Saison (Kalender ohne Indy
 minus 1); reale Personen im realen Team bleiben frei. Ersatz in der Saison (`acquireSeatDriver`) aus dem Pool nur mit
 F1-Starts (`getF1DebutYear`). Zwischen den Saisons nie Pool → Top: Phase-1-Abwerben ohne Pool, Notnagel wirbt über
-`acquireSeatDriver({ohnePool})` ab. Nachmessung `toppfad5.js` (3 Sims × 8): Grid-Füller → Top-Team 1983/1995 0
+`acquireSeatDriver({ohnePool})` ab. Nachmessung `toppfad5.js` (verloren; heute `tests/pool-top-pfad.js`; 3 Sims × 8): Grid-Füller → Top-Team 1983/1995 0
 (vorher 7,0/3,0); Pool ohne F1-Starts → Top in der Saison nur noch, wo das Team in der laufenden Wertung nicht Top ist
 (Messfalle: Skript nimmt Vorjahres-Top). Übrig und gewollt: Free Agents, die zugleich im Pool stehen, frisch Entlassene
 (`processTeamChanges` „ausPool"-Free-Agents), Kundenwagen der Saison (BRM 1959), reale Personen im realen Team.
@@ -143,7 +143,7 @@ Beobachtung: Fahrer stehen teils gleichzeitig teamlos in `GAME_STATE.drivers` UN
 der Verpflichtung als Free Agent bleibt die Pool-Kopie stehen (1972: ~1,7 Fälle je Sim allein beim Notnagel).
 → **Ursache und Fix (06.12.2026):** `releaseGridFillers` setzte `_gridFiller = false` und filterte danach mit
 `!d._gridFiller` — die Aushilfen des Vorjahres blieben teamlos im Feld und lagen als DASSELBE Objekt im Pool
-(scratch `dupe.js`/`dupe2.js`, Start 1972, 3 Sims × 6: ~13 je Saisonwechsel, in der Saison 4–5 an jedem Messpunkt).
+(`tests/pool-dubletten.js`, Original `dupe.js`/`dupe2.js` verloren, 28.12.2026 neu geschrieben; Start 1972, 3 Sims × 6: ~13 je Saisonwechsel, in der Saison 4–5 an jedem Messpunkt).
 Free-Agent-Wege (`fillEmptyTeamSeats` Schritt 1, Phase 3) nahmen sie, die Pool-Kopie blieb. Nach dem Fix: in der
 Saison 0. Übrig und gewollt: zum Saisonende Entlassene (6,7 je Sim, Eintrag wird beim Saisonstart ersetzt).
 
@@ -170,7 +170,7 @@ Comebacks gesamt 0,29 / 0,43 / 0,48 (Rauschen um vorher), zu Top 0,05 / 0,24 / 0
 „Rückkehr nach N Jahren Pause“, Saison-Übersicht oben eine Karte. Offen, nicht angefasst: Comebacks gesamt im Spiel
 etwa halb so häufig wie real (Rückkehr nach Pause ohne Rücktritt).
 
-**Reale Pause: Fangio 1952 (07.12.2026, Fix-Liste).** Vorher (scratch `fangio.js`/`fangio2.js`, Start 1952, 10 Sims):
+**Reale Pause: Fangio 1952 (07.12.2026, Fix-Liste).** Vorher (`tests/reale-pause.js`, Original `fangio.js`/`fangio2.js` verloren, 28.12.2026 neu geschrieben mit allen 16 Fällen; Start 1952, 10 Sims):
 Fangio liegt zum Start im Pool (Gruppe B, ohne `nextCockpit`), fährt 1952 trotzdem 0–4 Rennen — fast nur als Ersatz in
 der Saison bei Werksteams (`acquireSeatDriver` nimmt den stärksten freien echten Fahrer, Pace 95) —, 1953 verstreut
 (Maserati-Werk 2 von 10). Umbau: `_realePausenParken` legt Pool-Fahrer mit realem Pausenjahr in die Ruhestandsliste
@@ -418,7 +418,7 @@ eingebaut, aber **AUS** (`WAGEN_SOLL_AKTIV = false`).
     → **Streuung aufgeklärt (07.12.2026):** kein Rauschen, sondern ein Plus in FORTGESETZTEN Saisons (Startjahr ~0).
     Gegen reale WAGEN (`DRIVER_STARTS`-Summe; Messfalle geteilte Wagen: F1DB zählt Fahrer-Zeilen, 1955 24,2 gegen
     21,2 Wagen — die „−1,8" 1955 waren ein Messfehler) vorher fortgesetzt +1,6 … +3,0 je Rennen (Start 1950/1953/1956,
-    8 Sims × 5). Ursache (scratch `streu2.js`–`streu4.js`, 1954 aus Start 1952): der Schwanz-Füller bringt die
+    8 Sims × 5). Ursache (scratch `streu2.js`–`streu4.js`, verloren; Meldungen je Rennen und Strecke in fortgesetzten Saisons misst `tests/mc-entries-dnq.js --saisons=N --strecken`; 1954 aus Start 1952): der Schwanz-Füller bringt die
     Saisonsumme schon aufs Ziel (166 bei Σ Grid 165), verteilt die realen Rollen aber nach Sog statt nach den realen
     Rennen (Spa 20 statt 14, Nürburgring 27 statt 23, Silverstone 23 statt 32); `fillGridEntries` füllte JE RENNEN auf
     (+15 → 181) und kann an übervollen Rennen nichts abziehen. Kleinrest `enforceIndyOnlySeats` +3,8 je Saison (0,5 je
@@ -4409,7 +4409,7 @@ altert als Block), generierte Stammfahrer gibt es erst ab 2035.
 ### 10.10.2026 (7): Moderne Alterskurve setzt zu früh ein (+4 ab 2015 eingebaut)
 Nutzer: Das Rücktrittsalter der Moderne ist zu niedrig, real gibt es kaum noch Karriereenden. Im Spielstand 1950–2030 trat
 Russell 2029 mit 31 per Alters-Rücktritt zurück („Ø 28“), Gasly mit 31.
-**Real** (SEASON_DATA-Stammfahrer, Abgang = im Folgejahr nicht mehr im Feld; scratchpad `alter-real.js`): 2018–2024 nur
+**Real** (SEASON_DATA-Stammfahrer, Abgang = im Folgejahr nicht mehr im Feld; scratchpad `alter-real.js`, verloren; dieselbe Größe je Team-Drittel liefert `tests/markt-real.js --alter`): 2018–2024 nur
 1–7 Abgänge pro Jahr (2019 und 2023 je einer). „Weg“ nach Altersband, 2013–2024: ≤27 19 % · 28–31 20 % · 32–35 24 % ·
 36+ 25 %, also fast flach. 2000–2012: 25 / 27 / 19 / 48 %. Medianalter im Feld 2015–2025: 26–28.
 **Messfalle:** `ERA_RETIREMENT_AGE` 2015/2020/2025 = 26,6 / 27,3 / 28,0 ist rechtszensiert. Es enthält nur Karrieren, die
@@ -4436,7 +4436,7 @@ Offener Punkt aus (7): Ab 2026 gehen 10 % der Stammfahrer pro Saison (real ~19 %
 „weg“ (real 2010er 3 / 23 / 36). Den Rest liefert das historische Karriereende, also das Drehbuch. Nach 2025 fehlt es.
 Dazu kommen die Wechsel je Saison aus `markt-diagnose.js`, 2012 → 2026: Pool-Debüts 3,1 → 1,4, Verlängerungen 6,6 → 9,0.
 Real kamen 2015–2025 im Schnitt etwa 3,3 neue Fahrer pro Saison (erstes PACE_RATINGS-Jahr; Ersatzfahrer mitgezählt).
-**Pool ab 2025** (scratchpad `pool.js`, ein Lauf): Er besteht zu fast 100 % aus der festen Feeder-Kohorte (2025: 132 von 133).
+**Pool ab 2025** (`tests/pool-zusammensetzung.js`, Original `pool.js` verloren, 28.12.2026 neu geschrieben; ein Lauf): Er besteht zu fast 100 % aus der festen Feeder-Kohorte (2025: 132 von 133).
 Fahrer, die die Altersgrenze erfüllen: 127 (2025) → 70 (2030) → 15 (2033). Davon haben nur 20 → 12 → 1 Pace ≥ 60 (Marktuntergrenze).
 Die Pace liegt im Median bei 53–55. Generierter Nachwuchs kommt erst ab etwa 2030–2035 dazu.
 Die Generierung in `initReservePool` greift nur ohne SEASON_DATA im Fenster year−2..year+5 (also ab 2028) und nur, wenn
@@ -4522,7 +4522,7 @@ Im Spielstand fehlt Hamilton 2017–2024. 2016 hatte er bei Sauber Pace 98 und 1
 (`_noRenew`), und er verschwand für immer, auch aus dem Pool. Alonso fehlt dort 2012–2024 ganz.
 **Ursache:** `sanitizeReservePool` entfernt Pool-Fahrer über `ERA_RETIREMENT_AGE + 5`. Ab 2015 sind das 31,6 Jahre, wegen des
 zensierten Medians, siehe (7) vom 10.10. `_echtImFahrjahr` garantiert das Los nur, solange der Fahrer noch im Pool ist.
-Zählung (Patch-Zähler, scratchpad `poolalt.js`, 2008+12×3): 563 Alters-Entfernungen, davon 53 echte Fahrer mit Eintrag im
+Zählung (`tests/pool-alters-entfernung.js`, Original `poolalt.js` verloren, 28.12.2026 neu geschrieben; 2008+12×3): 563 Alters-Entfernungen, davon 53 echte Fahrer mit Eintrag im
 Jahr oder Folgejahr: Badoer, de la Rosa, Trulli, Button, Grosjean, Webber, Alonso (3×), Schumacher 40–42, Massa, Kubica.
 Dazu deckelte `_ageCappedContractLen` die Vertragslänge am selben Median. Ältere Fahrer bekamen deshalb nur Einjahresverträge,
 und jede Verlängerung war ein neuer Wurf für `_noRenew`.
@@ -6390,6 +6390,19 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
+
+### 28.12.2026 (13): Verlorene Scratch-Werkzeuge neu geschrieben — Kontrollmessungen (Beobachtung)
+**Nutzer:** Die verlorenen Scratch-Skripte angehen. Code unverändert (v0.9.21.141). Liste und Ersatz in `tests/README.md` (Abschnitt „Messwerkzeuge aus dem Scratchpad übernommen“).
+
+Erste Läufe der neuen Werkzeuge, nur als Funktionsprobe, nicht als Messung:
+- **`reale-pause.js`, Fangio 1952, 8 Sims:** 0 Starts im Pausenjahr. 1953 fährt er in 8 von 8 Läufen, davon bei Maserati 6, je einmal bei Gordini und HWM. Am 07.12.2026 war es 10 von 10 bei Maserati. **Beobachtung**, nicht untersucht: ob das eingeplante Cockpit (`_pauseCockpitEinplanen`) inzwischen von einem späteren Weg überschrieben wird. Panis 2000 → 2001 BAR in 1 von 1.
+- **`pool-dubletten.js`, Start 1972, 1 × 3:** 0 Dubletten in der Saison und nach dem Saisonwechsel (vor dem Fix ~13 / 4–5).
+- **`pool-zusammensetzung.js`, Start 2024, 1 Sim:**
+  - Pool 134–150, davon Feeder 124–133 und echt 6–7.
+  - Generierte ab 2028 (5) und 2029 (18).
+  - Die Altersgrenze erfüllen 99–119, davon Pace ≥ 60 nur 5–14. Die Median-Pace liegt bei 48–53.
+- **`starke-abgaenge.js` 1983, 1 × 4:** Spiel 2,33 (0,33 zurück) je Saison, real 1984–86 1,67 (0). Mit einem Lauf nur Funktionsprobe.
+- Nicht neu geschrieben: `notnagel.js` (Mechanik seit v0.9.21.68 entfallen), `streu2.js`–`streu4.js` (abgedeckt durch `mc-entries-dnq.js --saisons --strecken`), `alter-real.js` (abgedeckt durch `markt-real.js --alter`).
 
 ### 28.12.2026 (12): Wer bekommt freie Cockpits im Winter — Fahrer nach dem Ende gewinnen das Los im Verhältnis ihrer Lose, und die sind zu groß (`tests/winter-vergabe.js`)
 **Nutzer:** Vergabe frei gewordener Plätze messen („1“). Code unverändert (v0.9.21.141).
