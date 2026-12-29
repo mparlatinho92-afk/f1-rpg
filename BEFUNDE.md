@@ -6391,6 +6391,67 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 29.12.2026: Fangio 1953 nicht immer bei Maserati — der Wechsel mitten in der Saison trifft Stars zu oft (`reale-pause.js --spur`, `star-wechsel.js`)
+**Nutzer:** Die Beobachtung aus 28.12.2026 (13) ansehen. Gemessen auf v0.9.21.141, Variante E umgesetzt in v0.9.21.142.
+
+**Spur** (`reale-pause.js 20 juan-manuel-fangio:1952 --spur`):
+- Das Einplanen der realen Pause wirkt in 20 von 20 Läufen: Nach dem Saisonende 1952 ist Fangio bei Maserati besetzt, zum Saisonstart 1953 sitzt er dort, 1952 hat er 0 Starts.
+- Danach wechselt er in 6 von 20 Läufen mitten in der Saison endgültig das Team, immer über `_wechselAusfuehren`: 3× Ferrari, 2× HWM, dazu 1× Ferrari erst nach Rennen 8.
+- In 2 Läufen fährt er ein Gastspiel (`applyGuestMoves`, Ferrari bzw. Gordini für ein Rennen, dann zurück).
+- Verletzung oder Entlassung kommen nicht vor.
+- Das am 07.12.2026 gemessene „10 von 10“ zählte offenbar das Team zum Saisonstart oder war Glück. Die Spur zeigt: Der Plan hält, nur der Wechsel-Wurf greift danach.
+
+**Mechanik:**
+- `_wechselAusfuehren` lost den Wechsler mit `_hinterbaenkler`, Gewicht `1 − 0,7 × Rang-Anteil der Pace`. Der schnellste Fahrer hat also noch 0,3 gegenüber 1,0 beim langsamsten.
+- `_bewegungsZiel` erlaubt ein Zielteam bis 0,35 Rang-Anteile unter dem Fahrer bzw. seinem Auto.
+- Die Zahl der Wechsel-Ereignisse je Saison ist an F1DB geeicht (alle Fahrer). Nicht geeicht ist, WER wechselt.
+
+**Gegen real** (`star-wechsel.js 1950,1960,1975 3 10`; Star = oberstes Fünftel nach Pace unter den Stammfahrern der Saison; Wechsel = zweites Team bis Saisonende; abwärts = neues Team im Ø rel. Startplatz um > 0,15 schlechter):
+
+| | Spiel: Wechsel · davon abwärts · Gastspiel | real |
+|---|---|---|
+| 1950–59 | 13,3 % · 38 % · 2,0 % (98 Star-Saisons) | 17,1 % · 0 % · 2,9 % (35) |
+| 1960–69 | 12,5 % · 25 % · 1,0 % (96) | 5,7 % · 0 % · 2,9 % (35) |
+| 1975–84 | **11,5 % · 6 % · 0 %** (148) | **0 %** (50) |
+
+- Real: González 1951 Talbot → Ferrari, Fangio 1954 Maserati → Mercedes, Ascari 1954 Maserati → Lancia, Moss 1957/58 → Vanwall, Behra 1958 → BRM, Moss 1960 Cooper → Lotus, Gurney 1968 Eagle → McLaren. Kein Star wechselte abwärts, ab 1970 keiner mehr mitten in der Saison.
+- Spiel: Fangio 1953 Ferrari → HWM, Moss 1963 Ferrari → Porsche, Lauda 1975 Ferrari → McLaren, Lauda 1978 McLaren → Shadow.
+- **Lesart:**
+  - In den 1950ern stimmt die Menge, aber die Richtung nicht.
+  - Ab den 1960ern wechseln Stars 2× zu oft. Ab 1975 tun sie es real gar nicht mehr, im Spiel in jeder neunten Saison.
+- ⚠ Messfallen:
+  - Real sind es nur 35–50 Star-Saisons je Fenster.
+  - Spiel-Teams heißen `histId` oder Name (Messfalle 28.12.2026: Anzeigename, kein Slug), real F1DB-Konstrukteursname. Für „abwärts“ zählt nur der Startplatz innerhalb derselben Quelle.
+- **Hebel gemessen** (Nutzer „1 beide messen“, per `SIMCORE_PATCH`, Code unverändert).
+  - `star-wechsel.js` zeigt seitdem je Spiel-Wechsel den auslösenden Weg (innerste Hülle).
+  - Zielteam-Grenze: `rang.t(t.id) >= eigen − 0,15` statt `min(p, eigen) − 0,35`.
+
+  | Variante | Star-Wechsel 1950er · 1960er · 1975–84 (davon abwärts) | Weg ab 1975 |
+  |---|---|---|
+  | A vorher, 3 bzw. 4 Sims | 13–16 % (38–47) · 12,5–17 % (24–30) · 7,8–11,5 % (6–36) | `_wechselAusfuehren` 12, Ersatz mit Abwerben 4, Gastspiel 2, ? 2 |
+  | B Gewicht `1 − 0,95 p` | 9,2 % (0) · 5,3–6,2 % (0–50) · 6,0–6,6 % (0–15) | `_wechselAusfuehren` 7, Ersatz 4, ? 2 |
+  | C Zielteam-Grenze | 22,8 % (10) · 17,2 % (6) · 10,9 % (19) | – |
+  | D = B + C | 6,2 % (0) · 9,1 % (11) · 8,2 % (17) | – |
+  | **E Gewicht `(1 − p)³ + 0,01`** | **4,0 % (20) · 5,3 % (0) · 4,5 % (22)** | Ersatz 5, `_wechselAusfuehren` 2, ? 2 |
+  | F = E + C | 5,5 % (0) · 5,3 % (14) · 4,6 % (22) | Ersatz 4, ? 3, `_wechselAusfuehren` 2 |
+  | real | 17,1 % (0) · 5,7 % (0) · 0 % | – |
+
+- **Rauschen:** Der Ausgangswert schwankt zwischen zwei Läufen um 3–5 Punkte (1975–84 11,5 gegen 7,8 %). „davon abwärts“ beruht auf 5–20 Fällen.
+- **Gesamtmenge** (`wechsel-nach-rang.js 2 1975 25`, Neuzugang mitten in der Saison je Team-Saison, Rang 1–3 / 4–5 / 6–7 / 8+):
+  - real 0,55 / 0,58 / 0,84 / 0,86
+  - A 0,26 / 0,40 / 0,57 / 0,65 · B 0,33 / 0,33 / 0,42 / 0,72 · C 0,22 / 0,52 / 0,55 / 0,67 · D 0,40 / 0,50 / 0,49 / 0,72 · E 0,27 / 0,43 / 0,58 / 0,70 · F 0,33 / 0,26 / 0,51 / 0,83
+  - Keine Variante verringert die Menge über das Rauschen hinaus. Sie lag schon vorher in allen Rängen unter real (Beobachtung, nicht untersucht).
+- **Lesart:**
+  - E holt die Stars aus `_wechselAusfuehren` fast ganz heraus (ab 1975 12 → 2 Fälle in 4 Sims) und trifft die 1960er.
+  - Ab 1975 bleiben 4–5 Fälle **Ersatz mitten in der Saison mit Abwerben** (`acquireSeatDriver` mit Opfer, Gefälle-Regel `POACH_MIDSEASON_CHANCE`). Das ist ein eigener Weg, real 0.
+  - Die Zielteam-Grenze C allein erhöht die Wechsel (das Ziel ist seltener leer, der Wurf trifft öfter). Sie wirkt nur zusammen mit E und dort im Rauschen.
+- **Umgesetzt: Variante E** (Nutzer „ja“, `_hinterbaenkler`). Ticker-Parität 40/40.
+  - Kontrolle mit dem Spielcode, `star-wechsel.js 1950,1960,1975 4 10`: 6,2 % (25 % abwärts) · 7,1 % (11 %) · 4,6 % (11 %).
+  - Ab 1975 gehen nur noch 1 von 9 Fällen über `_wechselAusfuehren`, 6 über Ersatz mit Abwerben.
+  - Fangio 1953 (`reale-pause.js 20`): 18 von 20 Läufen bei Maserati (vorher 14–17 von 20), 2× Ferrari.
+  - Offen bleiben: das Abwerben von Stars beim Ersatz mitten in der Saison (real 0) und die Werkswechsel der 1950er nach oben.
+  - Die 1950er fallen mit E unter real (4 gegen 17 %). Die realen Star-Wechsel der 1950er gingen alle aufwärts zu einsteigenden Werksteams (Mercedes, Lancia 1954, Vanwall 1957). Das ist ein anderer Vorgang als der Losentscheid eines Wechslers. Im Spiel gingen 1950er-Star-Wechsel zu 38–47 % abwärts.
+
 ### 28.12.2026 (13): Verlorene Scratch-Werkzeuge neu geschrieben — Kontrollmessungen (Beobachtung)
 **Nutzer:** Die verlorenen Scratch-Skripte angehen. Code unverändert (v0.9.21.141). Liste und Ersatz in `tests/README.md` (Abschnitt „Messwerkzeuge aus dem Scratchpad übernommen“).
 
