@@ -22,8 +22,8 @@ function auswerten(starts, pace) {
         for (const [f, a] of stars) { Z.stars++; const seq = a.sort((p, q) => p.rd - q.rd).map(s => s.team); const teams = [...new Set(seq)]; if (teams.length < 2) continue;
             const letztes = seq[seq.length - 1], erstes = seq[0];
             if (letztes === erstes) { Z.gast++; continue; }
-            Z.wechsel++; if (a[0].id) { const wl = WLOG.filter(x => x.id === a[0].id && x.y === +y).map(x => x.weg); const k = wl[0] || '?'; Z.wege[k] = (Z.wege[k] || 0) + 1; } const rel = t => T[t] ? T[t].s / T[t].n : 0.5; const ab = rel(letztes) - rel(erstes) > 0.15; if (ab) Z.abwaerts++;
-            if (Z.faelle.length < 12) Z.faelle.push(`${f} ${y}: ${erstes} → ${letztes}${ab ? ' (abwärts)' : ''}`); } }
+            Z.wechsel++; if (a[0].id) { const wl = WLOG.filter(x => x.id === a[0].id && x.y === +y).map(x => x.weg); const k = wl[0] || '?'; Z.wege[k] = (Z.wege[k] || 0) + 1; a._weg = k; } const rel = t => T[t] ? T[t].s / T[t].n : 0.5; const ab = rel(letztes) - rel(erstes) > 0.15; if (ab) Z.abwaerts++;
+            if (Z.faelle.length < 12) Z.faelle.push(`${f} ${y}: ${erstes} → ${letztes}${ab ? ' (abwärts)' : ''}${a._weg ? ' [' + a._weg + ']' : ''}`); } }
     return Z;
 }
 const races = L('f1db-races.json'); const indy = new Set(races.filter(r => r.circuitId === 'indianapolis' && r.year <= 1960).map(r => r.id)); const RD = {}; for (const r of races) RD[r.id] = r.round;
@@ -54,9 +54,9 @@ for (const y0 of START) { const G = { stars: 0, wechsel: 0, abwaerts: 0, gast: 0
                         const f = d ? (d.histId || d.name) : e.driver; pc[y + '|' + f] = d ? (d.pace || d.currentPace) : null; st.push({ y, rd: i, f, id: e.driver, team: t ? (t.histId || t.name) : e.team, rel: g[e.driver] ? g[e.driver] / n : null }); } }
                 ctx.applyRaceResults(r); } catch (e) { if (process.env.DEBUG) console.error(e); } }
             ctx.processSeasonEndEvents(); ctx.startNewSeason(); }
-        const Z = auswerten(st, (y, f) => pc[y + '|' + f] ?? null); for (const k of ['stars', 'wechsel', 'abwaerts', 'gast']) G[k] += Z[k]; for (const [k, v] of Object.entries(Z.wege)) G.wege[k] = (G.wege[k] || 0) + v; G.faelle.push(...Z.faelle.slice(0, 4)); console.error(y0, 'Sim', s + 1); }
+        const Z = auswerten(st, (y, f) => pc[y + '|' + f] ?? null); for (const k of ['stars', 'wechsel', 'abwaerts', 'gast']) G[k] += Z[k]; for (const [k, v] of Object.entries(Z.wege)) G.wege[k] = (G.wege[k] || 0) + v; G.faelle.push(...Z.faelle); console.error(y0, 'Sim', s + 1); }
     const R = auswerten(realAlle.filter(s => s.y >= y0 && s.y < y0 + SAISONS), realPace);
     console.log(`\n${y0}–${y0 + SAISONS - 1}\n  Spiel: ${zeile(G)}\n  real : ${zeile(R)}`);
     console.log('  Weg der Spiel-Wechsel: ' + (Object.entries(G.wege).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(' · ') || '–'));
-    if (G.faelle.length) console.log('  Spiel-Fälle: ' + G.faelle.slice(0, 8).join(' · '));
+    if (G.faelle.length) console.log('  Spiel-Fälle: ' + G.faelle.slice(0, process.env.ALLE_FAELLE ? 999 : 8).join(' · '));
     if (R.faelle.length) console.log('  real-Fälle : ' + R.faelle.join(' · ')); }

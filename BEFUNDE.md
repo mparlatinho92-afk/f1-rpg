@@ -6391,6 +6391,64 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 30.12.2026: Winter-Vergabe gegen Fahrer nach dem realen Ende — drei Varianten, Negativergebnis
+**Nutzer:** Punkt 2 nehmen (Fahrer nach dem realen Ende im Feld, Zeile 27). Die drei offenen Varianten aus 28.12.2026 (12) per `SIMCORE_PATCH`, Code unverändert (v0.9.21.142).
+- **V1:** Topteams nehmen den Kandidaten mit dem besten Score (Los auf 1 statt `POOL_LOSE` 4).
+- **V1b:** Topteams losen unter 2.
+- **V2:** `erfahrungsGewicht` = 1 ab `alterskurveStart` (Erfahrungs-Vorrang nur unter dem Rücktrittsalter).
+- **V3:** Alters-Gewicht in der Phase-3-Glocke, Score × 0,6^(Alter − `alterskurveStart` + 1) ab `alterskurveStart`.
+- **ALL:** V1 + V2 + V3.
+
+Messung `nach-ende-feld.js 3 1975 50 1980`, Stammfahrer nach dem realen Ende je Saison, 1980er · 1990er · 2000er · 2010er · 2020er:
+
+| | nach Ende | reale Stammfahrer ohne Platz | Ø Pace nach Ende |
+|---|---|---|---|
+| A vorher | 7,0 · 6,2 · 4,0 · 5,3 · 3,3 | 13,9 · 12,0 · 8,2 · 8,7 · 7,2 | 68,9 · 69,0 · 65,7 · 65,6 · 67,1 |
+| V1 | 7,6 · 6,3 · 3,9 · 4,4 · 3,9 | 13,8 · 12,5 · 7,9 · 8,2 · 7,7 | |
+| V1b | 7,5 · 6,4 · 4,4 · 5,0 · 4,1 | 13,7 · 11,5 · 8,9 · 8,4 · 7,2 | |
+| V2 | 6,2 · 6,4 · 4,1 · 5,2 · 4,4 | 12,7 · 12,1 · 8,3 · 8,7 · 7,9 | |
+| V3 | 5,7 · 5,2 · 4,2 · 4,5 · 4,0 | 12,3 · 11,4 · 8,5 · 8,2 · 8,7 | |
+| ALL | 6,7 · 5,0 · 4,0 · 5,3 · 4,3 | 12,9 · 11,9 · 9,0 · 8,7 · 7,5 | |
+
+- **Keine Variante bewegt die Zahl über das Rauschen** (±1 je Dekade bei 3 Läufen). V3 senkt die 1980er/90er um je ≈ 1 und hebt die 2020er um 0,7; ALL wirkt nicht stärker als V3 allein.
+- **Warum:** Der Weg in den Platz liegt meist nicht in Phase 3. Von den Fahrern nach dem Ende sitzen je Saison 1,9–3,5 beim **selben Team wie im Vorjahr** (Verlängerung), nur 0,7–2,3 kamen per Teamwechsel, 0,7–1,2 neu. Die Vergabe freier Plätze erreicht also höchstens die Hälfte.
+- Die Verlängerung bremst (11) nicht (Alters-Abschlag im Marktvergleich, Negativergebnis). Beide Hebel am Markt sind damit gemessen und wirkungslos.
+- **Offene Lesart:** Real endeten diese Karrieren meist aus Gründen außerhalb der Pace (Geld, Sponsoren, Wechsel in andere Serien, Verletzungen). Das Spiel kennt für sie im Fahrjahr nach dem Datenende nur den Markt. Ein Hebel wäre ein Karriereende-Wurf ab dem Jahr nach dem realen Ende. Das ist aber der „historische Karriereende“-Weg, der seit v0.9.21.125/.128 bewusst durch emergentes Ende ersetzt ist. Nicht gemessen.
+
+### 29.12.2026 (2): Star-Wechsel — Abwerben beim Ersatz und die Werkswechsel der 1950er (Messung, Code unverändert)
+**Nutzer:** Die zwei offenen Punkte aus der Star-Wechsel-Messung. Stand v0.9.21.142.
+
+**Rauschen zuerst:** Der Ausgangswert mit `star-wechsel.js 1960,1975,1995 4 10` lag einmal bei 7,1 / 4,6 % und einmal bei 1,6 / 1,5 / 0,6 %. Mit 8 Sims bei zwei Läufen 4,7–6,9 / 3,6–3,8 / 0,6–0,9 %. **Unter 8 Sims ist der Wert nicht belastbar.** Mit `ALLE_FAELLE=1` listet das Werkzeug jeden Spiel-Fall mit seinem Weg.
+
+**(1) Abwerben beim Ersatz mitten in der Saison** (`acquireSeatDriver`, `POACH_MIDSEASON_CHANCE` 0,5, die drei Schnellsten aus Teams mindestens ein Viertel des Feldes tiefer):
+- 1975–84, 8 Sims, 20 Star-Wechsel. Davon 9 über das Abwerben, immer aufwärts von einem schwachen Team:
+  - Reutemann und Watson 1978 aus Surtees
+  - Peterson 1979 aus ATS
+  - Alboreto 1984 aus Spirit und Osella
+  - de Cesaris 1984 und Prost 1981 aus Osella
+- **Lesart:** Das Abwerben ist für sich plausibel. Der Fehler liegt davor: Stars sitzen im Spiel bei Hinterbänklern (Zeile 27 der Fix-Liste, Markt). Real saß kein Star des oberen Fünftels 1975–84 bei Osella oder Spirit.
+- Varianten, 8 Sims; Star-Wechsel 1960er / 1975–84 / 1995–2004, darunter die Wege 1975–84:
+
+  | Variante | Star-Wechsel | Wege 1975–84 |
+  |---|---|---|
+  | A Ausgangswert, zwei Läufe | 4,7–6,9 / 3,6–3,8 / 0,6–0,9 % | Ersatz 7–10, `_wechselAusfuehren` 1–5, ? 2 |
+  | Q `POACH_MIDSEASON_CHANCE` 0 | 6,0 / 3,6 / 0 % | ? 8, Gastspiel 3, `_wechselAusfuehren` 3 |
+  | S kein Star (oberstes Fünftel nach Pace) abwerbbar | 4,2 / 2,5 / 0 % | `_wechselAusfuehren` 4, Gastspiel 3, ? 3 |
+
+  - Neuzugang mitten in der Saison je Team-Saison (`wechsel-nach-rang.js 2 1975 25`, Rang 1–3 / 4–5 / 6–7 / 8+): real 0,55 / 0,58 / 0,84 / 0,86 · A 0,21 / 0,37 / 0,62 / 0,73 · Q 0,22 / 0,27 / 0,45 / 0,79 · S 0,26 / 0,47 / 0,54 / 0,79.
+  - Q nimmt dem Mittelfeld Zugänge weg. S lässt die Menge im Rauschen.
+  - Bei Q tritt ein Weg außerhalb der gehüllten Funktionen (`?`) an die Stelle (8 Fälle, nicht untersucht).
+
+**(2) Die Werkswechsel der 1950er sind ein anderer Vorgang** (`werkswechsel-real.js`, mit `--spiel` die Präsenz im Startjahr):
+- Von 8 realen Star-Wechseln 1950–69 trat das Zielteam in 6 Fällen vorher **gar nicht an**: Mercedes und Lancia stiegen 1954 spät ein; Vanwall 1957/58 und BRM 1958 fehlten beim Auftakt in Argentinien. Der Star fuhr die Rennen davor woanders. Ausnahmen: González 1951 (Talbot → Ferrari) und Gurney 1968 (Eagle → McLaren).
+- **Im Spiel gibt es das nicht:**
+  - Startjahr: SEASON_DATA gibt jedem Fahrer EIN Team je Saison. Die Präsenz eines Teilzeit-Teams wird **gewürfelt**: die Zahl der Rennen stimmt, welche Rennen, ist Zufall.
+    - Mercedes 1954 (real 6 Rennen ab Reims) bekam in zwei Läufen `buenos-aires, spa, reims, bremgarten, monza, pedralbes` und `buenos-aires, spa, silverstone, nurburgring, bremgarten, monza`.
+    - Vanwall 1958 hat `buenos-aires` (real nicht dort, Moss fuhr Cooper).
+    - So fährt Fangio im Startjahr 1954 in Argentinien für Mercedes. ⚠ Erste Lesart „Präsenz aus den Fahrer-Starts“ war falsch; erst der zweite Lauf von `werkswechsel-real.js --spiel` zeigte die andere Auswahl.
+  - Folgejahre: Ein Star, dessen Team ein Rennen auslässt, setzt aus. Einen Weg „fährt woanders, solange das eigene Team fehlt“ gibt es nicht.
+- Darum misst `star-wechsel.js` für die 1950er einen Mangel, der nicht am Wechsel-Wurf liegt. Seit v0.9.21.142 kommt dieser Wurf dort nur noch auf 4–6 % (real 17).
+
 ### 29.12.2026: Fangio 1953 nicht immer bei Maserati — der Wechsel mitten in der Saison trifft Stars zu oft (`reale-pause.js --spur`, `star-wechsel.js`)
 **Nutzer:** Die Beobachtung aus 28.12.2026 (13) ansehen. Gemessen auf v0.9.21.141, Variante E umgesetzt in v0.9.21.142.
 
