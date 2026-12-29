@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.141</title>
+    <title>F1 RPG v0.9.21.142</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.141 (aktuell) - 28.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.142 (aktuell) - 29.12.2026</div>
+                            <div>&#8226; FIX: Starke Fahrer wechseln mitten in der Saison kaum noch das Team (vorher jede neunte Star-Saison ab 1975, real nie), Fangio bleibt 1953 meist bei Maserati</div>
+                            <div class="font-bold text-slate-400">v0.9.21.141 - 28.12.2026</div>
                             <div>&#8226; FIX: Starke und mittlere Teams verlängern langsame Fahrer nicht mehr, wenn ein klar schnellerer frei ist</div>
                             <div>&#8226; FIX: Zufällige Wechsel bei durchschnittlicher Bewertung seltener, damit die Zahl der Abgänge gleich bleibt</div>
                             <div class="font-bold text-slate-400">v0.9.21.140 - 28.12.2026</div>
@@ -4844,7 +4846,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.141';
+        const VERSION = '0.9.21.142';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -9953,8 +9955,10 @@
         }
         // Meldet der Fahrer an diesem Rennen? Werksfahrer (kein Plan) melden überall.
         function _meldetBei(d, i) { return !Array.isArray(d.scheduledRaces) || d.scheduledRaces.includes(_streckeVon(i)); }
+        // Gewicht (1 − Rang)³: Stars wechseln mitten in der Saison fast nie. Mit 1 − 0,7·Rang wechselte jeder
+        // neunte Star-Saison 1975–84 (real 0 %), oft abwärts (Fangio 1953 Maserati → HWM). BEFUNDE 29.12.2026.
         function _hinterbaenkler(fahrer, rang) {
-            return _weightedDraw(fahrer, fahrer.map(x => 1 - 0.7 * rang.p(x)), 1)[0] || null;
+            return _weightedDraw(fahrer, fahrer.map(x => Math.pow(1 - rang.p(x), 3) + 0.01), 1)[0] || null;
         }
         // Wen ein Wechsler verdrängen darf: wer in DIESER Saison schwach fährt, nicht wer die
         // kleinste pace hat. Nach pace warf 1997 ein 75er Schumacher (93, Sieg + drei Podien) bei

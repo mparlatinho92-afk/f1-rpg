@@ -9,6 +9,7 @@
  *
  *   Blatt „Fixes"    (sheetId 0): Status · Bereich · Punkt · Beleg — eine Zeile je Punkt
  *   Blatt „Konzepte" (sheetId 1): Thema · Text — Unterpunkte und Absaetze (lange Konzepttexte)
+ *   Blatt „Datenquellen" (sheetId 2): eigenes Werkzeug tools/spiegel-daten.js, Quelle DATENQUELLEN.md
  *
  * Schreiben kann nur Claude ueber den Sheets-Connector; dieses Skript erzeugt
  * die Zellwerte und merkt sich den gespiegelten Stand. Formatierung (Statusfarben,
@@ -289,6 +290,7 @@ if (arg === '--hook') {
                         + `${stand.sheetId || '<sheetId>'} mit get_values Fixes!A:F lesen, den kompletten Abzug (mit Kopfzeile) `
                         + 'als JSON-Array in eine Datei schreiben und `node tools/spiegel-fixes.js --uebernehmen <datei>` (rechnet neu/geändert selbst nach) — '
                         + 'auch wenn die Markdown-Datei sonst unveraendert ist. '
+                        + 'Ebenso den Reiter Datenquellen!A:G lesen und `node tools/spiegel-daten.js --abgleich <datei>` ausfuehren; Eintraege des Nutzers in DATENQUELLEN.md uebernehmen. '
                         + '(2) `node tools/spiegel-fixes.js --seit` zeigt die Changelog-Punkte der neuen Versionen: '
                         + 'jeden gegen die offenen Punkte (❌ ◐ ❔ ✚) halten; nur mit Beleg im Code auf ✅ setzen und die Version dazuschreiben. '
                         + 'Manuelle Notizen und ✚-Zeilen nie loeschen oder umformulieren. '
@@ -298,7 +300,12 @@ if (arg === '--hook') {
                 }));
                 return;
             }
-            if (hashVon(md) === stand.hash) return;
+            if (hashVon(md) === stand.hash) {
+                // Fix-Liste aktuell → dritter Reiter „Datenquellen" (eigene Quelle DATENQUELLEN.md, eigener Merker)
+                const grund = require('./spiegel-daten').hookGrund();
+                if (grund) console.log(JSON.stringify({ decision: 'block', reason: grund }));
+                return;
+            }
             console.log(JSON.stringify({
                 decision: 'block',
                 reason: 'FIXES_OFFEN.md wurde geaendert und ist noch nicht ins Google Sheet gespiegelt. '

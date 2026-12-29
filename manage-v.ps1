@@ -172,6 +172,7 @@ git add manage-v.ps1 update-functions-index.ps1 manage-v
 # Fix-Liste und ihr Spiegel-Werkzeug: der Abgleich je Version (Schritt 8) aendert sie, ohne dieses
 # Add blieben sie bis zum naechsten Nachtrags-Commit liegen.
 git add FIXES_OFFEN.md tools/spiegel-fixes.js tools/fixes-spiegel.json 2>$null
+git add DATENQUELLEN.md tools/spiegel-daten.js tools/daten-spiegel.json 2>$null
 # Archivierte Monolithen abmelden: Schritt 6 verschiebt die alte Version nach archive/ (gitignored),
 # die Loeschung im Wurzelverzeichnis blieb aber ungestaged und sammelte sich Version fuer Version an
 # (zuletzt neun offene Loeschungen ueber .31 bis .39). -u wirkt nur auf BEREITS GETRACKTE Dateien und
