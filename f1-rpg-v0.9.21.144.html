@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.143</title>
+    <title>F1 RPG v0.9.21.144</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,9 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.143 (aktuell) - 30.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.144 (aktuell) - 30.12.2026</div>
+                            <div>&#8226; NEU: Reiter Verträge: wer fährt in den kommenden Saisons für welches Team, offene Plätze, Banner in Teamfarben mit Teamflagge und Logo, Flaggen der Fahrer, Blättern durch die Jahre</div>
+                            <div class="font-bold text-slate-400">v0.9.21.143 - 30.12.2026</div>
                             <div>&#8226; FIX: 1980-99 stehen wieder so viele Autos aus Spitzenteams vorn wie real (4,4 statt 3,0 je Rennen, real 4,7), weniger Podien für Teams aus der hinteren Mitte</div>
                             <div class="font-bold text-slate-400">v0.9.21.142 - 29.12.2026</div>
                             <div>&#8226; FIX: Starke Fahrer wechseln mitten in der Saison kaum noch das Team (vorher jede neunte Star-Saison ab 1975, real nie), Fangio bleibt 1953 meist bei Maserati</div>
@@ -23763,7 +23765,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.143';
+        const VERSION = '0.9.21.144';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -53938,6 +53940,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             { id: 'overview', name: '📊 Übersicht' },
             { id: 'standings', name: '🏆 WM-Stand' },
             { id: 'races', name: '🏁 Rennen' },
+            { id: 'contracts', name: '📝 Verträge' },
             { id: 'stATS', name: '📈 Statistiken' },
             { id: 'junior', name: '🌍 Junior-Welt' },
             { id: 'handbook', name: '📖 Handbuch' },
@@ -53979,6 +53982,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                 case 'overview': content.innerHTML = renderOverview(); break;
                 case 'standings': content.innerHTML = renderStandings(); break;
                 case 'races': content.innerHTML = renderRaces(); break;
+                case 'contracts': content.innerHTML = renderVertraege(); break;
                 case 'stATS': content.innerHTML = renderStATS(); break;
                 case 'junior': content.innerHTML = renderJuniorWorld(); break;
                 case 'handbook': content.innerHTML = renderHandbook(); break;
@@ -53991,6 +53995,77 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             _initCircuitMapNow();
             matrixKopfEinrichten();
             _navNoteView();
+        }
+
+        // ═══ Verträge-Reiter (Nutzer 30.12.2026, Sheet „Übersicht Grid der kommenden Saisons“) ═══
+        // Reine Anzeige: je Team, wer für die gewählte Saison unter Vertrag steht (contractEnd ≥ Saison, dazu
+        // pendingAssignments ab fromYear). Plätze = _cockpitSoll der Saison; was kein Vertrag deckt, ist „offen“.
+        // Während der Saison sind das die laufenden Verträge; nach dem letzten Rennen ist der Winter berechnet
+        // (processSeasonEndEvents) und Verlängerungen und Wechsel stehen schon drin. Standard: nächste Saison.
+        let _vertragsJahr = null;
+        window.setVertragsJahr = function (y) { _vertragsJahr = y; renderContent(); };
+        function renderVertraege() {
+            const jetzt = GAME_STATE.currentYear, erstes = jetzt + 1;
+            const aktiv = d => d && (!d.status || d.status === 'active');
+            const stamm = (GAME_STATE.drivers || []).filter(d => aktiv(d) && d.team && !d._standInFor && !d._guestFrom);
+            const pending = GAME_STATE.pendingAssignments || [];
+            const alle = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])];
+            // mindestens drei Jahre blätterbar, auch wenn alle Verträge nach der nächsten Saison enden (sonst beide Knöpfe gesperrt)
+            const letztes = Math.max(erstes + 2, ...stamm.map(d => d.contractEnd || 0), ...pending.map(p => p.fromYear || 0));
+            const jahr = Math.min(letztes, Math.max(erstes, _vertragsJahr || erstes));
+            const aend = jahr === erstes ? kommendeTeamAenderungen(erstes) : { neu: [], raus: [] };
+            const rang = new Map(wmRangfolge(GAME_STATE.teamStandings || {}, { team: true }).map((t, i) => [t.id, i]));
+            const teams = (GAME_STATE.teams || []).filter(t => !isIndyOnlyConstructor(t.id) && !isIndyOnlyConstructor(t.histId))
+                .sort((a, b) => (rang.get(a.id) ?? 99) - (rang.get(b.id) ?? 99));
+            const dLink = d => `${renderFlag(d.nation, d.name, getDriverFlagYear(d, jahr))} <span class="driver-link cursor-pointer" onclick="openDriverProfile('${d.id}')">${_escHtml(d.name)}</span>`;
+            let offenSumme = 0, vertragSumme = 0;
+            const karten = teams.map(t => {
+                const name = teamNameAb(t.name, jahr), raus = aend.raus.includes(t.name);
+                const plaetze = _cockpitSoll(t, jahr);   // Cockpits laut Spiel für diese Saison (1 oder 2, wie der Markt besetzt)
+                const fest = stamm.filter(d => d.team === t.id && (d.contractEnd || 0) >= jahr
+                    && !pending.some(p => p.driverId === d.id && p.teamId !== t.id && (p.fromYear || 0) <= jahr));
+                const kommt = pending.filter(p => p.teamId === t.id && (p.fromYear || 0) <= jahr)
+                    .map(p => alle.find(d => d.id === p.driverId) || { id: p.driverId, name: p.driverName })
+                    .filter(d => !fest.includes(d));
+                const zeilen = [...fest.map(d => ({ d, txt: `bis ${d.contractEnd}` })), ...kommt.map(d => ({ d, txt: 'neu verpflichtet' }))];
+                const offen = raus ? 0 : Math.max(0, plaetze - zeilen.length);
+                offenSumme += offen; vertragSumme += zeilen.length;
+                const alter = d => d.birthYear ? ` · ${jahr - d.birthYear} J.` : '';
+                // Kopf wie die Meldeliste der Übersicht (renderEntryListCards, Stil „header“): bis zu drei Teamfarben,
+                // Teamnation, Teamlogo
+                const cols = getTeamColors(t.id || t.histId || '', jahr, t.color);
+                const logo = renderTeamLogoInline(t.histId || t.id, jahr, cols[0], name);
+                return `<div class="bg-secondary rounded-lg overflow-hidden">
+                    <div class="flex items-center gap-2 px-4 py-2 cursor-pointer" style="background:${getTeamHeaderGradient(cols)};min-height:42px" onclick="openTeamProfile('${t.id}')">
+                        <span class="text-xl">${renderFlag(t.nation, name, jahr)}</span>
+                        ${logo}
+                        <span class="font-bold hover:underline" style="${getTeamHeaderTextStyle(cols)}">${_escHtml(name)}</span>
+                        ${name !== t.name ? `<span class="text-xs" style="${getTeamHeaderTextStyle(cols)}">(bisher ${_escHtml(t.name)})</span>` : ''}
+                        ${raus ? `<span class="text-xs font-bold" style="${getTeamHeaderTextStyle(cols)}">· steigt aus</span>` : ''}
+                    </div>
+                    <div class="p-3 space-y-1">
+                        ${zeilen.map(z => `<div class="text-sm flex justify-between gap-2"><span>${dLink(z.d)}</span><span class="text-tertiary">${z.txt}${alter(z.d)}</span></div>`).join('')}
+                        ${Array.from({ length: offen }, () => '<div class="text-sm text-tertiary">— offen</div>').join('')}
+                    </div>
+                </div>`;
+            });
+            const neuKarten = aend.neu.map(n => { const cols = getTeamColors(n, jahr, null);
+                return `<div class="bg-secondary rounded-lg overflow-hidden"><div class="flex items-center gap-2 px-4 py-2" style="background:${getTeamHeaderGradient(cols)};min-height:42px">${renderTeamLogoInline(n, jahr, cols[0], n)}<span class="font-bold" style="${getTeamHeaderTextStyle(cols)}">${_escHtml(n)} · neu</span></div><div class="p-3 text-sm text-tertiary">noch kein Fahrer</div></div>`; });
+            const knopf = (y, txt) => y < erstes || y > letztes ? ''
+                : `<button type="button" onclick="setVertragsJahr(${y})" class="btn-secondary px-3 py-1 rounded">${txt}</button>`;
+            const jahre = [];
+            for (let y = erstes; y <= letztes; y++) jahre.push(`<button type="button" onclick="setVertragsJahr(${y})" class="px-3 py-1 rounded ${y === jahr ? 'btn-primary' : 'bg-secondary'}">${y}</button>`);
+            const stand = GAME_STATE._seasonEndEventsProcessed ? `Winter ${jetzt}/${erstes} berechnet: Verlängerungen und Wechsel sind eingetragen.`
+                : `Saison ${jetzt} läuft: laufende Verträge, die Wechsel des Winters stehen erst nach dem letzten Rennen fest.`;
+            return `<div class="card p-4 rounded-lg">
+                <div class="flex items-center justify-between gap-3 flex-wrap mb-2">
+                    <h2 class="text-2xl font-bold">📝 Verträge für ${jahr}</h2>
+                    <div class="flex gap-2 flex-wrap">${knopf(jahr - 1, '←')}${jahre.join('')}${knopf(jahr + 1, '→')}</div>
+                </div>
+                <p class="text-sm text-tertiary mb-1">${stand}</p>
+                <p class="text-sm text-secondary mb-4">${vertragSumme} Fahrer unter Vertrag · ${offenSumme} ${offenSumme === 1 ? 'Platz' : 'Plätze'} offen</p>
+                <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${[...karten, ...neuKarten].join('')}</div>
+            </div>`;
         }
 
         // ═══ Junior-Welt-Tab (Schritt 4a/4b): Saison / All-Time / Strecken ═══
