@@ -6391,6 +6391,53 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 30.12.2026 (2): Zu wenige Autos aus Spitzenteams 1980–99 — der Exponent der Team-Pyramide (umgesetzt v0.9.21.143)
+**Nutzer:** „1980–99 zu wenige Autos aus Spitzenteams vorn“ angehen (Rest aus 28.12.2026 (6), Zeile 27). Gemessen auf v0.9.21.142.
+
+**Hebel:** `TEAM_PYRAMID_EXP` (1,4; carSpeed = Boden + Rang^EXP × Spreizung) war seit v0.9.18.10 nicht angefasst. Ein höherer Exponent rückt Platz 2–4 näher an den Besten und drückt die Mitte nach unten. Das passt zum Befund „Mitte vorn zu voll“ (28.12.2026 (2)).
+
+**`podien-herkunft.js 4 1978 48`**, Starter je Rennen „vorn“ und Podestplätze „vorn“ / „M-hint“, Spiel · real:
+
+| EXP | 1980–99 Starter vorn | Podien vorn · M-hint | 2000–25 Starter vorn | Podien vorn · M-hint |
+|---|---|---|---|---|
+| 0,8 | 1,94 · 4,74 | 0,71 · 0,45 | 2,39 · 3,23 | 1,12 · 0,30 |
+| 1,0 | 2,66 | 1,06 · 0,37 | 2,62 | 1,20 · 0,26 |
+| **1,4 (jetzt)**, drei Läufe | 2,85–3,29 | 1,04–1,27 · 0,30–0,32 (real 1,98 · 0,18) | 3,30–3,57 | 1,54–1,64 · 0,18–0,19 (real 1,75 · 0,15) |
+| 1,8 | 3,67 | 1,34 · 0,21 | 3,73 | 1,74 · 0,15 |
+| 2,2 | 4,37 | 1,66 · 0,23 | 3,74 | 1,79 · 0,14 |
+| **V: 2,2 nur 1980–99** | **4,12** | **1,61 · 0,19** | 3,50 | 1,64 · 0,16 |
+
+- Ein flacherer Exponent (0,8–1,0) macht es schlechter. Die Spitze braucht einen steileren.
+- Ab 2000 stimmt 1,4 schon (vorn 3,3–3,6 gegen 3,23); 1,8–2,2 schießen dort leicht über. Darum Variante V: 2,2 nur 1980–99.
+
+**Nebenwirkungen** (`vakuum-batch.js` 1980–98 jedes 2. Jahr + 2002–2022 jedes 4., 4 Läufe; global gepatcht):
+
+| | Punkteanteil schwaches Drittel Spiel − real | starkes Drittel | Ø Spearman | Punktefahrer Ø abs. Diff |
+|---|---|---|---|---|
+| 1,4 | −0,21 (Ø Betrag 1,10) | −2,56 (3,63) | 0,895 | 1,45 |
+| 1,8 | +0,09 (0,61) | −1,87 (2,71) | 0,898 | 1,19 |
+| 2,2 | −0,52 (0,98) | −1,01 (2,62) | 0,908 | 1,24 |
+
+- Das schwache Drittel bleibt im Rauschen, das starke rückt um 1,5 Prozentpunkte an real heran. Die Zahl der Punktefahrer verschlechtert sich nicht.
+
+**V im langen Lauf** (`team-leiter.js 4 1978 48`, Spiel · real):
+- Rang 1, 1980er: rel. Start 0,201 → 0,168 (real 0,144), Punkteanteil 33 → 42 % (48).
+- Rang 1, 1990er: 0,175 → 0,150 (0,104), 43 → 45 % (56).
+- Rang 4–6 nähern sich in den 1980ern ebenfalls an.
+- Spearman Team-Reihenfolge: Jahr 1–3 0,721 → 0,760, Jahr 4–10 0,785 → 0,799, 11+ 0,876 → 0,878.
+
+**V Rookies** (`rookie-matrix.js 4 1975 30`):
+- 1980er: Rookies „hinten“ 0,798 → 0,810 (real 0,802). Rookie-Saisons mit Podium bei „M-hint“ 37,8 → 14,7 % (real 0, kleine n).
+- 1990er bleiben im Rauschen.
+
+**Umgesetzt als V in v0.9.21.143** (Nutzer „1“): `ERA_TEAM_PYRAMID_EXP` { 1950: 1,4 · 1980: 2,2 · 2000: 1,4 }, gelesen in `teamPyramidCarSpeed`. Ticker-Parität 40/40.
+- Kontrolle mit dem Spielcode (`podien-herkunft.js 4 1978 48`): 1980–99 vorn 4,39 · 4,74, Podien vorn 1,65 · 1,98, M-hint 0,22 · 0,18; 2000–25 vorn 3,35 · 3,23, unverändert.
+
+**Nicht gemessen:**
+- 1950–79 (V lässt sie unverändert).
+- Die Übergänge 1979/80 und 1999/2000 (Sprung im Exponenten von 1,4 auf 2,2 und zurück).
+- Ticker-Parität (erst beim Einbau).
+
 ### 30.12.2026: Winter-Vergabe gegen Fahrer nach dem realen Ende — drei Varianten, Negativergebnis
 **Nutzer:** Punkt 2 nehmen (Fahrer nach dem realen Ende im Feld, Zeile 27). Die drei offenen Varianten aus 28.12.2026 (12) per `SIMCORE_PATCH`, Code unverändert (v0.9.21.142).
 - **V1:** Topteams nehmen den Kandidaten mit dem besten Score (Los auf 1 statt `POOL_LOSE` 4).
