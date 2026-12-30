@@ -839,6 +839,7 @@ Laufzeit: 3 Läufe × 50 Saisons ≈ 3–6 Minuten.
 | `verlaengerung-langsame.js` | Was langsame Fahrer bei starken/mittleren Teams hält: Vertrag, Verlängerung, Bewertung wie in der Verlängerung nachgerechnet, freier Besserer da | `3 1975 50 1985` | 28.12. (8)/(9) |
 | `spaet-debuetanten.js` | Kopie der Rookie-Matrix mit Pace je Start: Spät-Debütanten, Ø Pace je Dekade, Zusammensetzung des Feldes | `[Sims] [Start] [Saisons]` | 28.12. (7) |
 | `auto-bremse.js` | Wo entsteht der Vorsprung starker Fahrer in schwachen Autos (rel. Start, rel. Ziel, Ziel-Steigung)? | `6 1978 48` | 28.12. (A/B) |
+| `duell-spreizung.js` | Teamkollegen-Duell je Dekade: Startplatz-Steigung, Verteilung \|ΔPace\|, Steigung je Abstands-Klasse, Spiel umgewichtet auf die reale Verteilung (gleich real → Daten, sonst Mechanik). 1 Lauf ≈ 11 s | `8 1978 48` | 30.12. (3) |
 | `podien-herkunft.js` | Woher die Podien der hinteren Mitte kommen | `6 1978 48` | 28.12. (2) |
 | `team-leiter.js` | Teams je Saison nach realem Ø rel. Start sortiert; Spiel gegen real je Rang, Spearman nach Jahren seit Start | `4 1978 48` | 28.12. (3) |
 | `vorquali-gewicht.js` | Vor-Qualifikation: Spearman Pace ↔ Platz, Teamkollegen-Duell im Pool, gegen `F1DB_PREQUALIFYING` (Logger eingebaut) | `4 1985 8` | 28.12. (5) |

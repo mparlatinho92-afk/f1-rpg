@@ -6391,6 +6391,26 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 30.12.2026 (3): Teamkollegen-Duell je Jahrzehnt — Ursache ist die Quali-Auto-Decke zusammen mit `ERA_TEAM_SPREAD`, nicht die Pace-Daten (Messung, Code unverändert)
+**Nutzer:** Punkt „Teamkollegen-Duell je Jahrzehnt“ (Fix-Liste, Rennsimulation). Stand v0.9.21.144. Werkzeug `tests/duell-spreizung.js` (Paare wie `auto-bremse.js`, dazu |ΔPace|-Klassen und Umgewichtung auf die reale Abstands-Verteilung), 8 Läufe 1978–2025, Varianten per `SIMCORE_PATCH`. Startplatz-Steigung Δrel. Start je Pace-Punkt, Betrag, Spiel · real.
+
+| | 80er | 90er | 00er | 10er | 20er |
+|---|---|---|---|---|---|
+| real | 0,0100 | 0,0089 | 0,0092 | 0,0081 | 0,0106 |
+| **heute (v.144)** | 0,0066 | 0,0054 | 0,0085 | 0,0075 | 0,0082 |
+| Spread alt (17/33/22/26/22) | 0,0103 | 0,0056 | 0,0126 | 0,0090 | 0,0104 |
+| Pyramiden-Exponent 1980 wieder 1,4 | 0,0074 | 0,0065 | 0,0088 | 0,0074 | 0,0081 |
+| ohne Quali-Decke (Reststeigung 1) | 0,0114 | 0,0109 | 0,0140 | 0,0129 | 0,0138 |
+| Quali-Decke Spielraum 8 statt 4 | 0,0080 | 0,0069 | 0,0119 | 0,0094 | 0,0097 |
+| `ERA_QUALI_STREUUNG` ab 2000 = 1 | 0,0066 | 0,0055 | 0,0080 | 0,0070 | 0,0073 |
+
+- **Das Muster vom 28.12.2026 (4) gibt es nicht mehr.** Seit v0.9.21.140 (`ERA_TEAM_SPREAD` 30/33/28/30/28) ist jedes Jahrzehnt zu schwach (61–93 % von real), die 2000er sind nicht mehr zu stark. `auto-bremse.js` (6 Läufe) bestätigt: 0,0067 / 0,0054 / 0,0083 / 0,0075 / 0,0075.
+- **Widerlegt: „Spreizung der Pace-Daten je Jahrzehnt“.** Die Teamkollegen liegen im Spiel weiter auseinander als real (Ø |ΔPace| 11,0–13,0 · 6,1–11,0; Anteil ≥ 12 Punkte 2010er 46 · 12 %). Auf die reale Verteilung umgewichtet ändert sich die Steigung aber um höchstens 0,0007. Die Abstände erklären die Abweichung nicht.
+- **Ursache:** Die Quali-Auto-Decke (carSpeed − Kundenabschlag + 4, darüber Reststeigung 0,18, seit v0.9.21.138) liegt für ein Auto unter dem Feldmittel fast immer unter der Fahrerleistung: Dort zählt ein Pace-Punkt nur 0,25 × 0,18. Je größer der Spread einer Ära, desto mehr Autos fallen darunter, desto flacher das Duell. Die Steigung fällt mit dem Spread (alt 17 → 0,0103, heute 30 → 0,0066; 1990er in beiden 33 → 0,0055). Ohne Decke sind alle Jahrzehnte zu stark (1,1–1,6 × real), die Reihenfolge der Dekaden bleibt.
+- **Negativergebnis Quali-Rauschen:** `ERA_QUALI_STREUUNG` (ab 2000 × 0,6) bewegt die Steigung kaum (00er 0,0085 → 0,0080).
+- **Die Ziel-Steigung passt** (`auto-bremse.js`, beide angekommen): 0,0100 / 0,0090 / 0,0116 / 0,0087 / 0,0088 · 0,0097 / 0,0103 / 0,0111 / 0,0090 / 0,0098. Zu schwach ist nur der Startplatz.
+- ⚠ **Zielkonflikt:** `ERA_TEAM_SPREAD` ist am Punkteanteil des schwachen Drittels abgestimmt (28.12.2026 (6)), die Quali-Decke an den Podien der hinteren Mitte (28.12.2026 A/B). Beide wieder zu lockern, kostet dort. Ein Hebel nur für das Duell wäre ein Spielraum der Decke, der mit dem Spread der Ära wächst; nicht gemessen.
+
 ### 30.12.2026 (2): Zu wenige Autos aus Spitzenteams 1980–99 — der Exponent der Team-Pyramide (umgesetzt v0.9.21.143)
 **Nutzer:** „1980–99 zu wenige Autos aus Spitzenteams vorn“ angehen (Rest aus 28.12.2026 (6), Zeile 27). Gemessen auf v0.9.21.142.
 
