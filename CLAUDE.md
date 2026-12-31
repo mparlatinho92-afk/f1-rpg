@@ -45,6 +45,7 @@ Alles, was den Projektordner verlässt, **vorher in einem Satz ansagen** — auc
    | `BEFUNDE.md` | Messbefunde Hauptspiel: Zahlen, Messfallen, Negativergebnisse |
    | `zielflagge/BEFUNDE.md` | dasselbe für ZIELFLAGGE |
    | `tests/README.md` | wie man misst, Werkzeuge |
+   | `DATENQUELLEN.md` | jolpica/FastF1/OpenF1: Bestand, Auswertungsstand, Ideen — **bei jeder Änderung** nachtragen und in den Sheet-Reiter spiegeln (`tools/spiegel-daten.js`) |
    | `CLAUDE.md` | nur Regel oder Zielwert, 1–2 Zeilen, plus Zeiger |
 
 3. **Version vorschlagen** (erst nach 1. und 2.): `./manage-v -NewVersion "0.9.x.y" -CommitMsg "…" -ChangelogPoints "NEU: …;FIX: …"`. Das Skript patcht VERSION, Titel und Changelog, archiviert, committet und pusht. Changelog nie von Hand editieren.

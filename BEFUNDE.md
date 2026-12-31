@@ -4550,6 +4550,10 @@ ein Neubau würde beides überschreiben. `tools/f1db-abgleich.js` fasst deshalb 
   `typeof`-Wache, Rückfall auf die Dark-Kartenfarbe.
 - **Nicht übernommen:** Ergebnisse 2026 (laufende Saison) und Nachträge 2025 (bräuchte neue Elo-Werte);
   Nutzer-Entscheidung 17.10.2026.
+- **Folgestand v2026.23.0 (Download 29.12.2026, geprüft 31.12.2026 gegen v2026.21.0):** neu sind nur die Läufe 22 und 23 der Saison 2026,
+  `f1db-abgleich.js` meldet 0 Kalenderänderungen, `data/f1db.js` bleibt also unverändert. Bis 2025 kein Ergebnis hinzugekommen oder
+  entfallen, aber 55 Rennergebnis-Zeilen korrigiert: überwiegend Ausfallgründe, dazu 4 × DNF → DNS (Larrauri 1988 R1,
+  Streiff 1988 R3, Dalmas 1989 R2, Suzuki 1991 R2) und 1 × DNS → DNQ (Surer 1980 R3). Nicht ins Spiel übernommen.
 - **Messfalle Datum:** F1DB rechnet in UTC. Las Vegas 2023/2025 steht dort auf Sonntag, gefahren wurde
   Samstagabend Ortszeit. Das Spiel behält das Ortsdatum, das Werkzeug meldet die Abweichung nur.
 - **Messfalle Strecken-ID:** F1DB hat `sochi` in `sirius` umbenannt (8 Rennen 2014–2021). Das Werkzeug führt
