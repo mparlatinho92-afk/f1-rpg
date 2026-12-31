@@ -4552,8 +4552,8 @@ ein Neubau würde beides überschreiben. `tools/f1db-abgleich.js` fasst deshalb 
   Nutzer-Entscheidung 17.10.2026.
 - **Folgestand v2026.23.0 (Download 29.12.2026, geprüft 31.12.2026 gegen v2026.21.0):** neu sind nur die Läufe 22 und 23 der Saison 2026,
   `f1db-abgleich.js` meldet 0 Kalenderänderungen, `data/f1db.js` bleibt also unverändert. Bis 2025 kein Ergebnis hinzugekommen oder
-  entfallen, aber 55 Rennergebnis-Zeilen korrigiert: überwiegend Ausfallgründe, dazu 4 × DNF → DNS (Larrauri 1988 R1,
-  Streiff 1988 R3, Dalmas 1989 R2, Suzuki 1991 R2) und 1 × DNS → DNQ (Surer 1980 R3). Nicht ins Spiel übernommen.
+  entfallen, aber 55 Rennergebnis-Zeilen korrigiert: 38 × Ausfallgrund, 12 × Startplatz → Boxengasse, 4 × DNF → DNS (Larrauri 1988 R1,
+  Streiff 1988 R3, Dalmas 1989 R2, Suzuki 1991 R2) und 1 × DNS → DNQ (Surer 1980 R3). Ins Spiel übernommen, siehe 31.12.2026.
 - **Messfalle Datum:** F1DB rechnet in UTC. Las Vegas 2023/2025 steht dort auf Sonntag, gefahren wurde
   Samstagabend Ortszeit. Das Spiel behält das Ortsdatum, das Werkzeug meldet die Abweichung nur.
 - **Messfalle Strecken-ID:** F1DB hat `sochi` in `sirius` umbenannt (8 Rennen 2014–2021). Das Werkzeug führt
@@ -6394,6 +6394,37 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
+
+### 31.12.2026: Boxengassen-Starts – die Startaufstellung kennt nur einen Teil, Gründe aus den Rennberichten
+**Nutzer:** 55 F1DB-Korrekturen übernehmen, Boxengassen-Starts mit Grund, historisch und in der Simulation.
+
+- **Korrekturen v2026.23.0 übernommen:** 48 Einträge in `F1DB_RESULTS` (5 Startstatus, 12 Startplatz → Boxengasse, 31 Ausfallgründe),
+  4 Startzahlen in `data/hist.js` (Suzuki 64, Larrauri 7, Streiff 53, Dalmas 23). 7 der 55 brauchten nichts (Imola 1982: 2 schon
+  richtig, 5 nur andere Schreibweise). Punkte und Platzierungen ändern sich nirgends.
+- ⚠ **Messfalle:** `f1db-races-starting-grid-positions` führt „PL" nur für den vor dem Rennen angekündigten Teil. Wer auf dem Weg zum
+  Start oder in der Einführungsrunde ausfällt, steht dort mit Platz. Vollständig ist `gridPositionText` im **Rennergebnis**:
+  240 Fälle bis 2025, davon in der Startaufstellung mit Platz 2003–09 51 von 76, 2010–13 6 von 16, 2014–21 14 von 65, 2022–25 4 von 65.
+  Die Box-Spalte in 18.10.2026 (8) ist deshalb zu niedrig.
+- **Quote je Start** (ohne Fälle mit `gridPenalty`, die in sport/teile stecken) und Spiel nach dem Einbau (`boxenstart-sim.js 3`):
+
+| | alt im Spiel | real | neu im Spiel (n Starts) |
+|---|---|---|---|
+| 1980–1995 | 0 | 0,03 % | 0 (1204) |
+| 1996–2002 | 0 | 0,52 % | 0,42 % (2137) |
+| 2003–2009 | 0,9 % | 2,73 % | 2,89 % (3285) |
+| 2010–2013 | 0,9 % | 0,83 % | 0,65 % (2622) |
+| 2014–2021 | 2,1 % (R1 0,5) | 1,53 % | 1,19 % (3707) |
+| 2022–2025 | 1,6 % | 3,44 % | 3,11 % (4119) |
+
+- **Widerlegt:** „Rennen 1 fast nie". Im Auftaktrennen real 5,5 % (2003–09), 2,2 %, 2,5 %, 2,5 % (kleine Fallzahlen) → keine Sonderrate mehr.
+- **Gründe:** F1DB nennt keine. Aus den englischen Wikipedia-Rennberichten von Hand gelesen: 187 von 240 belegt, 53 unbekannt
+  (33 davon 2003–09, dort steht meist nur „started from the pitlane"). Unbekanntes bleibt unbekannt. Muster: bis 2009 abgestorbener
+  Motor und Ersatzwagen, 2014–21 Teiletausch und Chassis, ab 2022 fast nur Teiletausch und Power Unit (50 von 65).
+- **Eingebaut:** `STARTSTRAFE_BOX`, `BOXENSTART_GRUENDE`, `r.boxGrund` (archiviert), Ticker-Zeile `pit_start`, `F1DB_BOXENSTART` +
+  `boxenstartBadge` in den historischen Rennen. „Reifenwechsel" nur im Regenrennen. Ticker-Parität 40/40.
+  Feldordnung (`vakuum-batch --alle 1 4`, v.145 → neu, Spiel − real): schwaches Drittel −0,77 → −0,71, starkes −0,01 → −0,38, im Rauschen.
+- **Beobachtung:** Zwei ältere Abweichungen zu F1DB außerhalb der 55: Caffi 1991 R10 (Spiel DNQ, F1DB DNPQ), Ausfallgrund
+  Andretti 1982 R3 und Webber 2011 R13.
 
 ### 30.12.2026 (3): Teamkollegen-Duell je Jahrzehnt — Ursache ist die Quali-Auto-Decke zusammen mit `ERA_TEAM_SPREAD`, nicht die Pace-Daten (Messung, Code unverändert)
 **Nutzer:** Punkt „Teamkollegen-Duell je Jahrzehnt“ (Fix-Liste, Rennsimulation). Stand v0.9.21.144. Werkzeug `tests/duell-spreizung.js` (Paare wie `auto-bremse.js`, dazu |ΔPace|-Klassen und Umgewichtung auf die reale Abstands-Verteilung), 8 Läufe 1978–2025, Varianten per `SIMCORE_PATCH`. Startplatz-Steigung Δrel. Start je Pace-Punkt, Betrag, Spiel · real.

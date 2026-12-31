@@ -328,7 +328,9 @@ mindestens 2 Läufe (ein Laufpaar je 2 Läufe).
 
 ⚠ **Messfalle Pace-Gruppen (19.10.2026):** `PACE_RATINGS` ist im Vakuum-Lauf die WAHRE Pace der Spielfahrer, real nur eine Schätzung. Gruppen danach verdünnen real jeden Zusammenhang, das Spiel wirkt dann zu „sortiert". `vakuum-batch.js` gibt deshalb zusätzlich die **Gegenprobe** nach Ø Startplatz der Saison aus (je Seite eigene Startplätze, gleich ungenau). Nur Abweichungen, die dort bleiben, sind echt (`BEFUNDE.md` 19.10.2026).
 
-**Strafversetzung real (seit 18.10.2026)** — `node tests/strafversetzung-real.js`: je Ära der Anteil der Starts mit `gridPenalty`, Boxengasse („PL"), Rückversetzung ≥ 3 ohne Vermerk und ohne Quali-Platz, dazu Spitzenfahrer und ihre Siege. ⚠ `gridPenalty` ist in F1DB erst ab 1996 erfasst. Ergebnisse: `BEFUNDE.md` 18.10.2026 (8).
+**Strafversetzung real (seit 18.10.2026)** — `node tests/strafversetzung-real.js`: je Ära der Anteil der Starts mit `gridPenalty`, Boxengasse („PL"), Rückversetzung ≥ 3 ohne Vermerk und ohne Quali-Platz, dazu Spitzenfahrer und ihre Siege. ⚠ `gridPenalty` ist in F1DB erst ab 1996 erfasst. Ergebnisse: `BEFUNDE.md` 18.10.2026 (8). ⚠ Die Box-Spalte zählt nur angekündigte Fälle, s. `BEFUNDE.md` 31.12.2026.
+
+**Boxengassen-Starts (seit 31.12.2026)** — `node tests/boxenstart-sim.js [saisonsJeJahr]` (3 ≈ 1 Min.): Quote je Start und Gründe je Ära, Spiel gegen F1DB-Rennergebnis; „Fehler" zählt Starter ohne Grund oder nicht am Feldende. Nach einem F1DB-Update `node tools/f1db-boxenstart.js`: meldet neue Boxengassen-Starts ohne Grund, `--schreiben` erneuert `F1DB_BOXENSTART`.
 
 **Ausfallrunde real (seit 18.10.2026)** — `node tests/ausfallrunde-real.js`: Verteilung der Ausfallrunde als Anteil der Renndistanz je Dekade, getrennt nach Unfall und Technik (F1DB `laps`). Quelle der Tabelle `AUSFALLRUNDE_VERTEILUNG` im Ticker. ⚠ Nur „DNF" — NC fuhr bis zum Ende, DSQ wurde gewertet.
 

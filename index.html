@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.145</title>
+    <title>F1 RPG v0.9.21.146</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.145 (aktuell) - 31.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.146 (aktuell) - 31.12.2026</div>
+                            <div>&#8226; FIX: 48 historische Rennergebnisse und vier Startzahlen nach F1DB korrigiert</div>
+                            <div>&#8226; NEU: Historische Rennen zeigen Boxengassen-Starts mit Grund</div>
+                            <div>&#8226; NEU: Boxengassen-Starts der Simulation mit Grund je Ära</div>
+                            <div>&#8226; FIX: Häufigkeit der Boxengassen-Starts je Ära nach realen Daten</div>
+                            <div class="font-bold text-slate-400">v0.9.21.145 - 31.12.2026</div>
                             <div>&#8226; FIX: Teamkollegen-Duell im Qualifying je Jahrzehnt näher an real (Auto-Decke auf den Team-Durchschnitt, Abstand zum Teamkollegen zählt ungestaucht)</div>
                             <div class="font-bold text-slate-400">v0.9.21.144 - 30.12.2026</div>
                             <div>&#8226; NEU: Reiter Verträge: wer fährt in den kommenden Saisons für welches Team, offene Plätze, Banner in Teamfarben mit Teamflagge und Logo, Flaggen der Fahrer, Blättern durch die Jahre</div>
@@ -4852,7 +4857,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.145';
+        const VERSION = '0.9.21.146';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6747,20 +6752,44 @@
         //   sport  3/5 Plätze (Flaggen, Behindern, Getriebe nach Quali-Unfall) — gleichmäßig, auch in Rennen 1
         //   teile  10 Plätze / ans Ende (Motor-, Power-Unit-Kontingent) — Rennen 1 nie, ab 2014 steigend bis
         //          Rennen 13–17 (8,6 % je Start), danach weniger
-        //   box    Start aus der Boxengasse (Umbau unter Parc fermé) — gleichmäßig, Rennen 1 fast nie
-        // Je Start, ab 2014: sport 4,4 % · teile R1 0 / R2–4 0,6 / R5–7 1,0 / R8–12 3,1 / R13–17 8,6 / R18+ 3,2 % ·
-        //   box R1 0,5 / sonst 2,1 %. 2003–13: sport 2,3 · teile R1 0 / sonst 1,5 · box 0,9 %. 1996–2002 0,3 %.
+        //   box    Start aus der Boxengasse — eigene Rate und Gründe, s. STARTSTRAFE_BOX
+        // Je Start, ab 2014: sport 4,4 % · teile R1 0 / R2–4 0,6 / R5–7 1,0 / R8–12 3,1 / R13–17 8,6 / R18+ 3,2 %.
+        //   2003–13: sport 2,3 · teile R1 0 / sonst 1,5 %. 1996–2002 0,3 %.
         // Nach einem Unfall im Rennen davor real × 1,7–2,0 (STARTSTRAFE_NACH_UNFALL), sonst × 0,95.
         // 2022–24 gesamt 8,2 statt 10,8 % → Faktor 0,76 (STARTSTRAFE_AERA_FAKTOR).
         // Pole, Quali-Duell und Fahrerbewertung bleiben beim Quali-Platz, wie real.
         // Rate je Art: [ab Rennen, Wahrscheinlichkeit je Start] — der letzte passende Eintrag gilt.
         const STARTSTRAFE_ARTEN = {
-            1950: { sport: [], teile: [], box: [] },
-            1996: { sport: [[1, 0.003]], teile: [], box: [] },
-            2003: { sport: [[1, 0.023]], teile: [[2, 0.015]], box: [[1, 0.009]] },
-            2014: { sport: [[1, 0.044]], teile: [[2, 0.006], [5, 0.010], [8, 0.031], [13, 0.086], [18, 0.032]],
-                    box: [[1, 0.005], [2, 0.021]] }
+            1950: { sport: [], teile: [] },
+            1996: { sport: [[1, 0.003]], teile: [] },
+            2003: { sport: [[1, 0.023]], teile: [[2, 0.015]] },
+            2014: { sport: [[1, 0.044]], teile: [[2, 0.006], [5, 0.010], [8, 0.031], [13, 0.086], [18, 0.032]] }
         };
+        // Boxengassen-Starts je Start, F1DB-RENNERGEBNIS (gridPositionText „PL") ohne Fälle mit gridPenalty, die
+        // schon in sport/teile stecken. Die Startaufstellung kennt nur den vor dem Rennen angekündigten Teil und
+        // unterschätzt 2003–09 auf ein Drittel (BEFUNDE.md 31.12.2026). Vor 1996 5 Fälle in 46 Jahren → 0.
+        const STARTSTRAFE_BOX = { 1950: 0, 1996: 0.0052, 2003: 0.0273, 2010: 0.0083, 2014: 0.0153, 2022: 0.0344 };
+        // Gründe je Ära, Fallzahlen aus F1DB_BOXENSTART (tools/f1db-boxenstart.js), ohne die unbekannten.
+        // „reifen" nur im Regenrennen: real war es immer der Wechsel auf die passenden Reifen.
+        const BOXENSTART_GRUENDE = {
+            1996: { tcar: 5, defekt: 3, unfall: 1, motoraus: 1 },
+            2003: { motoraus: 7, tcar: 6, taktik: 5, defekt: 2, setup: 2, unfall: 2, reifen: 2, umbau: 1, chassis: 1, motor: 1, strafe: 1 },
+            2008: { umbau: 6, setup: 5, getriebe: 4, motoraus: 3, chassis: 3, defekt: 2, motor: 1, reifen: 1 },
+            2014: { umbau: 19, chassis: 9, strafe: 8, defekt: 5, motor: 4, reifen: 3, motoraus: 2, setup: 2, unfall: 2, getriebe: 1, taktik: 1, zuspaet: 1 },
+            2022: { umbau: 25, motor: 25, setup: 10, defekt: 3, reifen: 1 }
+        };
+        // Kürzel → Text, für Simulation (r.boxGrund) und historische Rennen (F1DB_BOXENSTART) gemeinsam
+        const BOXENSTART_GRUND = {
+            tcar: 'Start im Ersatzwagen', defekt: 'Defekt vor dem Start', unfall: 'Unfall auf dem Weg zum Start',
+            motoraus: 'Motor vor dem Start abgestorben', reifen: 'Reifenwechsel nach der Einführungsrunde',
+            setup: 'Set-up nach dem Qualifying geändert', umbau: 'Teile nach dem Qualifying getauscht', chassis: 'neues Chassis',
+            getriebe: 'Getriebewechsel', motor: 'neue Motorteile', strafe: 'Strafe der Rennleitung', taktik: 'freiwillig, aus Taktik',
+            zuspaet: 'Boxenausfahrt schon geschlossen', unerlaubt: 'unerlaubt gestartet, nicht qualifiziert'
+        };
+        function boxenstartGrundText(kuerzel, year) {
+            if (kuerzel === 'motor') return year >= 2014 ? 'neue Power-Unit-Teile' : 'Motorwechsel';
+            return BOXENSTART_GRUND[kuerzel] || null;
+        }
         const STARTSTRAFE_AERA_FAKTOR = { 1950: 1, 2022: 0.76 };
         const STARTSTRAFE_NACH_UNFALL = { ja: 1.8, nein: 0.95 };
         // Größe je Art (F1DB gridPenalty): sport 2003–13 3 Pl. 17 % / 5 Pl. 83 %, ab 2014 40 / 60 %;
@@ -6775,12 +6804,15 @@
             const arten = getEraValue(STARTSTRAFE_ARTEN, year), faktor = getEraValue(STARTSTRAFE_AERA_FAKTOR, year);
             const rennen = (raceIndex || 0) + 1;
             const rate = stufen => { let p = 0; for (const [ab, w] of stufen) if (rennen >= ab) p = w; return p * faktor; };
-            const p = { sport: rate(arten.sport), teile: rate(arten.teile), box: rate(arten.box) };
+            const p = { sport: rate(arten.sport), teile: rate(arten.teile), box: getEraValue(STARTSTRAFE_BOX, year) };
             if (!(p.sport + p.teile + p.box > 0)) return;
             // Unfall im Rennen davor (dnfType 'accident' im gespeicherten Ergebnis)
             const vor = (GAME_STATE.results || []).find(rr => rr.raceIndex === raceIndex - 1);
             const unfall = new Set(((vor && vor.results) || []).filter(e => e.dnf && e.dnfType === 'accident').map(e => e.driver));
             const groessen = getEraValue(STARTSTRAFE_GROESSE, year);
+            const boxGruende = Object.entries(getEraValue(BOXENSTART_GRUENDE, year))
+                .filter(([g]) => g !== 'reifen' || wochenendWetter(raceIndex).rennen);
+            const boxSumme = boxGruende.reduce((a, [, n]) => a + n, 0);
             const ziehe = liste => { let w = Math.random(); for (const [g, a] of liste) if ((w -= a) < 0) return g; return liste[liste.length - 1][0]; };
             for (const r of results) {
                 if (r.dnpq || r.fatal) continue;
@@ -6788,14 +6820,16 @@
                 let w = Math.random();
                 if ((w -= p.teile * m) < 0) r.strafe = ziehe(groessen.teile);
                 else if ((w -= p.sport * m) < 0) r.strafe = ziehe(groessen.sport);
-                else if ((w -= p.box * m) < 0) r.strafe = 'box';
+                else if ((w -= p.box * m) < 0) {
+                    r.strafe = 'box';
+                    r.boxGrund = ziehe(boxGruende.map(([g, n]) => [g, n / boxSumme]));
+                }
             }
         }
 
-        // Grund einer Strafversetzung für Meldungen, passend zu Art und Regel der Zeit (Motor-Regel ab 2004,
+        // Grund einer Strafversetzung (Boxengasse: boxenstartGrundText) für Meldungen, passend zu Art und Regel der Zeit (Motor-Regel ab 2004,
         // Getriebe ab 2008, Power Unit ab 2014). Reine Darstellung, nicht gespeichert.
         function strafeGrund(strafe, year) {
-            if (strafe === 'box') return 'Änderungen am Auto unter Parc fermé, Start aus der Boxengasse';
             const z = a => a[Math.floor(Math.random() * a.length)];
             // 3/5 Plätze = sportliche Strafe (STARTSTRAFE_ARTEN.sport), 10 Plätze / ans Ende = Teile-Kontingent
             if (strafe === 3 || strafe === 5) return z(['Behindern im Qualifying', 'eine missachtete gelbe Flagge',
@@ -6807,11 +6841,21 @@
 
         // Hinweis hinter dem Namen in den Quali-Tabellen (Ticker, Rennfenster): warum der Startplatz abweicht.
         // Mit start (Zahl) auch in der Ergebnisliste: „Start P18 · +10".
-        function strafeBadge(r, start) {
+        function startHinweis(text, titel) {
+            return ` <span title="${titel}" style="font-size:0.6em;font-weight:700;padding:1px 5px;border-radius:3px;background:var(--bg-secondary);color:var(--text-secondary);border:1px solid var(--border-color);letter-spacing:0.04em;vertical-align:middle">${text}</span>`;
+        }
+        function strafeBadge(r, start, year) {
             if (!r || !r.strafe) return '';
-            const art = r.strafe === 'box' ? 'Boxengasse' : r.strafe === 'ende' ? 'ans Ende' : '+' + r.strafe + (start ? '' : ' Startplatz');
+            const grund = r.strafe === 'box' && boxenstartGrundText(r.boxGrund, year || GAME_STATE.currentYear);
+            const art = r.strafe === 'box' ? 'Boxengasse' + (grund ? ': ' + grund : '') : r.strafe === 'ende' ? 'ans Ende' : '+' + r.strafe + (start ? '' : ' Startplatz');
             const t = start ? 'Start P' + start + ' · ' + art : art;
-            return ` <span title="Startplatz-Strafe – Quali-Platz bleibt" style="font-size:0.6em;font-weight:700;padding:1px 5px;border-radius:3px;background:var(--bg-secondary);color:var(--text-secondary);border:1px solid var(--border-color);letter-spacing:0.04em;vertical-align:middle">${t}</span>`;
+            return startHinweis(t, r.strafe === 'box' ? 'Start aus der Boxengasse – Quali-Platz bleibt' : 'Startplatz-Strafe – Quali-Platz bleibt');
+        }
+        // Dasselbe für historische Rennen: Grund aus F1DB_BOXENSTART, leer ohne Boxengassen-Start
+        function boxenstartBadge(raceId, driverId, year) {
+            const f = F1DB_BOXENSTART[raceId];
+            if (!f || !(driverId in f)) return '';
+            return startHinweis('Boxengasse: ' + (boxenstartGrundText(f[driverId], year) || 'Grund nicht bekannt'), 'Start aus der Boxengasse');
         }
 
         // Startaufstellung aus dem Quali: Map driverId → Startplatz 1..n unter den Startern.
@@ -23240,6 +23284,19 @@
                     '⚠️ Aufholjagd angesagt: {driver} muss nach {reason} von P{grid} starten (Quali P{quali}).'
                 ]
             },
+            // Start aus der Boxengasse (r.strafe 'box'), Grund aus r.boxGrund; Altstände ohne Grund nehmen die Zeile ohne {reason}
+            pit_start: {
+                e94: [
+                    '⚠️ {driver} ({team}) startet aus der Boxengasse. Grund: {reason}.',
+                    '⚠️ Der Startplatz P{quali} bleibt leer: {driver} muss aus der Boxengasse los ({reason}).',
+                    '⚠️ {driver} wartet am Ende der Boxengasse, bis das Feld vorbei ist – Quali-Platz {quali} ist dahin.'
+                ],
+                e10: [
+                    '⚠️ Start aus der Boxengasse für {driver} ({team}) – Grund: {reason}.',
+                    '⚠️ {driver} war im Qualifying P{quali}, startet aber aus der Boxengasse ({reason}).',
+                    '⚠️ {driver} nimmt das Rennen aus der Boxengasse auf und muss das ganze Feld vorbeilassen (Quali P{quali}).'
+                ]
+            },
             // Fable-Paket 1b (v0.9.18.25): Regen und rote Flagge. Reine Darstellung – ob es
             // regnet oder rot wird, steht in simulateRace (regenArt, roteFlagge) fest.
             // wet_start: durchgehend nass, direkt nach der Startmeldung.
@@ -24487,6 +24544,11 @@
                 const _start = startaufstellungVon(_qStart, liveRaceState.positions.map(p => p.driver));
                 for (const q of _qStart.results) {
                     if (!q.strafe || !_start.has(q.driver)) continue;
+                    if (q.strafe === 'box') {
+                        addLiveEvent(liveLine('pit_start', { driver: q.name || q.driver, team: q.teamName || '', quali: q.position,
+                            reason: boxenstartGrundText(q.boxGrund, GAME_STATE.currentYear), year: GAME_STATE.currentYear }), 'warning');
+                        continue;
+                    }
                     addLiveEvent(liveLine('grid_penalty', { driver: q.name || q.driver, team: q.teamName || '', quali: q.position,
                         grid: _start.get(q.driver), reason: strafeGrund(q.strafe, GAME_STATE.currentYear), year: GAME_STATE.currentYear }), 'warning');
                 }
@@ -31704,6 +31766,7 @@
                         t: r.time ?? r.lapTime,    // Lap Time (r.lapTime war falsch, Feldname ist r.time)
                         dnpq: r.dnpq ? 1 : undefined,
                         fatal: r.fatal ? 1 : undefined,
+                        boxGrund: r.boxGrund,   // Grund des Boxengassen-Starts, Kürzel aus BOXENSTART_GRUND
                         strafe: r.strafe   // Startplatz-Strafe (Plätze | 'ende' | 'box'), s. startaufstellungVon
                     }))
                 }));
@@ -36005,7 +36068,7 @@
                                     '<td class="p-2 font-bold ' + (isWinner ? 'accent-gold' : 'text-tertiary') + '">' + e.posText + (e.fastestLap ? ' 🟣' : '') + '</td>' +
                                     '<td class="p-2">' +
                                         (e.pole ? '🅿️ ' : '') +
-                                        '<span class="driver-link" onclick="openDriverProfile(\'' + e.driverId + '\')">' + driverName(e.driverId) + '</span>' +
+                                        '<span class="driver-link" onclick="openDriverProfile(\'' + e.driverId + '\')">' + driverName(e.driverId) + '</span>' + boxenstartBadge(raceId, e.driverId, raceYear) +
                                     '</td>' +
                                     '<td class="p-2 text-secondary hidden md:table-cell team-link cursor-pointer" onclick="openTeamProfile(\'' + e.constrId + '\')">' + teamName(e.constrId) + '</td>' +
                                     '<td class="p-2 text-center text-tertiary">' + (e.gridPos || '-') + '</td>' +
@@ -49130,7 +49193,7 @@ Empfohlene Wertebereiche:
                     const posColor = isDNQ || isDNPQ ? 'color:#8A8A8A' : isPole ? '' : 'color:var(--text-tertiary)';
                     return sepRow + `<tr class="border-t border-custom"${rowStyle}>
                         <td class="p-2 font-bold ${isPole ? 'accent-gold' : ''}" style="${posColor}">${_simQualiPos}</td>
-                        <td class="p-2 ${isPole ? 'font-bold' : ''}" style="${nameStyle}"><span class="driver-link" onclick="closeRaceDetail(); openDriverProfile('${driverId}')">${isPole ? '🏁 ' : ''}${getDriverName(driverId)}</span>${guestBadge}${statusBadge}${strafeBadge(r)}${sessionVerletztMarke(r)}</td>
+                        <td class="p-2 ${isPole ? 'font-bold' : ''}" style="${nameStyle}"><span class="driver-link" onclick="closeRaceDetail(); openDriverProfile('${driverId}')">${isPole ? '🏁 ' : ''}${getDriverName(driverId)}</span>${guestBadge}${statusBadge}${strafeBadge(r, null, historicalYear)}${sessionVerletztMarke(r)}</td>
                         <td class="p-2 text-tertiary">${getTeamName(driverId)}</td>
                         ${zeitCell}
                     </tr>`;
@@ -49213,7 +49276,7 @@ Empfohlene Wertebereiche:
 
                 // Strafversetzung: Startplatz und Art als Hinweis hinter dem Namen (Live- und Archivform)
                 const _rdQ = ((qualiResult && (historicalYear ? qualiResult.res : qualiResult.results)) || [])
-                    .map(e => ({ driver: historicalYear ? e.d : e.driver, position: historicalYear ? e.p : e.position, strafe: e.strafe, dnpq: e.dnpq }));
+                    .map(e => ({ driver: historicalYear ? e.d : e.driver, position: historicalYear ? e.p : e.position, strafe: e.strafe, boxGrund: e.boxGrund, dnpq: e.dnpq }));
                 const _rdStart = startaufstellungVon({ results: _rdQ }, results.map(r => historicalYear ? r.d : r.driver));
                 const _rdStrafe = new Map(_rdQ.filter(e => e.strafe).map(e => [e.driver, e]));
 
@@ -49278,7 +49341,7 @@ Empfohlene Wertebereiche:
 
                     return '<tr class="border-t border-custom ' + rowClass + '">' +
                         '<td class="p-2 text-center">' + posCell + '</td>' +
-                        '<td class="p-2 driver-link" onclick="closeRaceDetail(); openDriverProfile(\'' + driverId + '\')">' + getDriverName(driverId) + guestBadgeR + flBadge + ptsBadge + strafeBadge(_rdStrafe.get(driverId), _rdStart.get(driverId)) + '</td>' +
+                        '<td class="p-2 driver-link" onclick="closeRaceDetail(); openDriverProfile(\'' + driverId + '\')">' + getDriverName(driverId) + guestBadgeR + flBadge + ptsBadge + strafeBadge(_rdStrafe.get(driverId), _rdStart.get(driverId), historicalYear) + '</td>' +
                         '<td class="p-2 text-tertiary ' + (getTeamId(driverId) ? 'team-link cursor-pointer' : '') + '" ' + (getTeamId(driverId) ? 'onclick="event.stopPropagation(); openTeamProfile(\'' + getTeamId(driverId) + '\')"' : '') + '>' + (getTeamName(driverId) || r.tmn || r.teamName || '') + '</td>' +
                         zeitCell +
                         '</tr>';
@@ -49533,7 +49596,7 @@ Empfohlene Wertebereiche:
                 }
                 return '<tr class="border-t border-custom ' + (isDNF ? 'opacity-60' : '') + (isW ? ' bg-yellow-900/10' : '') + '">' +
                     '<td class="p-2 font-bold ' + (isW ? 'accent-gold' : 'text-tertiary') + '">' + e.posText + (e.fastestLap ? ' 🟣' : '') + '</td>' +
-                    '<td class="p-2">' + (e.pole ? '🅿️ ' : '') + '<span class="driver-link" onclick="openDriverProfile(\'' + e.driverId + '\')">' + dn(e.driverId) + '</span></td>' +
+                    '<td class="p-2">' + (e.pole ? '🅿️ ' : '') + '<span class="driver-link" onclick="openDriverProfile(\'' + e.driverId + '\')">' + dn(e.driverId) + '</span>' + boxenstartBadge(raceId, e.driverId, raceYear) + '</td>' +
                     '<td class="p-2 text-secondary hidden md:table-cell team-link cursor-pointer" onclick="openTeamProfile(\'' + e.constrId + '\')">' + tn(e.constrId) + '</td>' +
                     '<td class="p-2 text-center text-tertiary">' + (e.gridPos || '–') + '</td>' +
                     raceTimeCell +
