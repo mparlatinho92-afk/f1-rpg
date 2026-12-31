@@ -831,6 +831,12 @@ Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster 
 ## Dev-Modus im Team-Steckbrief — `dev-modus-team.js` (31.12.2026)
 Browser. `node tests/dev-modus-team.js <Spielstand.json> [--bild=Datei.png]`. Setzt Auto-Speed, Zuverlässigkeit und Strategie über die Karte, prüft Vermerke, Abweisen, Zurücksetzen und die Wirkung auf den Startplatz. ~20 s.
 
+## Wer springt ein? — `ersatz-status.js` (31.12.2026)
+
+`SIMCORE_FROM_INDEX=1 node tests/ersatz-status.js [Startjahre] [Sims=4] [Saisons=10] [--faelle] [--verletzte] [--jung] [--real]` (5 Starts × 10 Sims ≈ 1 min, 10 Prozesse zugleich): Ersatz mitten in der Saison nach Status vorher (Cockpit anderswo, Tausch, ohne Cockpit, Vorjahr, früher, Neuling), Stärke des Fahrers und Drittel des Teams, Spiel · F1DB mit derselben Funktion. Dazu nur Spiel: Anlass und Quelle jedes `acquireSeatDriver`-Aufrufs. `--real` nur F1DB, `--faelle` listet Einzelfälle. Seit 31.12.2026 auch Alter und Erfahrung des Ersatzes je Zeitraum und Team-Drittel sowie „verletzt und ersetzt“ (Folgejahr von Verletztem und Vertreter, Karriereende getrennt, Grundlage `verletzungen-faelle.json`); `--verletzte` listet diese realen Fälle, `--jung` Alter und Testfahrer-Status je realem Ersatz. `--not` listet Neulinge, die im Spiel bei Spitzenteams einsprangen. Für Star-Fälle mindestens 10 Sims je Start.
+
+`node tests/testfahrer-real.js [--liste]` (Sekunden, nur F1DB): was aus Testfahrern nach ihrer Testzeit wurde (selbes Team, anderes, keins) und wie viele neue Stammfahrer vorher dort testeten.
+
 ## Karriere aus einem Spielstand — `karriere-dump.js`, `superstar.js` (31.12.2026)
 `node tests/karriere-dump.js <Spielstand.json> <Namensteil>` (Sekunden): je Saison WM-Rang, Team und Ergebnis jedes Rennens mit Lücken, dazu Wechsel mit Grund.
 `node tests/superstar.js <Spielstand.json> <Namensteil> [Saisons=15] [Läufe=3]` (90 Saisons ≈ 1–2 min): simuliert den Stand weiter und hält den Fahrer perfekt. Zählt gefahrene Rennen, Abwerbungen für kurz Ausgefallene und Fahrer, die danach ohne Cockpit sind. Mindestens 6 Läufe, darunter streut es stark.

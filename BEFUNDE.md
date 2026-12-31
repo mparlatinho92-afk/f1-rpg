@@ -6395,6 +6395,77 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 31.12.2026 (7): Neuling beim Spitzenteam nur in der Not (eingebaut) — und was aus Testfahrern wird (`ersatz-status.js`, `testfahrer-real.js`)
+**Nutzer:** Das Spitzenteam-Verbot für Fahrer ohne F1-Erfahrung nur lockern, wenn ein Ersatz nötig ist, und seltener als bei anderen Teams. Testfahrer verraten womöglich, wer als Nächstes ins Team kommt: messen, was nach der Testzeit aus ihnen wird.
+- **Eingebaut** (`acquireSeatDriver`, `NOT_NEULING_SPITZENTEAM` 0,15): Nach Verletzung, Krankheit oder Tod mitten in der Saison, auch nach kurz leerem Cockpit, darf ein Spitzenteam jemanden ohne F1-Start holen. Gelost um das Tier-Ziel, nicht der Schnellste. Nach Entlassungen und zwischen den Saisons bleibt das Verbot.
+- **Neulinge unter dem erzwungenen Ersatz, Spitzenteam / andere** (7 Starts × 20 Sims × 10 Saisons): 1970–89 22 / 36 % · 1990–2009 12 / 44 % · 2010–25 16 / 49 % · ab 2026 36 / 60 % (n 28). Nach Entlassung oder Bewegung bei Spitzenteams 0–1 %.
+- **Abstimmung** (nie F1 gemeldet, vorderes Team-Drittel 1990–2009; real 19 %, n 27): Wert 0 → 5 % · **0,15 → 17 %** · 0,3 → 26 %. Bei 0,3 lagen Spitzenteams 2010–25 fast gleichauf mit den anderen (36 / 38 %), also verworfen.
+- Eingesprungen sind im Spiel gemischte Namen: Hill 1991, Takagi 1997, Grosjean 2006, Norris 2019, aber auch Yoong, Bernoldi, Gounon.
+- **Testfahrer real** (F1DB 2003–2026, 153 Testzeiten ohne gleichzeitiges Stammcockpit, Umbenennungen zusammengefasst). Erstes Stammcockpit binnen 3 Jahren nach der Testzeit:
+
+  | | n | selbes Team | anderes Team | keins |
+  |---|---|---|---|---|
+  | alle | 121 | 22 % | 17 % | 60 % |
+  | noch nie F1 | 95 | 22 % | 18 % | 60 % |
+  | mit F1-Erfahrung | 26 | 23 % | 15 % | 62 % |
+  | 2003–2009 | 41 | 12 % | 20 % | 68 % |
+  | 2010–2021 | 64 | 30 % | 19 % | 52 % |
+  | ab 2022 (Pflicht-Freitage) | 16 | 19 % | 6 % | 75 % |
+
+  17 % sprangen in der Testzeit selbst ein (mit F1-Erfahrung 38 %, ohne 12 %). Umgekehrt: Von 78 ersten Stammcockpits 2004–2026 gingen 24 (31 %) an einen Testfahrer desselben Teams aus den zwei Jahren davor.
+- **Lesart:** Ein Testfahrer ist ein Hinweis, keine Ankündigung: drei von fünf bekommen nichts.
+- ⚠ **Messfallen:** F1DB kennt nur Testfahrer mit Einsatz am Rennwochenende; reine Werkstester (Badoer, Gené bei Ferrari) fehlen, deren Quote dürfte niedriger liegen. Red Bull und das Schwesterteam zählen als zwei Teams.
+- **Gegenprobe:** Ticker-Parität 40/40, `indy-500-vs-gp.js` grün, Seitenstart ohne pageerror. Star-Fälle als Ersatz im größeren Lauf 2,8 je 100 Saisons (real 1,8, vor `_keinStar` 7,0).
+
+### 31.12.2026 (6): Ersatzfahrer nach Alter, Testfahrer, und ob ein Vertreter den Verletzten verdrängt (`ersatz-status.js`, Messung, Code unverändert)
+**Nutzer:** feiner: Alter des Ersatzes (Badoer 2009 als Routinier, junges Talent, oft der offizielle Testfahrer); ersetzt ein überzeugender Vertreter den Verletzten dauerhaft? Nur Fälle, in denen der Ersetzte wirklich verletzt war und kein verletzungsbedingtes Karriereende bekannt ist. 8 Starts × 10 Sims × 10 Saisons, Stand mit `_keinStar`.
+- **Alter** (Ersatz ohne laufendes Cockpit, real / Spiel, Team-Drittel nach Startplatz):
+
+  | Zeitraum, Team | n real | Median | ≤ 24 | ≥ 33 | Neuling (≤ 25 J., ≤ 3 Meldungen) |
+  |---|---|---|---|---|---|
+  | 1970–89 vorderes | 36 | 30 / 31 | 14 / 10 % | 36 / 40 % | 11 / 9 % |
+  | 1970–89 hinteres | 87 | 29 / 28 | 9 / 23 % | 21 / 20 % | 15 / 25 % |
+  | 1990–2009 vorderes | 27 | 29 / 30 | 22 / 14 % | 33 / 33 % | **22 / 5 %** |
+  | 1990–2009 mittleres | 34 | 26 / 28 | 29 / 24 % | 24 / 19 % | 35 / 21 % |
+  | 1990–2009 hinteres | 50 | 27 / 27 | 24 / 33 % | 16 / 10 % | 36 / 35 % |
+  | 2010–25 hinteres | 21 | 25 / 24 | 48 / 53 % | 29 / 16 % | 43 / 51 % |
+
+  Routiniers trifft das Spiel. Es fehlt das junge Talent beim Spitzenteam ab 1990: real Schumacher 1991 (Jordan und Benetton), Zanardi 1991, Coulthard 1994, Magnussen 1995, Vettel 2007, Bearman 2024 (7 von 31). Im Spiel sperrt die Regel „Top-Team nie Debütant, Pool nur mit F1-Starts" (Nutzer 06.12.2026) genau diese Fälle. ⚠ 2010–25 vorn und in der Mitte nur 4 und 9 reale Fälle.
+- **Testfahrer:** ab 2003 waren 29 von 68 Ersatzleuten von außen (43 %) laut F1DB im selben oder im Vorjahr Testfahrer desselben Teams. **Untergrenze:** F1DB führt Testfahrer erst ab 2003 und nur, wer am Rennwochenende fuhr; Badoer (Ferrari) fehlt dort. Im Spiel kennt der Pool eine Gruppe „Testfahrer", aber ohne Team: Der Ersatz wird nach Tempo gelost, nie nach Zugehörigkeit.
+- **Verdrängt der Vertreter den Verletzten?** Grundlage `verletzungen-faelle.json`; Karriereende getrennt, gezählt nur, wer danach nachweislich wieder fuhr. Verdrängt = im Folgejahr sitzt der Vertreter im Team, der Verletzte nicht mehr.
+
+  | | n | verdrängt | beide im Team |
+  |---|---|---|---|
+  | real, überzeugt | 10 | 0 | 2 (Patrese/Mansell 1988, Vandoorne/Alonso 2017) |
+  | real, nicht überzeugt | 28 | 2 (beide Lotus: H. Taylor 1961, T. Taylor 1963) | 0 |
+  | Spiel, überzeugt, zwei Läufe | 153 / 164 | 5 / 9 % | 1 / 4 % |
+  | Spiel, nicht überzeugt, zwei Läufe | 245 / 258 | 3 / 7 % | 1 / 2 % |
+
+  Ab 1964 real kein Fall. Ein überzeugender Vertreter bekommt real eher anderswo ein Cockpit (5 von 10; Spiel 34 %): Salo, Vettel, Brundle, Arnoux. Kommt der Verletzte nicht wieder, behält der überzeugende Vertreter den Platz real in 3 von 5, im Spiel in 38 % (n 21). Das Spiel liegt im Rahmen, kein Eingriff.
+- ⚠ **Messfallen:** Die Fall-Liste ist unvollständig (Panis 1997 fehlt). Ganley 1974 ist falsch zugeordnet: Lücke bei March, verletzt bei Maki. Er zählt unter „nicht wieder gefahren".
+
+### 31.12.2026 (5): Wer wird mitten in der Saison als Ersatz geholt? — kein Star mehr abwerbbar (`ersatz-status.js`, eingebaut)
+**Nutzer:** „Stars werden mitten in der Saison abgeworben" angehen; prüfen, wie oft je Fahrerstärke, Teamstärke und Status (z. B. Nicht-F1-Fahrer) jemand als Ersatz geholt wird.
+- **Messung:** Spiel und F1DB mit derselben Funktion, ohne Indy 500; 10 Sims × 10 Saisons je Start 1970–2010. Ersatz = ein Stammfahrer fehlt beim Konstrukteur, ein dort in dieser Saison neuer Fahrer meldet. Stark = oberstes Fünftel der Stammfahrer nach Pace.
+- **Status, 1970er–2010er zusammen (Summe der Jahrzehnt-Raten), real / Spiel vorher:** Cockpit anderswo 12 / 19 % · diese Saison schon gefahren, ohne Cockpit 12 / 10 % · letzte Meldung Vorjahr 27 / 25 % · davor 11 / 13 % · nie F1 gemeldet 38 / 33 %. Die Mischung stimmt grob.
+- **Fahrer mit Cockpit anderswo, Fälle je 100 Saisons ab 1970 (in Klammern Drittel des neuen Teams 1. / 2. / 3.):**
+
+  | | oberstes Fünftel | bis Mitte | untere Hälfte |
+  |---|---|---|---|
+  | real (42 Fälle, 56 Saisons) | 1,8 (1,8 / 0 / 0) | 14,3 (10,7 / 1,8 / 1,8) | 58,9 (8,9 / 28,6 / 21,4) |
+  | vorher | 7,0 (4,2 / 2,4 / 0,4) | 14,6 (4,6 / 7,4 / 2,6) | 70,2 (7,2 / 25,8 / 37,2) |
+  | S kein Star, als Variante | 1,8 (1,0 / 0,6 / 0,2) | 15,2 (7,0 / 6,2 / 2,0) | 72,0 (6,2 / 27,6 / 38,2) |
+  | L wie S, dazu Los um das Tier-Ziel statt der drei Schnellsten | 3,0 (1,4 / 0,8 / 0,8) | 13,0 (5,0 / 5,4 / 2,6) | 77,6 (9,2 / 34,0 / 34,4) |
+  | **eingebaut (= S)** | 1,8 (1,2 / 0,6 / 0,0) | 17,2 (7,8 / 8,0 / 1,4) | 71,0 (7,4 / 30,0 / 33,6) |
+
+- **Ursache:** `acquireSeatDriver` loste beim Abwerben unter den drei Schnellsten aus deutlich schwächeren Teams. Von 7,0 Star-Fällen kamen 4,4 daher. Real holen Spitzenteams Fahrer des oberen Mittelfelds: Johansson 1985, Patrese 1987, Moreno 1990, Morbidelli 1991, Herbert 1994.
+- **Eingebaut:** `_keinStar` — mitten in der Saison ist das oberste Fünftel nach Pace nicht abwerbbar. Zahl der Abwerbungen bleibt (76 → 79 in 500 Saisons). Zwischen den Saisons unverändert.
+- **L verworfen:** Es bringt weniger Mittelfeldfahrer in Spitzenteams (2,2 statt 4,2 aus dem Abwerben), real sind es gerade diese.
+- **„Real 0" (29.12.2026) gilt für 1975–84 nach `star-wechsel.js`; über 1970–2025 ist es 1 Fall:** Peterson 1976, Lotus → March. ⚠ Ein Fall in 56 Saisons: die reale Rate ist unsicher, dass 1,8 genau trifft, ist Zufall.
+- **Gegenprobe** `star-wechsel.js 1975,1995 8 10`: 1975–84 4,1 → 2,6 %, 1995–2004 0 → 0,3 % (Rauschen), über das Abwerben 0 Fälle. Ticker-Parität 40/40. `superstar.js` (2287): 99,3 % der Rennen gefahren.
+- **Nebenbei, nicht geändert:** Ersatz insgesamt je 100 Cockpit-Saisons real / Spiel vorher: 1950er 99 / 91 · 1960er 89 / 93 · 1970er 68 / 41 · 1980er 28 / 27 · 1990er 32 / 17 · 2000er 21 / 10 · 2010er 12 / 7 · 2020er 15 / 8. Es fehlen vor allem Neulinge und Vorjahresfahrer. Real gab es in den 2010ern/20ern vor allem Tausche im selben Konzern (Red Bull), im Spiel fast keine; dort gehen dafür schwache Fahrer zu Teams des hinteren Drittels.
+- ⚠ **Messfalle:** `Bewegung` in der Ausgabe heißt nur „nicht abgeworben", darin steckt auch, wer entlassen und gleich woanders eingestellt wurde.
+
 ### 31.12.2026 (4): Pole und Sieg passen nicht zusammen — zwei Ursachen (`pole-sieg.js`, `superstar.js`, Sonderrunde halbiert, Erfahrung verworfen)
 **Nutzer:** Delia hat zu wenige Poles für seine Siege; sind Qualis auch bei den anderen unrealistisch? Spielstand 2028: 25 Poles, 39 Siege (0,64 je Sieg).
 - **Real** (F1DB 1980–2025, 28 Fahrer-Saisons mit ≥ 40 % Siegen): 0,92 Poles je Sieg, Spanne 0,29–1,86. Einzelne Dominanzjahre liegen wie Delia: Schumacher 2004 0,62, Verstappen 2023 0,68. Über drei Saisons ist 0,64 trotzdem niedrig.
