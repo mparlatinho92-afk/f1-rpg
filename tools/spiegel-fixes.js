@@ -18,6 +18,7 @@
  *   node tools/spiegel-fixes.js            Status: ist das Sheet aktuell? Link
  *   node tools/spiegel-fixes.js --zeilen   Werte fuer batch_clear_values + update_values erzeugen, Pfad ausgeben
  *   node tools/spiegel-fixes.js --uebernehmen <datei.json>   Zeilen aus dem Sheet in FIXES_OFFEN.md uebernehmen
+ *   node tools/spiegel-fixes.js --konzepte <datei.json>   Blatt „Konzepte" auf Einträge des Nutzers prüfen (nur Bericht)
  *   node tools/spiegel-fixes.js --fertig [sheetId]   gespiegelten Stand eintragen
  *   node tools/spiegel-fixes.js --seit     Versionen seit dem letzten Abgleich mit Changelog-Punkten (manage-v Schritt 8)
  *   node tools/spiegel-fixes.js --geprueft   Abgleich gegen die aktuelle VERSION in FIXES_OFFEN.md eintragen
@@ -40,6 +41,10 @@
  * Abschnitt „✚ Aus dem Sheet – ungeprüft" der Markdown-Datei. Erst dann wird
  * ueberschrieben. Eine Aenderung nur hinten im Punkt-Text (nach Zeichen 30) oder
  * nur am Bereich erkennt die Formel nicht.
+ * Blatt „Konzepte" hat keine Spalte „Prüfen" (Anlass 31.12.2026: 1.100 Zeichen des Nutzers zur dynamischen
+ * Team-Aktivität standen nur dort, eine volle Spiegelung hätte sie gelöscht). --fertig merkt sich je Zeile
+ * einen Hash, --konzepte vergleicht den Abzug damit und nennt neue, geänderte und fehlende Zeilen. Eintragen
+ * muss Claude sie von Hand an der passenden Stelle in FIXES_OFFEN.md.
  * ⚠ Das Sheet steht auf de_DE: Formeln brauchen „;" als Trenner, auch ueber die API.
  *   Mit „," und Array-Literal {…} kam #ERROR! (gemessen 12.10.2026). F1/F2 schreibt
  *   Die Spiegelung schreibt F nie (sie leert nur A2:E). Formel in F1:
@@ -267,6 +272,38 @@ function uebernehmen(datei) {
     console.log('Übernommen: ' + punkte.length + ' Zeile(n) → „' + SHEET_ABSCHNITT.slice(3) + '"');
 }
 
+// ---------------------------------------------------------------- Blatt „Konzepte" prüfen
+const konzeptText = r => [r[0], r[1]].map(t => String(t ?? '').replace(/\s+/g, ' ').trim()).join(' | ');
+const konzeptHashes = md => zuZeilen(md).konzepte.map(r => hashVon(konzeptText(r)));
+
+function konzepteAbgleich(datei) {
+    const gespiegelt = leseStand().konzepte;
+    if (!gespiegelt) { console.error('Kein Merker für „Konzepte" – erst nach einem --fertig prüfbar. Von Hand vergleichen.'); return 1; }
+    let sheet = JSON.parse(fs.readFileSync(datei, 'utf8'));
+    if (sheet.length && sheet[0] && sheet[0][0] === 'Thema') sheet = sheet.slice(1);
+    sheet = sheet.filter(r => r && konzeptText(r) !== ' | ');
+    if (!sheet.length) { console.error('Der Abzug enthält keine Zeilen – falscher Bereich? Erwartet: Konzepte!A:B'); return 1; }
+    const quelle = zuZeilen(fs.readFileSync(QUELLE, 'utf8')).konzepte.map(konzeptText);
+    // Bekannt ist, was zuletzt gespiegelt wurde oder schon in der Quelle steht (gerade übernommen)
+    const bekannt = new Set([...gespiegelt, ...quelle.map(hashVon)]);
+    const fremd = sheet.map(konzeptText).filter(t => !bekannt.has(hashVon(t)));
+    const da = new Set(sheet.map(r => hashVon(konzeptText(r))));
+    const fehlt = quelle.filter(t => gespiegelt.includes(hashVon(t)) && !da.has(hashVon(t)));
+    const gleichVorn = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+    for (const t of fremd) {
+        // nächstliegende Zeile der Quelle: gleiches Thema, längster gemeinsamer Anfang
+        const thema = t.slice(0, t.indexOf(' | ') + 3);
+        const alt = quelle.filter(q => q.startsWith(thema)).sort((a, b) => gleichVorn(b, t) - gleichVorn(a, t))[0];
+        const n = alt ? gleichVorn(alt, t) : 0;
+        if (n < thema.length + 20) { console.log('NEU im Sheet: ' + t); continue; }
+        console.log('GEÄNDERT im Sheet: ' + t.slice(0, 80) + ' …\n  ab Zeichen ' + n + ', Sheet:  ' + t.slice(n) + '\n  ab Zeichen ' + n + ', Quelle: ' + (alt.slice(n) || '(Ende)'));
+    }
+    for (const t of fehlt) console.log('FEHLT im Sheet (gelöscht oder umgeschrieben): ' + t.slice(0, 160));
+    console.log(fremd.length ? fremd.length + ' Zeile(n) wörtlich in FIXES_OFFEN.md übernehmen, dann erst spiegeln.'
+        : 'Keine eigenen Einträge im Blatt „Konzepte".');
+    return fremd.length ? 2 : 0;
+}
+
 // ---------------------------------------------------------------- Modi
 const arg = process.argv[2] || '';
 
@@ -290,6 +327,7 @@ if (arg === '--hook') {
                         + `${stand.sheetId || '<sheetId>'} mit get_values Fixes!A:F lesen, den kompletten Abzug (mit Kopfzeile) `
                         + 'als JSON-Array in eine Datei schreiben und `node tools/spiegel-fixes.js --uebernehmen <datei>` (rechnet neu/geändert selbst nach) — '
                         + 'auch wenn die Markdown-Datei sonst unveraendert ist. '
+                        + 'Ebenso Konzepte!A:B lesen und `node tools/spiegel-fixes.js --konzepte <datei>` ausfuehren; gemeldete Ergaenzungen des Nutzers woertlich in FIXES_OFFEN.md uebernehmen. '
                         + 'Ebenso den Reiter Datenquellen!A:G lesen und `node tools/spiegel-daten.js --abgleich <datei>` ausfuehren; Eintraege des Nutzers in DATENQUELLEN.md uebernehmen. '
                         + '(2) `node tools/spiegel-fixes.js --seit` zeigt die Changelog-Punkte der neuen Versionen: '
                         + 'jeden gegen die offenen Punkte (❌ ◐ ❔ ✚) halten; nur mit Beleg im Code auf ✅ setzen und die Version dazuschreiben. '
@@ -312,6 +350,7 @@ if (arg === '--hook') {
                     + 'Ablauf: (0) ZUERST mit get_values Fixes!A:F lesen, den kompletten Abzug (mit Kopfzeile) als JSON-Array '
                     + 'in eine Datei schreiben und '
                     + '`node tools/spiegel-fixes.js --uebernehmen <datei>` ausfuehren — sonst gehen Eintraege des Nutzers verloren. '
+                    + 'Ebenso Konzepte!A:B lesen und `node tools/spiegel-fixes.js --konzepte <datei>` ausfuehren; gemeldete Ergaenzungen des Nutzers woertlich in FIXES_OFFEN.md uebernehmen. '
                     + '(1) `node tools/spiegel-fixes.js --zeilen` ausfuehren, (2) im Sheet '
                     + `${stand.sheetId || '<sheetId>'} mit Google Sheets batch_clear_values die Bereiche "leeren" leeren, `
                     + 'dann update_values mit "fixes" und "konzepte" aus der erzeugten Datei, '
@@ -360,6 +399,9 @@ if (arg === '--hook') {
 } else if (arg === '--uebernehmen') {
     if (!process.argv[3]) { console.error('Aufruf: --uebernehmen <datei.json>'); process.exit(1); }
     uebernehmen(process.argv[3]);
+} else if (arg === '--konzepte') {
+    if (!process.argv[3]) { console.error('Aufruf: --konzepte <datei.json>'); process.exit(1); }
+    process.exitCode = konzepteAbgleich(process.argv[3]);
 } else if (arg === '--fertig') {
     const alt = leseStand();
     const id = process.argv[3] || alt.sheetId;
@@ -368,7 +410,8 @@ if (arg === '--hook') {
         sheetId: id,
         link: sheetLink(id),
         hash: hashVon(fs.readFileSync(QUELLE, 'utf8')),
-        gespiegelt: new Date().toISOString()
+        gespiegelt: new Date().toISOString(),
+        konzepte: konzeptHashes(fs.readFileSync(QUELLE, 'utf8'))
     };
     fs.writeFileSync(STAND, JSON.stringify(stand, null, 2) + '\n', 'utf8');
     console.log('Eingetragen: ' + stand.link);
