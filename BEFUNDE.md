@@ -6409,7 +6409,42 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 - **Ursache:** Die Quali-Auto-Decke (carSpeed − Kundenabschlag + 4, darüber Reststeigung 0,18, seit v0.9.21.138) liegt für ein Auto unter dem Feldmittel fast immer unter der Fahrerleistung: Dort zählt ein Pace-Punkt nur 0,25 × 0,18. Je größer der Spread einer Ära, desto mehr Autos fallen darunter, desto flacher das Duell. Die Steigung fällt mit dem Spread (alt 17 → 0,0103, heute 30 → 0,0066; 1990er in beiden 33 → 0,0055). Ohne Decke sind alle Jahrzehnte zu stark (1,1–1,6 × real), die Reihenfolge der Dekaden bleibt.
 - **Negativergebnis Quali-Rauschen:** `ERA_QUALI_STREUUNG` (ab 2000 × 0,6) bewegt die Steigung kaum (00er 0,0085 → 0,0080).
 - **Die Ziel-Steigung passt** (`auto-bremse.js`, beide angekommen): 0,0100 / 0,0090 / 0,0116 / 0,0087 / 0,0088 · 0,0097 / 0,0103 / 0,0111 / 0,0090 / 0,0098. Zu schwach ist nur der Startplatz.
-- ⚠ **Zielkonflikt:** `ERA_TEAM_SPREAD` ist am Punkteanteil des schwachen Drittels abgestimmt (28.12.2026 (6)), die Quali-Decke an den Podien der hinteren Mitte (28.12.2026 A/B). Beide wieder zu lockern, kostet dort. Ein Hebel nur für das Duell wäre ein Spielraum der Decke, der mit dem Spread der Ära wächst; nicht gemessen.
+- ⚠ **Zielkonflikt:** `ERA_TEAM_SPREAD` ist am Punkteanteil des schwachen Drittels abgestimmt (28.12.2026 (6)), die Quali-Decke an den Podien der hinteren Mitte (28.12.2026 A/B). Beide wieder zu lockern, kostet dort. Ein Hebel nur für das Duell wäre ein Spielraum der Decke, der mit dem Spread der Ära wächst; siehe Fortsetzung.
+
+**Fortsetzung (Nutzer „ja messe weiter“), Varianten per `SIMCORE_PATCH`, Startplatz-Steigung Spiel (real wie oben; 50er 0,0110 · 60er 0,0146 · 70er 0,0125):**
+
+| | 50er | 60er | 70er | 80er | 90er | 00er | 10er | 20er |
+|---|---|---|---|---|---|---|---|---|
+| heute (Spielraum 4) | 0,0099 | 0,0092 | 0,0082 | 0,0066 | 0,0054 | 0,0085 | 0,0075 | 0,0082 |
+| Spielraum 8 | 0,0107 | 0,0098 | 0,0095 | 0,0080 | 0,0069 | 0,0119 | 0,0094 | 0,0097 |
+| Spielraum 12 | 0,0106 | 0,0108 | 0,0102 | 0,0099 | 0,0087 | 0,0134 | 0,0117 | 0,0124 |
+| Spielraum 16 | 0,0117 | 0,0118 | 0,0111 | 0,0106 | 0,0099 | 0,0136 | 0,0130 | 0,0131 |
+| Reststeigung 0,4 / 0,6 | | | | 0,0081 / 0,0092 | 0,0076 / 0,0086 | 0,0104 / 0,0110 | 0,0088 / 0,0102 | 0,0099 / 0,0109 |
+| Spielraum je Ära {80: 12, 00: 5, 20: 9} | | | | 0,0097 | 0,0086 | 0,0097 | 0,0078 | 0,0107 |
+| **Decke auf Team-Ø, Abstand × 0,25** | 0,0101 | 0,0126 | 0,0106 | 0,0110 | 0,0111 | 0,0118 | 0,0109 | 0,0119 |
+| **dto. Abstand × 0,20** | 0,0089 | 0,0119 | 0,0087 | 0,0089 | 0,0094 | 0,0097 | 0,0092 | 0,0100 |
+| dto. Abstand × 0,175 | 0,0072 | 0,0106 | 0,0074 | 0,0083 | 0,0082 | 0,0087 | 0,0084 | 0,0090 |
+
+- **Negativergebnis Spielraum je Ära:** Das Duell trifft (±0,0005), aber die Auto-Bremse geht verloren (`podien-herkunft.js`, 6 Läufe, heute → Tabelle {50: 8, 60: 16, 80: 12, 00: 5, 20: 9} · real). 1980–99: Starter „vorn“ je Rennen 4,24 → 2,40 · 4,74 (der Gewinn aus v0.9.21.143 wäre weg), M-hint-Podien 0,20 → 0,43 · 0,18. 2000–25: M-hint-Podien 0,19 → 0,24 · 0,15. Ein lockerer Spielraum bremst den starken Fahrer gegen das ganze Feld nicht mehr, nicht nur gegen den Teamkollegen.
+- **Decke auf den Team-Durchschnitt:** Die Decke staucht die Leistung mit der Ø-Pace des Teams (`activeDrivers` derselben Mannschaft). Der Abstand zum Teamkollegen (Pace − Team-Ø) × 0,25 kommt danach ungestaucht dazu, mit Faktor w. Getrennt wird damit Auto/Team gegen Feld (gebremst) und Fahrer gegen Teamkollege (voll).
+- **w = 0,8 (Abstand zählt 0,20) trifft 1980–2025** auf ±0,0011, das Jahrzehnt-Muster ist weg. `auto-bremse.js` (6 Läufe) bestätigt: 0,0090 / 0,0092 / 0,0098 / 0,0087 / 0,0099. Ziel-Steigung 0,0101 / 0,0099 / 0,0118 / 0,0097 / 0,0101 · 0,0097 / 0,0103 / 0,0111 / 0,0090 / 0,0098.
+- **Auto-Bremse mit w = 0,8** (heute → w 0,8 · real): 1980–99 Starter „vorn“ 4,24 → 4,19 · 4,74, M-hint-Podien 0,20 → 0,25 · 0,18. 2000–25 Starter „vorn“ 3,28 → 3,50 · 3,23, M-hint-Podien 0,19 → 0,18 · 0,15. Preis: +0,05 M-hint-Podien 1980–99 (w 0,7 und 1,0 genauso 0,25; ein Lauf à 6 Sims).
+- **Rest vor 1980:** 50er 0,0089, 70er 0,0087 bleiben zu schwach (real 0,0110 / 0,0125), 60er 0,0119 · 0,0146. ⚠ Vor 1970 zählen im Spiel Kundenwagen als Teamkollegen, real der Meldebewerber.
+- **Beobachtung:** Der Schnellere steht im Spiel öfter vorn als real, bei gleicher Steigung (w 0,8: bei ≥ 8 Pace 83–89 · 73–81 %, bei 4–7 Pace 71–76 · 52–66 %). Das Duell ist im Spiel weniger zufällig, das war schon vorher so (heute 78–87 %).
+- **Eingebaut (Nutzer „1“), w = 0,8, eine Stelle in `simulateQualifying`, für v0.9.21.145.** Ticker-Parität 40/40. `vakuum-batch --alle 2 5 --regen --quali`, v.144 → neu:
+
+| | v.144 | neu | real |
+|---|---|---|---|
+| schwaches Drittel, Spiel − real (Ø Betrag) | −0,10 (1,43) | +0,12 (1,37) | |
+| starkes Drittel, Spiel − real (Ø Betrag) | −2,88 (4,79) | −2,98 (5,49) | |
+| Punktefahrer Ø Betrag | 1,55 | 1,65 | |
+| Ø Spearman (Rauschgrenze) | 0,831 (0,845) | 0,836 (0,841) | |
+| Start→Ziel trocken / durchgehend nass | 0,766 / 0,715 | 0,763 / 0,727 | |
+| Punkte % Auto mittel, Fahrer schwach | 15,4 | 13,6 | 13,7 |
+| Punkte % Auto schwach, Fahrer stark | 24,2 | 25,7 | 24,6 |
+| Punkte % Auto mittel, Fahrer stark | 40,6 | 40,6 | 39,5 |
+
+  Alles im Rauschen eines Laufs; der schwache Fahrer im mittleren Auto trifft jetzt genau.
 
 ### 30.12.2026 (2): Zu wenige Autos aus Spitzenteams 1980–99 — der Exponent der Team-Pyramide (umgesetzt v0.9.21.143)
 **Nutzer:** „1980–99 zu wenige Autos aus Spitzenteams vorn“ angehen (Rest aus 28.12.2026 (6), Zeile 27). Gemessen auf v0.9.21.142.
