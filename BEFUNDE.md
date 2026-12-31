@@ -6395,6 +6395,74 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 31.12.2026 (4): Pole und Sieg passen nicht zusammen — zwei Ursachen (`pole-sieg.js`, `superstar.js`, Sonderrunde halbiert, Erfahrung verworfen)
+**Nutzer:** Delia hat zu wenige Poles für seine Siege; sind Qualis auch bei den anderen unrealistisch? Spielstand 2028: 25 Poles, 39 Siege (0,64 je Sieg).
+- **Real** (F1DB 1980–2025, 28 Fahrer-Saisons mit ≥ 40 % Siegen): 0,92 Poles je Sieg, Spanne 0,29–1,86. Einzelne Dominanzjahre liegen wie Delia: Schumacher 2004 0,62, Verstappen 2023 0,68. Über drei Saisons ist 0,64 trotzdem niedrig.
+- **Ursache 1, das ganze Feld: die Sonderrunde** (6 % je Fahrer, bis +12 Punkte, nach der Auto-Decke, bei 22 Autos gut eine je Qualifying). Start 2000, 26 Saisons, je 2 × 5 Sims mit Regen, beide Läufe:
+
+  | | heute | halb (6 %, bis +6) | ohne | real |
+  |---|---|---|---|---|
+  | Polesetter je Saison 2010er | 6,1 / 6,4 | 5,1 / 4,7 | 4,7 / 4,8 | 4,3 |
+  | Polesetter je Saison 2020er | 5,7 / 6,0 | 4,6 / 4,6 | 4,3 / 4,1 | 5,0 |
+  | Pole → Sieg 2000er | 36 / 36 % | 39 / 39 % | 40 / 41 % | 49 % |
+  | Pole → Sieg 2010er | 47 / 44 % | 51 / 53 % | 51 / 51 % | 50 % |
+  | Pole → Sieg 2020er | 49 / 43 % | 54 / 49 % | 51 / 52 % | 56 % |
+  | Außenseiter-Poles 2010er (Ø Quali-Platz > 8) | 5 / 6 % | 1 / 1 % | 1 / 1 % | 2 % |
+  | bester Fahrer, Anteil Poles 2010er | 43 / 40 % | 46 / 54 % | 53 / 51 % | 52 % |
+
+  „Halb" trifft am besten; „ohne" hat 2020 ff. zu wenig Polesetter. In den 2000ern stimmt die Zahl der Polesetter schon heute (6,0 · 5,7), halb läge darunter (4,9 / 5,0). Vor 2000 (3–4 Sims, nur trocken) zeigt sich dieselbe Richtung: Außenseiter-Poles 1970er 22 → 13 % · 7 %, 1980er 12 → 7 % · 6 %.
+- **Ursache 2, nur Fahrer mit hoher Erfahrung:** Erfahrung zählt im Rennen (× 0,15), im Qualifying nicht. Delia hat 100. `superstar.js … Delia 8 8`, Poles je Sieg: heute 0,63 / 0,64 / 0,46 · Erfahrung im Rennen fest 75: **0,84 / 0,79** · Erfahrung (gegen 75) auch im Qualifying: 0,99 / 0,78.
+- **Negativergebnisse für Delia:** ohne Sonderrunde 0,64 · Quali-Decke Reststeigung 0,4: 0,51 · ohne Quali-Decke 0,71 · Auto-Form im Quali 3 statt 7: 0,47 / 0,58. Keine davon erklärt sein Verhältnis.
+- ⚠ **Messfallen:** `superstar.js` streut stark (Poles bei gleichem Code 157–278 auf 1440 Rennen), nur das Verhältnis vergleichen. Die reale Seite hat je Jahrzehnt höchstens 9 Seriensieger-Saisons.
+- **Eingebaut (Nutzer 31.12.2026):** `QUALI_SONDERRUNDE` = 6 %, Höchstbonus 12 → **6**. Schlussmessung mit Regen, vorher → nachher · real (ab 2000 je 6 Sims, davor je 5):
+
+  | | 1970er | 1980er | 1990er | 2000er | 2010er | 2020er |
+  |---|---|---|---|---|---|---|
+  | Polesetter je Saison | 7,0 → 6,5 · 5,6 | 6,4 → 5,7 · 5,8 | 5,3 → 4,9 · 4,2 | 5,7 → 5,0 · 5,7 | 6,3 → 5,1 · 4,3 | 5,7 → 4,8 · 5,0 |
+  | Außenseiter-Poles % | 22 → 15 · 7 | 12 → 9 · 6 | 5 → 2 · 2 | 5 → 2 · 6 | 6 → 1 · 2 | 3 → 1 · 3 |
+  | Pole → Sieg % | 30 → 28 · 37 | 29 → 29 · 28 | 35 → 33 · 43 | 37 → 39 · 49 | 45 → 50 · 50 | 47 → 50 · 56 |
+
+- **Negativergebnis: Erfahrung auch im Qualifying** ((Erfahrung − 75) × 0,05 / 0,10, zusätzlich zum halben Bonus) — verworfen. Seriensieger 2010er 1,04 / 1,11 Poles je Sieg · 0,94 und 2020er 1,24 / 1,22 · 0,73; ohne Erfahrung 0,98 / 0,98. Teamkollegen-Duell 1990er 0,0104 / 0,0105 · 0,0089 und 2000er 0,0109 / 0,0108 · 0,0092 (ohne 0,0094 / 0,0097). Delia 0,72 / 0,79 gegen 0,67 im selben Durchgang.
+- **Gegenprüfung des Einbaus** (je 5 Sims, vorher → nachher · real): Duell 1980er–2020er 0,0092 / 89 / 102 / 86 / 95 → 0,0095 / 94 / 97 / 95 / 102 · 0,0100 / 89 / 92 / 81 / 106. Podien der hinteren Mitte 1980–99 0,25 → 0,22 · 0,18, 2000–25 0,18 → 0,16 · 0,15. Ticker-Parität 40/40, Indy-Wächter grün.
+- **Delia nachher:** 0,62 Poles je Sieg (4 Läufe, 1557 / 2506) gegen 0,55 (3 Läufe, 931 / 1691). Der Rest ist seine Erfahrung von 100, die nur im Rennen zählt.
+- **Einordnung (Nutzer):** Delia und Marciniak haben Erfahrung 100 ab dem ersten Rennen, für die Erfahrung sind sie schlechte Beispiele. Die Ablehnung stützt sich auf das ganze Feld (Seriensieger, Teamkollegen-Duell), nicht auf sie.
+- **Poles in den Historien** (`historie-poles.js`): Fahrer-, Team- und Junior-Historie zeigten „P“ = Podien und keine Poles. Jetzt Siege / Podien / Poles / Punkte, am Handy S / Pod / Pole / Pkt. Echte Jahre aus F1DB, gespielte aus dem WM-Stand (Fahrer) bzw. den Quali-Ergebnissen (Team, `teamStandings.poles` wird nie gezählt). ⚠ Eine Pole mit Nichtstart zählt mit: Delia 2026 7, davon Kanada ohne Start; die 25 oben zählen nur gestartete Rennen.
+- **Rest:** 2000er zu wenige Außenseiter-Poles und Polesetter, Pole → Sieg vor 1980, in den 1990ern und 2000ern weiter zu niedrig.
+
+### 31.12.2026 (3): Bewertung und Ansehen haben im besten Auto eine Decke (`bewertung-decke.js`, Messung, kein Fix)
+**Nutzer:** zweiter Test mit perfektem Fahrer, Pietro Delia, Spielstand 2028 (Start 2025, McLaren von Hand auf 100/100/100).
+- **Stammplatz in Ordnung:** 68 von 69 Rennen, der eine Ausfall ist ein Nichtstart (Kanada 2026). Drei Titel, 39 Siege.
+- **`superstar.js … 15 6`:** neu 1703/1739 Rennen (97,9 %), alt 2009/2034 (98,8 %). Abwerbungen für kurz Ausgefallene 0 gegen 4, danach ≥ 3 Rennen ohne Cockpit 0 gegen 4. ⚠ **Messfalle:** Die Rennquote trennt alt und neu in diesem Stand nicht, weil es 2028 noch viele echte Fahrer gibt; der Fehler aus (2) braucht eine Welt aus generierten Fahrern. Die Lücken im neuen Stand stammen von eigenen Verletzungen (11/23 und 9/22), ein Lauf endete danach vorzeitig (77 statt 90 Saisons).
+- **Auffällig:** Weltmeister 2025–27, aber Bewertung 53 / 49 / 64 und Ansehen fallend 71 → 69 → 68. Norris bekam 2026 als WM-Sechster im RB 67 / 71.
+- **Ursache:** Gewertet wird Erwartung (Mitte des Team-Blocks) minus Ergebnis. Im besten Auto liegt die Erwartung schon bei Platz 1,5, mehr als Platz 1 geht nicht. Wer bei 11 Teams jede Pole, jeden Sieg und jedes Teamduell holt:
+
+  | Rang des Autos bzw. Teams | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | Bewertung höchstens | **56** | 63 | 70 | 77 | 84 |
+  | Ansehen-Rohwert höchstens (mit Titel, Siegen, Podien) | **68** | 75 | 82 | 89 | 96 |
+
+  **Nutzer 31.12.2026:** gehört zum Teilprojekt Bewertungssystem (`FIXES_OFFEN.md`), wird dort gesondert angegangen.
+  „Gut" beginnt bei 57, „hervorragend" bei 75: im besten Auto unerreichbar, auch in einer perfekten Saison. Das Ansehen läuft auf höchstens 68 zu, solange das Team Konstrukteurs-Erster ist; die Regel „nicht unter Mittelfeld" (Ansehen ab 75) greift für Seriensieger daher kaum.
+- **Einordnung:** Nebenwirkung der Umstellung vom 27.09.2026. Relativ zum Auto zu werten ist gewollt, die Decke steht dort nicht als Absicht. Das Prüfwerkzeug sah sie nicht, weil es Mittelwerte je Drittel vergleicht.
+- Karriereende von Norris 2027 nach Krankheit (27 Jahre, mittel, 3 Rennen): kein Fehler, 5 % bei „mittel" (12.12.2026).
+
+### 31.12.2026 (2): Superstar als Aushilfe — Vertragsfahrer für ein Rennen abgeworben, danach ohne Cockpit (`superstar.js`, `karriere-dump.js`, eingebaut)
+**Nutzer:** Bogdan Marciniak (selbst angelegt, Werte 100) wird trotz Status zu oft Ersatzfahrer und fehlt dann. Spielstand 2287 (Start 2025).
+- **Im Spielstand:** 6 Titel, aber 2277 nur 7 von 22 Rennen, 2285 9 von 22, 2286 3 von 23. Ablauf jedes Mal gleich: Ein Fahrer eines anderen Teams fällt kurz aus, Marciniak wird aus laufendem Vertrag geholt, sein Platz neu besetzt, der Verletzte kehrt zurück, Marciniak hat kein Cockpit. 9 von 223 Vertretungen seit 2025 waren Abwerbungen, 6 davon für einen Ausfall von **einem** Rennen.
+- **Warum immer er:** In der Zukunft sind alle übrigen Fahrer generiert. „Echt vor generiert" ließ ihn als einzigen „echten" Kandidaten übrig (eigene Fahrer zählen als echt).
+- **Zweiter Fehler, Rennen 1:** Während des ersten Rennens steht `currentRace` noch auf 0. Ein Ausfall dort lief als Winter-Besetzung: ohne Abwerbe-Wurf, ohne „nur zu einem deutlich besseren Team", ohne Chronik-Zeile. 2286 kam er so von Red Bull zu Aston Martin. Beim Ausfall über den Winter dasselbe (2285 Williams → McLaren trotz Vertrag).
+- **Eingebaut** (`acquireSeatDriver`): `_abwerbenFuerAusfall` — für Verletzte/Kranke wird nur abgeworben, wenn sie bis Saisonende fehlen und noch mindestens 4 Rennen bleiben (Vorbild Fisichella 2009 für Massa, 5 Rennen; Schwelle **gesetzt, nicht gemessen**). Tod und Entlassung unverändert. `_midSeason` gilt auch, wenn `leerAb` gesetzt ist. Die Chronik nennt jetzt das erste Rennen beim neuen Team (war bei Ausfall im Rennen oder durch Krankheit eins zu früh).
+- **Messung** `superstar.js … 15 6` (Fahrer künstlich auf 100 und Alter 25 gehalten):
+
+  | Stand | Saisons | höchstens 1 Rennen gefehlt | gefahrene Rennen |
+  |---|---|---|---|
+  | vorher | 84 | 67 (80 %) | 90,1 % |
+  | nachher, drei Läufe | je 90 | 87 / 89 / 87 (97–99 %) | 99,2 / 99,0 / 98,3 % |
+
+  Rest: Nichtstarts (DNS) und eigene Verletzungen. ⚠ Vorher streut stark: ein kürzerer Lauf (36 Saisons) lag bei 96,5 %.
+- **Gegenprobe Star-Wechsel** (`star-wechsel.js 1975,1995 8 10`, vorher / nachher): 1975–84 5,1 / 4,1 %, davon abwärts 25 / 0 % · 1995–2004 0,6 / 0 % (real je 0). Die Menge liegt im Rauschen; der Ersatz mit Abwerben bleibt 1975–84 der häufigste Weg (11 / 9 Fälle). `verletzungen-sim.js 1975,2013 8 3`: 1,50 / 0,71 je Saison. Ticker-Parität 40/40.
+- **Dev-Karte im Team-Steckbrief** (`dev-modus-team.js`): Auto-Speed, Zuverlässigkeit, Strategie 1–100, wie im Fahrer-Steckbrief nur in index.html. Wirkung: Ø Startplatz bei McLaren zwei Läufe zu je 150 Qualis: Auto 60 → 21,3 / 19,8, Auto 100 → 11 / 4,3 (streut je Lauf stark). Der Vermerk „🛠 Dev" nutzte `lesbareTextfarbe` auf eigenem Grund (falsche Funktion, schlecht lesbar), jetzt Weiß auf dem festen Grund.
+
 ### 31.12.2026: Boxengassen-Starts – die Startaufstellung kennt nur einen Teil, Gründe aus den Rennberichten
 **Nutzer:** 55 F1DB-Korrekturen übernehmen, Boxengassen-Starts mit Grund, historisch und in der Simulation.
 

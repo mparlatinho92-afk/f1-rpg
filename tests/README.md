@@ -828,6 +828,17 @@ Browser. `node tests/rekorde-steckbrief.js <Spielstand.json> [all|sim|real] [--b
 ## Dev-Modus im Fahrer-Steckbrief — `dev-modus.js` (22.12.2026)
 Browser. `node tests/dev-modus.js <Spielstand.json> [--bild=Datei.png]`. Erster aktiver Fahrer mit Bewertung: setzt über die Dev-Karte Bewertung, Ansehen und Vertrag, prüft `evaluateDriverPerformance`, `saisonBewertung`, Saisonende-Score, die Vermerke „🛠 Dev“, Zurücksetzen und das Abweisen ungültiger Eingaben. ~30 s. `--bild` fotografiert die Karte.
 
+## Dev-Modus im Team-Steckbrief — `dev-modus-team.js` (31.12.2026)
+Browser. `node tests/dev-modus-team.js <Spielstand.json> [--bild=Datei.png]`. Setzt Auto-Speed, Zuverlässigkeit und Strategie über die Karte, prüft Vermerke, Abweisen, Zurücksetzen und die Wirkung auf den Startplatz. ~20 s.
+
+## Karriere aus einem Spielstand — `karriere-dump.js`, `superstar.js` (31.12.2026)
+`node tests/karriere-dump.js <Spielstand.json> <Namensteil>` (Sekunden): je Saison WM-Rang, Team und Ergebnis jedes Rennens mit Lücken, dazu Wechsel mit Grund.
+`node tests/superstar.js <Spielstand.json> <Namensteil> [Saisons=15] [Läufe=3]` (90 Saisons ≈ 1–2 min): simuliert den Stand weiter und hält den Fahrer perfekt. Zählt gefahrene Rennen, Abwerbungen für kurz Ausgefallene und Fahrer, die danach ohne Cockpit sind. Mindestens 6 Läufe, darunter streut es stark.
+
+`SIMCORE_FROM_INDEX=1 node tests/pole-sieg.js [Start=2000] [Saisons=26] [Sims=4]` (≈ 1 min): Poles gegen Siege, Spiel · F1DB je Jahrzehnt: Pole → Sieg, Quali-Platz des Siegers, Seriensieger, verschiedene Polesetter, Außenseiter-Poles. Varianten per `SIMCORE_PATCH`, mindestens zwei Läufe. `superstar.js` zählt jetzt auch Poles.
+`node tests/historie-poles.js <Spielstand.json> <Namensteil> [Bildordner]` (Browser, ≈ 30 s): Poles-Spalte in Fahrer- und Team-Historie gegen die archivierten Qualis, Breite bei 1300 und 390 px.
+`node tests/bewertung-decke.js [Teams=11] [Rennen=22]` (Sekunden): höchste erreichbare Bewertung und Ansehen-Rohwert je Auto-Rang für einen Fahrer, der alles gewinnt. Nach jeder Änderung an `leistungRelativZumAuto` oder `skalierteBeurteilung` laufen lassen (BEFUNDE 31.12.2026 (3)).
+
 ## Messwerkzeuge aus dem Scratchpad übernommen (28.12.2026)
 Skripte, auf die sich `BEFUNDE.md` beruft, gehören nach `tests/` und nicht ins Scratchpad. Von dort gingen acht verloren und wurden neu geschrieben (`dominator-langlauf.js`, `pool-top-pfad.js`, `starke-abgaenge.js`, `pool-filter-check.js`, `pool-dubletten.js`, `reale-pause.js`, `pool-alters-entfernung.js`, `pool-zusammensetzung.js`). Nicht neu geschrieben: `notnagel.js` (Mechanik seit v0.9.21.68 entfallen, Erzeugung bewacht `notnagel-waechter.js`), `streu2–4.js` (→ `mc-entries-dnq.js --saisons=N --strecken`), `alter-real.js` (→ `markt-real.js --alter`).
 Alle: `SIMCORE_FROM_INDEX=1 node tests/<name>.js …`. Ohne `SIMCORE_FROM_INDEX` messen sie den letzten Monolithen (Stand „vorher“). Varianten per `SIMCORE_PATCH="alt~>neu@@alt2~>neu2"`.
