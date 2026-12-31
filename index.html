@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.147</title>
+    <title>F1 RPG v0.9.21.148</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.147 (aktuell) - 31.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.148 (aktuell) - 31.12.2026</div>
+                            <div>&#8226; FIX: Mitten in der Saison werden keine Spitzenfahrer mehr als Ersatz abgeworben (oberstes Fuenftel nach Pace)</div>
+                            <div>&#8226; NEU: Spitzenteams duerfen nach Verletzung, Krankheit oder Tod eines Fahrers auch jemanden ohne F1-Start einsetzen, seltener als andere Teams</div>
+                            <div class="font-bold text-slate-400">v0.9.21.147 - 31.12.2026</div>
                             <div>&#8226; FIX: Vertragsfahrer werden nicht mehr als Vertretung fuer kurze Ausfaelle abgeworben</div>
                             <div>&#8226; FIX: Ausfall im ersten Rennen folgt den Regeln der laufenden Saison und steht in der Chronik</div>
                             <div>&#8226; BALANCE: Sonderrunde im Qualifying halbiert - weniger Zufalls-Poles, Pole und Sieg passen ab 2010 besser zusammen</div>
@@ -4864,7 +4867,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.147';
+        const VERSION = '0.9.21.148';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -13567,6 +13570,7 @@
         // mit ≥ 3 nachtraeglichen Saisoneinstiegen, darunter Hamilton 5×; real nur Test-/Reservefahrer (Alliot, de la Rosa,
         // Zonta). Jetzt gewichtetes Los um das Tier-Ziel (wie Phase 3 im Wintermarkt: Mittelfeld 78, hinten 68).
         const ERSATZ_NACH_NIVEAU = true;
+        const NOT_NEULING_SPITZENTEAM = 0.15;   // Anteil Neulinge bei erzwungenem Ersatz im Spitzenteam (BEFUNDE 31.12.2026 (7))
 
         // === COCKPIT KURZ LEER (Nutzer 13.12.2026, tests/cockpit-luecke.js, BEFUNDE „Cockpit kurz leer“) ===
         // Real fuhr ein Team nach dem Ausfall eines Stammfahrers oft einige Rennen mit einem Wagen weniger (Ferrari 1982 nach
@@ -13637,7 +13641,12 @@
             // Cockpit kurz leer (13.12.2026): nur wer opts.leerAb mitgibt (Verletzung, Tod, Entlassung mitten in der Saison)
             if (opts.leerAb != null && replacedVictim && team && !teamIsIndy && _cockpitLeerWurf(team, year, replacedVictim, opts.leerAb)) return null;
             // opts.rookie: Debüt mitten in der Saison (_debuetAusfuehren) verlangt einen Neuling.
-            const wantRookie = opts.rookie === true || Math.random() < _seatRookieChance(teamId);
+            // NEULING BEIM SPITZENTEAM NUR IN DER NOT (Nutzer 31.12.2026): Faellt ein Fahrer mitten in der Saison durch Verletzung,
+            // Krankheit oder Tod aus, darf auch ein Spitzenteam jemanden ohne F1-Start einsetzen (Coulthard 1994, Vettel 2007,
+            // Bearman 2024), aber seltener als andere Teams. Nach Entlassungen und zwischen den Saisons bleibt das Verbot.
+            const _notErsatz = !!replacedVictim && !dismissedFromTeamId && allowPoach && ((GAME_STATE.currentRace || 0) > 0 || opts.leerAb != null);
+            const _notNeuling = _notErsatz && _istTopTeam(teamId) && Math.random() < NOT_NEULING_SPITZENTEAM;
+            const wantRookie = opts.rookie === true || _notNeuling || Math.random() < _seatRookieChance(teamId);
             const useReal    = Math.random() < realPref;
 
             // Landsmann-Regel mit in die Vertraeglichkeit: LDS nimmt keinen Schweizer,
@@ -13661,7 +13670,7 @@
             const _topZiel = _istTopTeam(teamId);
             const _midSeason = (GAME_STATE.currentRace || 0) > 0 || (opts.leerAb != null && !!replacedVictim);
             const _abRennen = Math.max(opts.leerAb ?? 0, (GAME_STATE.results || []).length);   // erstes Rennen des Ersatzes
-            const _topPoolOk = p => !opts.ohnePool && (!_topZiel || ((getF1DebutYear(p) || 9999) <= year));
+            const _topPoolOk = p => !opts.ohnePool && (!_topZiel || _notNeuling || ((getF1DebutYear(p) || 9999) <= year));
             const _isBeginner = d => d.debutYear && (year - d.debutYear) < 1;
             const _effPace = d => { const cur = d.currentPace || d.pace || 0; return cur * 0.7 + (d.potentialPace || cur) * 0.3; };
             // Landsmann des naechsten Rennens bevorzugt (EINSTIEG_HEIM_KURVE), nur mitten in der Saison. Bei Verletzung und Tod
@@ -13774,8 +13783,14 @@
                     const _gradientOk = d => !_midSeason
                         || (_rank[teamId] != null && _rank[d.team] != null
                             && (_rank[d.team] - _rank[teamId]) >= _need);
+                    // KEIN STAR ALS ERSATZ (31.12.2026, tests/ersatz-status.js): mitten in der Saison wird niemand aus dem obersten
+                    // Fuenftel nach Pace abgeworben. F1DB 1970-2025: 1 solcher Fall (Peterson 1976), im Spiel viermal so oft,
+                    // weil unten die drei Schnellsten zur Wahl stehen. Menge der Abwerbungen bleibt (BEFUNDE 31.12.2026 (5)).
+                    const _tempo = d => d.currentPace || d.pace || 0;
+                    const _feldPace = _midSeason ? GAME_STATE.drivers.filter(d => d.team && (!d.status || d.status === 'active')).map(_tempo) : [];
+                    const _keinStar = d => !_midSeason || _feldPace.filter(p => p > _tempo(d)).length >= _feldPace.length * 0.2;
                     poachReal = GAME_STATE.drivers.filter(d => !_isGeneratedId(d.id) && d.team && d.team !== teamId && (!d.status || d.status === 'active')
-                        && _compat(d) && _excl(d) && !_isBeginner(d) && _gradientOk(d) && d._aufbauBis !== year
+                        && _compat(d) && _excl(d) && !_isBeginner(d) && _gradientOk(d) && _keinStar(d) && d._aufbauBis !== year
                         && !_isLockedOwner(d))   // Besitzer auch mitten in der Saison nie (vorher nur im Winter geschützt)
                         .sort((a, b) => _effPace(b) - _effPace(a));
                     // Zwischen den Saisons (Notnagel): Vertraege schuetzen (Nutzer 17.12.2026). Vorher nahm das Top-Team den
@@ -13811,7 +13826,7 @@
                             const bew = _erfinden();
                             if (_effPace(bew) > _effPace(freeReal[0])) { _bewerber = bew; break; }
                         }
-                        picked = (ERSATZ_NACH_NIVEAU && _midSeason && !_topZiel) ? _ersatzNachNiveau(freeReal) : freeReal[0];
+                        picked = (ERSATZ_NACH_NIVEAU && _midSeason && (!_topZiel || _notNeuling)) ? _ersatzNachNiveau(freeReal) : freeReal[0];
                         source = 'freeagent'; break;
                     }
                     if (src === 'poach' && poachReal.length) {
