@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.146</title>
+    <title>F1 RPG v0.9.21.147</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,14 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.146 (aktuell) - 31.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.147 (aktuell) - 31.12.2026</div>
+                            <div>&#8226; FIX: Vertragsfahrer werden nicht mehr als Vertretung fuer kurze Ausfaelle abgeworben</div>
+                            <div>&#8226; FIX: Ausfall im ersten Rennen folgt den Regeln der laufenden Saison und steht in der Chronik</div>
+                            <div>&#8226; BALANCE: Sonderrunde im Qualifying halbiert - weniger Zufalls-Poles, Pole und Sieg passen ab 2010 besser zusammen</div>
+                            <div>&#8226; NEU: Poles je Saison in Fahrer-, Team- und Junior-Historie, Spalten ausgeschrieben</div>
+                            <div>&#8226; NEU: Dev-Modus im Team-Steckbrief (nur index.html): Auto-Speed, Zuverlaessigkeit, Strategie</div>
+                            <div>&#8226; FIX: Vermerk Dev besser lesbar</div>
+                            <div class="font-bold text-slate-400">v0.9.21.146 - 31.12.2026</div>
                             <div>&#8226; FIX: 48 historische Rennergebnisse und vier Startzahlen nach F1DB korrigiert</div>
                             <div>&#8226; NEU: Historische Rennen zeigen Boxengassen-Starts mit Grund</div>
                             <div>&#8226; NEU: Boxengassen-Starts der Simulation mit Grund je Ära</div>
@@ -4857,7 +4864,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.146';
+        const VERSION = '0.9.21.147';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -6709,6 +6716,10 @@
         // Quali-Runde das Tempo real genauer, im Spiel streute die Startaufstellung wie in den 50ern und das Rennen
         // korrigierte sie: zu viel Bewegung im Feld. × 0,6: Spearman trocken 0,710 → 0,724 (real 0,733),
         // |Δ| ≥ 4 2000er 24,7 → 21,4 % (real 20,6), Punktefahrer ± +0,64 → +0,16 (BEFUNDE.md 19.10.2026 (3)).
+        // Sonderrunde: Chance je Fahrer und Hoechstbonus. Bonus 12 → 6 (31.12.2026): 6,1–6,4 verschiedene Polesetter je Saison
+        // in den 2010ern gegen real 4,3, Aussenseiter-Poles 5–6 % gegen 2 % (tests/pole-sieg.js, BEFUNDE 31.12.2026 (4)).
+        const QUALI_SONDERRUNDE = { p: 0.06, max: 6 };
+        // Erfahrung zaehlt im Qualifying bewusst nicht: mit × 0,05/0,10 holten Seriensieger zu viele Poles je Sieg.
         const ERA_QUALI_STREUUNG = { 1950: 1, 2000: 0.6 };
 
         function formAnteilRauschen(halbGesamt, halbForm) {
@@ -13539,6 +13550,18 @@
         }
 
         const POACH_MIDSEASON_CHANCE = 0.50;
+        // KEIN VERTRAGSFAHRER ALS AUSHILFE (31.12.2026, Spielstand 2287, Marciniak): Fuer einen Ausfall von einem Rennen wurde
+        // der Weltmeister aus laufendem Vertrag geholt und stand nach der Rueckkehr des Verletzten ohne Cockpit da (2277: 14 von
+        // 22 Rennen gefehlt). Abwerben fuer Verletzte/Kranke nur, wenn sie bis Saisonende fehlen und noch mindestens so viele
+        // Rennen bleiben (real Fisichella 2009 fuer Massa, 5 Rennen). Schwelle gesetzt. Kurze Aushilfe: _leihfahrerHolen.
+        const ABWERBEN_AUSFALL_AB = 4;
+        function _abwerbenFuerAusfall(opferId, abRennen) {
+            const o = [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])].find(x => x.id === opferId);
+            if (!o || o.status !== 'injured' || !o._verletzt) return true;   // Tod, Entlassung: Platz ist dauerhaft frei
+            const e = (GAME_STATE.verletzungen || [])[o._verletzt.log];
+            const rest = (GAME_STATE.races || []).length - abRennen;
+            return rest >= ABWERBEN_AUSFALL_AB && (!!(e && e.karriereEnde) || o._verletzt.rest >= rest);
+        }
         // ERSATZ NACH NIVEAU (Nutzer 10.12.2026): mitten in der Saison nahm jedes Nicht-Top-Team den STAERKSTEN freien
         // Fahrer - oft ein Star aus dem Pool, der danach wieder im Pool landete. Spielstand 2025_R3: ab 1980 sieben Fahrer
         // mit ≥ 3 nachtraeglichen Saisoneinstiegen, darunter Hamilton 5×; real nur Test-/Reservefahrer (Alliot, de la Rosa,
@@ -13628,7 +13651,7 @@
             // Top-Team (dort griff „der Schnellste" — ein González mit 88 Pace wäre immer die Notlösung, Nutzer 25.12.2026),
             // gewählt nur über die Lotterie um die Ziel-Pace (_ersatzNachNiveau). Real nach 1990: Alliot 94, Tarquini 95,
             // Badoer 09, Button 17. Sonst nie (González 1958 erbte Burgess' ganze Saison).
-            const _tzVertretungOk = d => !!replacedVictim && (GAME_STATE.currentRace || 0) > 0 && !_istTopTeam(teamId)
+            const _tzVertretungOk = d => !!replacedVictim && _midSeason && !_istTopTeam(teamId)
                 && ERSATZ_NACH_NIVEAU && teilzeitRest(d, year) > 0;
             const _excl   = d => d.status !== 'injured' && (!excludeIds || !excludeIds.has(d.id))   // Verletzte nie (auch im Pool)
                 && (!imRueckzug(d, year) || _tzVertretungOk(d));   // Rückzügler übernehmen kein Cockpit, auch nicht als Vertretung (González 1958 für Burgess, 24.12.2026)
@@ -13636,12 +13659,14 @@
             // 1999 Ferrari). _isBeginner griff hier nicht: nie gestartete Pool-Fahrer haben kein debutYear.
             // opts.ohnePool: Notnagel beim Saisonstart — Top-Teams zwischen den Saisons nie aus dem Pool.
             const _topZiel = _istTopTeam(teamId);
+            const _midSeason = (GAME_STATE.currentRace || 0) > 0 || (opts.leerAb != null && !!replacedVictim);
+            const _abRennen = Math.max(opts.leerAb ?? 0, (GAME_STATE.results || []).length);   // erstes Rennen des Ersatzes
             const _topPoolOk = p => !opts.ohnePool && (!_topZiel || ((getF1DebutYear(p) || 9999) <= year));
             const _isBeginner = d => d.debutYear && (year - d.debutYear) < 1;
             const _effPace = d => { const cur = d.currentPace || d.pace || 0; return cur * 0.7 + (d.potentialPace || cur) * 0.3; };
             // Landsmann des naechsten Rennens bevorzugt (EINSTIEG_HEIM_KURVE), nur mitten in der Saison. Bei Verletzung und Tod
             // kommt der Aufruf, bevor das laufende Rennen in results steht — dort nennt leerAb das erste Rennen des Ersatzes.
-            const _rn = (GAME_STATE.currentRace || 0) > 0 ? (GAME_STATE.races || [])[Math.max(opts.leerAb ?? 0, (GAME_STATE.results || []).length)] : null;
+            const _rn = _midSeason ? (GAME_STATE.races || [])[_abRennen] : null;
             const _land = _rn && _rn.country ? (_rn.country.length === 3 ? _rn.country : convertEmojiToIOC(_rn.country)) : null;
             const _heim = _land ? _kurvenWert(EINSTIEG_HEIM_KURVE, year) : 1;
             const _daheim = d => _heim > 1 && _homePullNation(d) === _land;
@@ -13736,15 +13761,11 @@
                 // ZWISCHEN den Saisons bleibt alles unverändert; dort ist ein Wechsel normal
                 // und läuft ohnehin über processTeamChanges.
                 let poachReal = [];
-                const _midSeason = (GAME_STATE.currentRace || 0) > 0;
-                if (allowPoach && (!wantRookie || !freeReal.length)
+                // Waehrend des ersten Rennens steht currentRace noch auf 0: leerAb sagt, dass die Saison laeuft
+                if (allowPoach && (!replacedVictim || _abwerbenFuerAusfall(replacedVictim.id, _abRennen)) && (!wantRookie || !freeReal.length)
                     && (!_midSeason || Math.random() < POACH_MIDSEASON_CHANCE)) {
                     // Rang im Feld nach Punkten; kleiner Index = besseres Team.
-                    const _rank = {};
-                    Object.entries(GAME_STATE.teamStandings || {})
-                        .map(([id, st]) => ({ id, points: st.points || 0 }))
-                        .sort((a, b) => b.points - a.points)
-                        .forEach((t, i) => { _rank[t.id] = i; });
+                    const _rank = _teamRangLetzteSaison();   // laufende Wertung, ohne Punkte die der Vorsaison
                     const _total = Object.keys(_rank).length || (GAME_STATE.teams || []).length;
                     // „Deutlich besser" = mindestens ein Viertel des Feldes Abstand, nie
                     // weniger als 2 Plätze. Ein Fahrer verlässt sein Team mitten in der
@@ -13865,12 +13886,12 @@
                     // man musste also wissen, wer entlassen wurde, um zu sehen, wer wechselte.
                     // Nur während einer laufenden Saison (currentRace > 0); beim Saisonstart ist
                     // ein Wechsel kein Mid-Season-Ereignis.
-                    if ((GAME_STATE.currentRace || 0) > 0) {
+                    if (_midSeason) {
                         GAME_STATE.seasonTransfers = GAME_STATE.seasonTransfers || [];
                         GAME_STATE.seasonTransfers.push({
                             driverId: picked.id, driverName: picked.name,
                             type: 'poach', typeEmoji: '🎣', typeText: 'Abgeworben',
-                            midSeason: true, round: (GAME_STATE.currentRace || 0) + 1,
+                            midSeason: true, round: opts.leerAb != null ? _abRennen + 1 : (GAME_STATE.currentRace || 0) + 1,
                             fromTeam: GAME_STATE.teams.find(t => t.id === poachedFromTeamId)?.name || '-',
                             toTeam: team?.name || '-',
                             replacedName: replacedVictim ? replacedVictim.name : null
@@ -20792,7 +20813,7 @@
                                   * ((Math.random() - 0.5) * 2 * formAnteilRauschen(_qHalfVar, _formFahrer('quali'))
                                      + wochenendForm(raceIndex, driver.id) * _formFahrer('quali')
                                      + (KONSTANZ_MODELL.aktiv ? wochenendForm(raceIndex, 'team:' + driver.team) * KONSTANZ_MODELL.teamFormQuali : 0));
-                // Sonderrunde: 6% Chance auf außergewöhnliche Runde (perfektes Reifenfenster, ideale Abstimmung)
+                // Sonderrunde (QUALI_SONDERRUNDE): seltene außergewöhnliche Runde (perfektes Reifenfenster, ideale Abstimmung)
                 // Auto-Decke auch im Qualifying (v0.9.21.138), Gegenstück zur CAR-CEILING in simulateRace [SYNC simulateRace]:
                 // vorher bremste nichts den Startplatz eines starken Fahrers im schwachen Auto (BEFUNDE.md 27.12.2026 (8)).
                 {
@@ -20806,7 +20827,7 @@
                     const _basis = qualiPerformance - _abstand;
                     qualiPerformance = (_basis > _qCeil ? _qCeil + (_basis - _qCeil) * 0.18 : _basis) + _abstand * 0.8;
                 }
-                if (Math.random() < 0.06) qualiPerformance += Math.random() * 12;
+                if (Math.random() < QUALI_SONDERRUNDE.p) qualiPerformance += Math.random() * QUALI_SONDERRUNDE.max;
                 
                 // Simulierte Rundenzeit: Basis von Streckenlänge + Ära, dann Score-Delta
                 const baseTime = getCircuitBaseTime(race.circuitId, year, 'quali');
@@ -28578,7 +28599,7 @@
         function devMarke(d, feld) {
             if (devWert(d, feld) == null) return '';
             const bg = '#7C2D12';
-            return ` <span title="Im Dev-Modus von Hand gesetzt (${d._dev[feld].jahr})" style="font-size:0.7rem;line-height:1.2;font-weight:700;padding:1px 5px;border-radius:3px;background:${bg};color:${lesbareTextfarbe(bg)};vertical-align:middle;white-space:nowrap">🛠 Dev</span>`;
+            return ` <span title="Im Dev-Modus von Hand gesetzt (${d._dev[feld].jahr})" style="font-size:0.7rem;line-height:1.2;font-weight:700;padding:1px 5px;border-radius:3px;background:${bg};color:#fff;vertical-align:middle;white-space:nowrap">🛠 Dev</span>`;
         }
         const DEV_FELDER = {
             score:   { label: 'Bewertung (Saison)', min: 0, max: 100, hinweis: 'Ersetzt die berechnete Saisonbewertung (Teamsicht) bis zum Saisonende: zählt für Vertragsentscheidungen, Markt und Karriere-Ø. Greift ab dem ersten gefahrenen Wochenende.' },
@@ -28637,6 +28658,59 @@
             if (!Object.keys(d._dev).length) delete d._dev;
             saveGame();
             openDriverProfile(id);
+        };
+
+        // === DEV-MODUS TEAM (Nutzer 31.12.2026) === gleiche Karte im Team-Steckbrief, Vermerk an team._dev[feld]
+        const DEV_TEAM_FELDER = {
+            carSpeed:    { label: 'Auto-Speed',      hinweis: 'Gilt ab der nächsten Session. Zum Saisonwechsel entwickelt das Spiel von diesem Wert aus weiter: −8 bis +6, höchstens 96; Seriensieger werden gebremst. In Jahren mit echten Daten setzt es ihn neu.' },
+            reliability: { label: 'Zuverlässigkeit', hinweis: 'Gilt ab dem nächsten Rennen, verglichen mit dem Schnitt aller Teams: höher heißt weniger technische Ausfälle.' },
+            strategy:    { label: 'Strategie',       hinweis: 'Gilt ab der nächsten Session. Fließt mit kleinem Gewicht in die Leistung ein.' }
+        };
+        const devTeamWert = (t, feld) => { const e = t && t._dev && t._dev[feld]; return e && e.wert === t[feld] ? e.wert : null; };
+        function devTeamMarke(t, feld) {
+            if (devTeamWert(t, feld) == null) return '';
+            const bg = '#7C2D12';
+            return ` <span title="Im Dev-Modus von Hand gesetzt (${t._dev[feld].jahr})" style="font-size:0.7rem;line-height:1.2;font-weight:700;padding:1px 5px;border-radius:3px;background:${bg};color:#fff;vertical-align:middle;white-space:nowrap">🛠 Dev</span>`;
+        }
+        // Von Hand gesetzt schlägt den Anzeigewert aus PACE_RATINGS (die Simulation rechnet immer mit team.carSpeed)
+        const teamAutoAnzeige = (t, jahr) => jahr === GAME_STATE.currentYear && devTeamWert(t, 'carSpeed') != null
+            ? t.carSpeed : _eloDisplayCS(t.id, jahr) ?? t.carSpeed;
+        function devTeamKarte(teamId) {
+            const t = IST_ENTWICKLUNG && (GAME_STATE.teams || []).find(x => x.id === teamId);
+            if (!t) return '';
+            return `<div class="card p-4 rounded-lg mb-4" style="border:1px dashed var(--border-color)">
+                <h4 class="font-bold mb-1">🛠 Dev-Modus</h4>
+                <div class="text-xs text-tertiary mb-3">Nur in index.html. Gesetzte Werte tragen den Vermerk 🛠 Dev, auch im Spielstand.</div>
+                ${Object.entries(DEV_TEAM_FELDER).map(([feld, f]) => `<div class="mb-3">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-semibold" style="min-width:9rem">${f.label}${devTeamMarke(t, feld)}</span>
+                        <input id="dev-team-${feld}" type="number" min="1" max="100" step="1" value="${t[feld] ?? ''}" class="px-2 py-1 rounded text-sm" style="width:5.5rem;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-color)">
+                        <button class="btn-primary px-2 py-1 rounded text-xs" onclick="devTeamSetzen('${t.id}','${feld}')">Setzen</button>
+                        ${t._dev && t._dev[feld] ? `<button class="btn-secondary px-2 py-1 rounded text-xs" onclick="devTeamZuruecksetzen('${t.id}','${feld}')">↺ zurück</button>` : ''}
+                    </div>
+                    <div class="text-xs text-tertiary mt-1">${f.hinweis}</div>
+                </div>`).join('')}
+            </div>`;
+        }
+        window.devTeamSetzen = function(id, feld) {
+            const t = (GAME_STATE.teams || []).find(x => x.id === id), inp = document.getElementById(`dev-team-${feld}`);
+            if (!t || !inp || !DEV_TEAM_FELDER[feld]) return;
+            const wert = Math.round(Number(inp.value));
+            if (!Number.isFinite(wert) || wert < 1 || wert > 100) { alert(`${DEV_TEAM_FELDER[feld].label}: erlaubt 1–100.`); return; }
+            const alt = devTeamWert(t, feld) != null ? t._dev[feld].alt : t[feld];
+            (t._dev = t._dev || {})[feld] = { jahr: GAME_STATE.currentYear, wert, alt: alt ?? null };
+            t[feld] = wert;
+            saveGame();
+            openTeamProfile(id);
+        };
+        window.devTeamZuruecksetzen = function(id, feld) {
+            const t = (GAME_STATE.teams || []).find(x => x.id === id), e = t && t._dev && t._dev[feld];
+            if (!e) return;
+            if (t[feld] === e.wert && e.alt != null) t[feld] = e.alt;   // sonst hat das Spiel den Wert schon weitergeschrieben
+            delete t._dev[feld];
+            if (!Object.keys(t._dev).length) delete t._dev;
+            saveGame();
+            openTeamProfile(id);
         };
 
         function evaluateDriverPerformance(driverId) {
@@ -35629,8 +35703,8 @@
             let career = `<div class="table-responsive max-h-64 overflow-y-auto"><table class="w-full text-sm">`
                 + `<thead class="sticky top-0 bg-secondary"><tr class="text-tertiary text-xs">`
                 + `<th class="text-left p-1">Jahr</th><th class="text-left p-1">Serie</th><th class="text-left p-1">Team</th>`
-                + `<th class="text-center p-1 jw-hide-mobile">S</th><th class="text-center p-1 jw-hide-mobile">P</th>`
-                + `<th class="text-center p-1">Pkt</th><th class="text-center p-1">Platz</th></tr></thead><tbody>`;
+                + `<th class="text-center p-1 jw-hide-mobile">Siege</th><th class="text-center p-1 jw-hide-mobile">Podien</th><th class="text-center p-1 jw-hide-mobile">Poles</th>`
+                + `<th class="text-center p-1">Punkte</th><th class="text-center p-1">Platz</th></tr></thead><tbody>`;
             for (const r of allRows) {
                 const posCell = r.pos === 1 ? '1. 🏆' : (r.pos ? r.pos + '.' : '-');
                 const posClass = r.pos === 1 ? 'accent-gold' : (r.pos && r.pos <= 3 ? 'accent-blue' : '');
@@ -35643,6 +35717,7 @@
                         + `<td class="p-1 text-tertiary">–</td>`
                         + `<td class="p-1 text-center jw-hide-mobile text-tertiary">–</td>`
                         + `<td class="p-1 text-center jw-hide-mobile text-tertiary">–</td>`
+                        + `<td class="p-1 text-center jw-hide-mobile text-tertiary">–</td>`
                         + `<td class="p-1 text-center text-tertiary">–</td>`
                         + `<td class="p-1 text-center font-bold ${posClass}">${posCell}</td></tr>`;
                     continue;
@@ -35653,6 +35728,7 @@
                     + `<td class="p-1"><span style="${teamNamensFeld([r.teamColor]) || `color:${lesbareTextfarbe(r.teamColor)};font-weight:600`}">${r.teamName}</span></td>`
                     + `<td class="p-1 text-center jw-hide-mobile ${r.wins > 0 ? 'accent-gold font-bold' : ''}">${r.wins || 0}</td>`
                     + `<td class="p-1 text-center jw-hide-mobile">${r.podiums || 0}</td>`
+                    + `<td class="p-1 text-center jw-hide-mobile">${r.poles || 0}</td>`
                     + `<td class="p-1 text-center">${r.points}</td>`
                     + `<td class="p-1 text-center font-bold ${posClass}">${posCell}</td></tr>`;
             }
@@ -35739,7 +35815,7 @@
             const rows = Object.values(s.standings || {}).sort((a, b) => b.points - a.points);
             let html = `<div class="card p-4 rounded-lg mb-4"><h3 class="font-bold mb-2">${seriesName} – ${year}</h3>`
                 + `<div class="table-responsive"><table class="w-full text-sm"><thead><tr class="text-left text-tertiary">`
-                + `<th class="pr-2">#</th><th class="pr-2 jw-hide-mobile">Nr</th><th>Fahrer</th><th>Team</th><th class="text-right">Pkt</th><th class="text-right">S</th><th class="text-right jw-hide-mobile">P</th><th class="text-right jw-hide-mobile">Pole</th><th class="text-right jw-hide-mobile">SR</th><th class="text-right jw-hide-mobile">DNF</th></tr></thead><tbody>`;
+                + `<th class="pr-2">#</th><th class="pr-2 jw-hide-mobile">Nr</th><th>Fahrer</th><th>Team</th><th class="text-right">Pkt</th><th class="text-right">Siege</th><th class="text-right jw-hide-mobile">Podien</th><th class="text-right jw-hide-mobile">Pole</th><th class="text-right jw-hide-mobile">SR</th><th class="text-right jw-hide-mobile">DNF</th></tr></thead><tbody>`;
             rows.forEach((r, i) => {
                 const d = drvById[r.id] || {};
                 const flag = typeof renderFlag === 'function' ? renderFlag(d.nation, d.name || r.name, year) : '';
@@ -37501,8 +37577,8 @@
                                     <th class="p-3 text-left">Fahrer</th>
                                     <th class="p-3 text-left">Team</th>
                                     <th class="p-3 text-center" title="Punkte">Pkt</th>
-                                    <th class="p-3 text-center" title="Siege">S</th>
-                                    <th class="p-3 text-center" title="Podien">P</th>
+                                    <th class="p-3 text-center">Siege</th>
+                                    <th class="p-3 text-center">Podien</th>
                                     <th class="p-3 text-center" title="Pole Positions">Pole</th>
                                     <th class="p-3 text-center" title="Schnellste Runden">FL</th>
                                     <th class="p-3 text-center" title="DNFs">DNF</th>
@@ -44118,11 +44194,11 @@ Empfohlene Wertebereiche:
                     <h4 class="font-bold mb-3">🎲 Berechnete Simulations-Werte</h4>
                     <div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-center">
                         <div class="p-3 bg-secondary rounded-lg">
-                            <div class="text-xl font-bold accent-green">${((_eloDisplayCS(team.id, viewingYear) ?? team.carSpeed) * 0.25 + (_eloDisplayPace(driver, viewingYear)?.[0] ?? driver.pace) * 0.3 + (_eloDisplayPace(driver, viewingYear)?.[2] > 0 ? _eloDisplayPace(driver, viewingYear)[2] : driver.consistency) * 0.2 + driver.experience * 0.15 + team.strategy * 0.1).toFixed(1)}</div>
+                            <div class="text-xl font-bold accent-green">${((teamAutoAnzeige(team, viewingYear)) * 0.25 + (_eloDisplayPace(driver, viewingYear)?.[0] ?? driver.pace) * 0.3 + (_eloDisplayPace(driver, viewingYear)?.[2] > 0 ? _eloDisplayPace(driver, viewingYear)[2] : driver.consistency) * 0.2 + driver.experience * 0.15 + team.strategy * 0.1).toFixed(1)}</div>
                             <div class="text-xs text-tertiary">Trocken-Score</div>
                         </div>
                         <div class="p-3 bg-secondary rounded-lg">
-                            <div class="text-xl font-bold accent-blue">${((_eloDisplayCS(team.id, viewingYear) ?? team.carSpeed) * 0.25 + driver.rain * 0.3 + (_eloDisplayPace(driver, viewingYear)?.[2] > 0 ? _eloDisplayPace(driver, viewingYear)[2] : driver.consistency) * 0.2 + driver.experience * 0.15 + team.strategy * 0.1).toFixed(1)}</div>
+                            <div class="text-xl font-bold accent-blue">${((teamAutoAnzeige(team, viewingYear)) * 0.25 + driver.rain * 0.3 + (_eloDisplayPace(driver, viewingYear)?.[2] > 0 ? _eloDisplayPace(driver, viewingYear)[2] : driver.consistency) * 0.2 + driver.experience * 0.15 + team.strategy * 0.1).toFixed(1)}</div>
                             <div class="text-xs text-tertiary">Regen-Score</div>
                         </div>
                         <div class="p-3 bg-secondary rounded-lg">
@@ -44139,7 +44215,7 @@ Empfohlene Wertebereiche:
                     <h4 class="font-bold mb-3 cursor-pointer driver-link" onclick="closeDriverProfile(); openTeamProfile('${team.id}')">🏎️ Team: ${team.name}</h4>
                     <div class="grid grid-cols-3 gap-4 text-center">
                         <div>
-                            <div class="text-2xl font-bold" style="color: ${teamZahlFarbe(getTeamColors(team.id, viewingYear, team.color))}">${_eloDisplayCS(team.id, viewingYear) ?? team.carSpeed}</div>
+                            <div class="text-2xl font-bold" style="color: ${teamZahlFarbe(getTeamColors(team.id, viewingYear, team.color))}">${teamAutoAnzeige(team, viewingYear)}</div>
                             <div class="text-xs text-tertiary">Auto-Speed</div>
                         </div>
                         <div>
@@ -44364,6 +44440,7 @@ Empfohlene Wertebereiche:
                             races: '-',
                             wins: s[2],
                             podiums: s[3],
+                            poles: f1dbPoles(s[0], e => e.driverId === (stATSId || driver.id)),
                             points: s[4],
                             position: s[1],
                             isHistorical: true
@@ -44374,7 +44451,7 @@ Empfohlene Wertebereiche:
                     if (typeof REAL_AUSFAELLE !== 'undefined') for (const j of Object.keys(REAL_AUSFAELLE).map(Number)) {
                         if (j >= _spielStartJahr() || fullCareer.some(h => h.year === j)) continue;
                         if (REAL_AUSFAELLE[j].some(f => f.id === (stATSId || driver.id)))
-                            fullCareer.push({ year: j, team: '-', teams: [], teamId: null, teamColor: '#888', races: '-', wins: 0, podiums: 0, points: 0, position: null, isHistorical: true });
+                            fullCareer.push({ year: j, team: '-', teams: [], teamId: null, teamColor: '#888', races: '-', wins: 0, podiums: 0, poles: 0, points: 0, position: null, isHistorical: true });
                     }
                     
                     // 2. Gespielte Saisons aus GAME_STATE.history
@@ -44564,6 +44641,7 @@ Empfohlene Wertebereiche:
                                 races: driverStanding?.races || _rcRaces || 0,
                                 wins: driverStanding?.wins || _rcWins || 0,
                                 podiums: driverStanding?.podiums || _rcPod || 0,
+                                poles: driverStanding?.poles || 0,
                                 points: driverStanding?.points || _rcPts || 0,
                                 position: position || '-',
                                 isHistorical: false
@@ -44613,6 +44691,7 @@ Empfohlene Wertebereiche:
                                 races: _liveStanding?.races || 0,
                                 wins: _liveStanding?.wins || 0,
                                 podiums: _liveStanding?.podiums || 0,
+                                poles: _liveStanding?.poles || 0,
                                 points: _liveStanding?.points || 0,
                                 position: _liveStanding ? (_pos || '-') : '-',
                                 isHistorical: false, isCurrent: true
@@ -44634,9 +44713,10 @@ Empfohlene Wertebereiche:
                                         <tr class="text-tertiary text-xs">
                                             <th class="text-left p-1">Jahr</th>
                                             <th class="text-left p-1">Team</th>
-                                            <th class="text-center p-1">S</th>
-                                            <th class="text-center p-1">P</th>
-                                            <th class="text-center p-1">Pkt</th>
+                                            <th class="text-center p-1">${historieKopf('Siege', 'S')}</th>
+                                            <th class="text-center p-1">${historieKopf('Podien', 'Pod')}</th>
+                                            <th class="text-center p-1">${historieKopf('Poles', 'Pole')}</th>
+                                            <th class="text-center p-1">${historieKopf('Punkte', 'Pkt')}</th>
                                             <th class="text-center p-1">WM</th>
                                         </tr>
                                     </thead>
@@ -44655,6 +44735,7 @@ Empfohlene Wertebereiche:
                                                 </td>
                                                 <td class="p-1 text-center ${h.wins > 0 ? 'accent-gold font-bold' : ''}">${h.wins}</td>
                                                 <td class="p-1 text-center">${h.podiums}</td>
+                                                <td class="p-1 text-center">${h.poles || 0}</td>
                                                 <td class="p-1 text-center">${Math.round(h.points)}</td>
                                                 <td class="p-1 text-center font-bold ${h.position === '1' || h.position === 1 ? 'accent-gold' : (h.position && h.position !== 'None' && h.position <= 3 ? 'accent-blue' : '')}">
                                                     ${h.position === '1' || h.position === 1 ? '1. 🏆' : (h.position && h.position !== 'None' ? h.position : '-')}
@@ -47198,20 +47279,21 @@ Empfohlene Wertebereiche:
                     <h4 class="font-bold mb-3">📊 Team-Werte</h4>
                     <div class="grid grid-cols-3 gap-4 text-center">
                         <div class="p-4 bg-secondary rounded-lg">
-                            <div class="text-3xl font-bold" style="color: ${teamZahlFarbe(getTeamColors(team.id, teamFlagYear, team.color))}">${_eloDisplayCS(team.id, GAME_STATE.currentYear) ?? team.carSpeed}</div>
-                            <div class="text-sm text-tertiary">Auto-Speed</div>
+                            <div class="text-3xl font-bold" style="color: ${teamZahlFarbe(getTeamColors(team.id, teamFlagYear, team.color))}">${teamAutoAnzeige(team, GAME_STATE.currentYear)}</div>
+                            <div class="text-sm text-tertiary">Auto-Speed${devTeamMarke(team, 'carSpeed')}</div>
                         </div>
                         <div class="p-4 bg-secondary rounded-lg">
                             <div class="text-3xl font-bold" style="color: ${teamZahlFarbe(getTeamColors(team.id, teamFlagYear, team.color))}">${team.reliability}</div>
-                            <div class="text-sm text-tertiary">Zuverlässigkeit</div>
+                            <div class="text-sm text-tertiary">Zuverlässigkeit${devTeamMarke(team, 'reliability')}</div>
                         </div>
                         <div class="p-4 bg-secondary rounded-lg">
                             <div class="text-3xl font-bold" style="color: ${teamZahlFarbe(getTeamColors(team.id, teamFlagYear, team.color))}">${team.strategy}</div>
-                            <div class="text-sm text-tertiary">Strategie</div>
+                            <div class="text-sm text-tertiary">Strategie${devTeamMarke(team, 'strategy')}</div>
                         </div>
                     </div>
                 </div>`}
                 
+                ${isCurrentlyActive && !_archiv ? devTeamKarte(team.id) : ''}
                 ${_archiv ? teamSaisonArchivHtml(_archiv) : `
                 <!-- Fahrer -->
                 <div class="card p-4 rounded-lg mb-4">
@@ -47392,6 +47474,28 @@ Empfohlene Wertebereiche:
         // führen müssen: Standings stehen z.B. unter 'lotus', drivers[].team dagegen unter
         // der generierten Einsteiger-ID 'ent_LOT_1993' (applyTeamEntryExit ~L16688).
         // Ein strikter === ließ dadurch ganze Fahrerfelder weg ("-" trotz Team-Statistik).
+        // Spaltenkopf der Historien: am Handy kurz, aber Podien und Poles nie beide als „P“ (Nutzer 31.12.2026)
+        const historieKopf = (lang, kurz) => window.innerWidth < 640 ? `<span title="${lang}">${kurz}</span>` : lang;
+        // Poles einer echten Saison (F1DB); passt(eintrag) waehlt Fahrer oder Konstrukteur
+        function f1dbPoles(jahr, passt) {
+            const y = typeof getF1DBYear === 'function' ? getF1DBYear(jahr) : null;
+            return y ? y.reduce((n, r) => n + (r.entries.some(e => e.pole && passt(e)) ? 1 : 0), 0) : 0;
+        }
+        // Poles eines Teams in einer gespielten Saison (Archiv- oder laufendes Format): Quali-Erster, Team aus dem
+        // Rennergebnis, bei DNS aus der Meldung (tms). teamStandings.poles wird nie gezaehlt und bleibt 0.
+        function teamPolesDerSaison(season, idSet) {
+            const passt = v => !!v && idSet.has(String(v).toLowerCase());
+            let n = 0;
+            for (const q of (season.qualifyingResults || [])) {
+                const ri = q.ri ?? q.raceIndex, erster = (q.res || q.results || []).find(e => (e.p ?? e.position) === 1);
+                if (!erster) continue;
+                const id = erster.d || erster.driver, race = (season.results || []).find(r => (r.ri ?? r.raceIndex) === ri);
+                const e = race && (race.res || race.results || []).find(x => (x.d || x.driver) === id);
+                if (e ? passt(e.team) || passt(e.tmn || e.teamName) : passt(((race || {}).tms || {})[id]) || passt(erster.team)) n++;
+            }
+            return n;
+        }
+
         function collectTeamIdAliases(season, baseIds) {
             const set = new Set();
             const add = v => { if (v) set.add(String(v).toLowerCase()); };
@@ -47584,6 +47688,7 @@ Empfohlene Wertebereiche:
                             driverObjs: dObjs1,
                             wins: typeof entry[3] === 'number' ? entry[3] : '📜',
                             podiums: typeof entry[4] === 'number' ? entry[4] : '📜',
+                            poles: f1dbPoles(year, e => _tm.matches(e.constrId)),
                             points: typeof entry[5] === 'number' ? entry[5] : '📜',
                             position: wmPos,
                             isHistorical: true
@@ -47648,6 +47753,7 @@ Empfohlene Wertebereiche:
                                 driverObjs: drivers.map(d => ({ name: d.name, id: d.id })),
                                 wins: drivers.reduce((sum, d) => sum + (d.wins || 0), 0),
                                 podiums: drivers.reduce((sum, d) => sum + (d.podiums || 0), 0),
+                                poles: f1dbPoles(yearNum, e => _tm.matches(e.constrId)),
                                 points: drivers.reduce((sum, d) => sum + (d.points || 0), 0),
                                 position: _fbPos,
                                 isHistorical: true
@@ -47723,6 +47829,7 @@ Empfohlene Wertebereiche:
                         driverObjs: seasonDriverObjs,
                         wins: teamStanding?.wins || 0,
                         podiums: teamStanding?.podiums || 0,
+                        poles: teamPolesDerSaison(season, _idSet),
                         points: teamStanding?.points || 0,
                         position: wmRangfolge(season.teamStandings, wmOptVon(season, true))
                             .findIndex(t => idsToCheck.includes(t.id)) + 1,
@@ -47753,6 +47860,7 @@ Empfohlene Wertebereiche:
                         year: GAME_STATE.currentYear,
                         driverObjs: _drvObjs,
                         wins: _ts?.wins || 0, podiums: _ts?.podiums || 0, points: _ts?.points || 0,
+                        poles: teamPolesDerSaison(GAME_STATE, collectTeamIdAliases(GAME_STATE, [_liveTeam.id])),
                         position: wmRangfolge(GAME_STATE.teamStandings, { team: true })
                             .findIndex(t => t.id === _liveTeam.id) + 1,
                         isHistorical: false, isCurrent: true
@@ -47783,15 +47891,16 @@ Empfohlene Wertebereiche:
             // Inhaltsbreite und können NIE aus dem Modal geschoben werden.
             // (Feste rem-Breiten waren hier falsch: die Schriftgröße ist einstellbar, dadurch
             // klebten Jahr und Fahrerspalte aneinander — "1994-".)
-            const NUMTH = 'padding:0.25rem 0.55rem;text-align:right;white-space:nowrap';
+            const NUMTH = 'padding:0.25rem ' + (window.innerWidth < 640 ? '0.25rem' : '0.55rem') + ';text-align:right;white-space:nowrap';
             const NUMTD = NUMTH + ';font-variant-numeric:tabular-nums';
             html += '<div class="table-responsive max-h-64 overflow-y-auto"><table class="text-sm" style="width:100%">';
             html += '<thead class="sticky top-0 bg-secondary"><tr class="text-tertiary text-xs">';
             html += '<th class="text-left" style="padding:0.25rem 0.6rem 0.25rem 0.25rem;white-space:nowrap">Jahr</th>';
             html += '<th class="text-left p-1" style="width:100%">Fahrer</th>';
-            html += '<th style="' + NUMTH + '" title="Siege">S</th>';
-            html += '<th style="' + NUMTH + '" title="Podien">P</th>';
-            html += '<th style="' + NUMTH + '" title="Punkte">Pkt</th>';
+            html += '<th style="' + NUMTH + '">' + historieKopf('Siege', 'S') + '</th>';
+            html += '<th style="' + NUMTH + '">' + historieKopf('Podien', 'Pod') + '</th>';
+            html += '<th style="' + NUMTH + '">' + historieKopf('Poles', 'Pole') + '</th>';
+            html += '<th style="' + NUMTH + '">' + historieKopf('Punkte', 'Pkt') + '</th>';
             html += '<th style="' + NUMTH + '" title="WM-Platzierung des Teams">WM</th>';
             html += '</tr></thead><tbody>';
 
@@ -47844,7 +47953,7 @@ Empfohlene Wertebereiche:
                     const _tblW = (_mc && _mc.clientWidth > 200)
                         ? _mc.clientWidth - 32
                         : Math.min(window.innerWidth - 32, 1100);
-                    const _avail = Math.max(90, _tblW - 232);      // ~232px fuer Jahr/S/P/Pkt/WM
+                    const _avail = Math.max(90, _tblW - (isMobile ? 210 : 330));      // Platz fuer Jahr/Siege/Podien/Poles/Punkte/WM
                     const LINE_LIMIT = Math.floor(_avail / 9.3);   // ~9.3px je Zeichen bei 0.75rem
                     const makeLink = ({ d, display }) => d.id
                         ? `<span class="driver-link cursor-pointer" onclick="event.stopPropagation();openDriverProfile('${d.id}')">${display}</span>`
@@ -47894,6 +48003,7 @@ Empfohlene Wertebereiche:
                 html += '<td class="p-1 text-xs" style="max-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + driversHtml + '</td>';
                 html += numCell(h.wins);
                 html += numCell(h.podiums);
+                html += numCell(h.poles);
                 html += numCell(h.points);
                 html += wmCell;
                 html += '</tr>';
