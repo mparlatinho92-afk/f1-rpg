@@ -835,6 +835,10 @@ Browser. `node tests/dev-modus-team.js <Spielstand.json> [--bild=Datei.png]`. Se
 
 `SIMCORE_FROM_INDEX=1 node tests/ersatz-status.js [Startjahre] [Sims=4] [Saisons=10] [--faelle] [--verletzte] [--jung] [--real]` (5 Starts × 10 Sims ≈ 1 min, 10 Prozesse zugleich): Ersatz mitten in der Saison nach Status vorher (Cockpit anderswo, Tausch, ohne Cockpit, Vorjahr, früher, Neuling), Stärke des Fahrers und Drittel des Teams, Spiel · F1DB mit derselben Funktion. Dazu nur Spiel: Anlass und Quelle jedes `acquireSeatDriver`-Aufrufs. `--real` nur F1DB, `--faelle` listet Einzelfälle. Seit 31.12.2026 auch Alter und Erfahrung des Ersatzes je Zeitraum und Team-Drittel sowie „verletzt und ersetzt“ (Folgejahr von Verletztem und Vertreter, Karriereende getrennt, Grundlage `verletzungen-faelle.json`); `--verletzte` listet diese realen Fälle, `--jung` Alter und Testfahrer-Status je realem Ersatz. `--not` listet Neulinge, die im Spiel bei Spitzenteams einsprangen. Für Star-Fälle mindestens 10 Sims je Start.
 
+`SIMCORE_FROM_INDEX=1 node tests/notersatz-folge.js [Startjahre] [Sims=20] [Saisons=10] [--quote=1] [--liste]` (6 Starts × 20 Sims ≈ 1¼ min, 10 Prozesse zugleich): wohin Neulinge nach dem Debüt kommen (Notersatz beim Spitzenteam, Ersatz anderswo, Saisonstart), dazu Leistung, Vertrag und Weg. `--quote=1` hebt die Neulingsquote nur für die Messung an, sonst sind es zu wenige Fälle. ⚠ Unter etwa 200 Notersatz-Fällen schwanken die Anteile um mehrere Punkte.
+
+`SIMCORE_FROM_INDEX=1 node tests/verletzte-rueckkehr.js [Startjahre] [Sims=8] [Saisons=8] [--liste]` (8 Starts × 12 Sims ≈ 1 min, 10 Prozesse zugleich): ob Genesene in ihr Cockpit zurückkehren, nach Dauer und Zeitraum, gegen real (`verletzungen-faelle.json`) und gegen unverletzte Stammfahrer.
+
 `node tests/testfahrer-real.js [--liste]` (Sekunden, nur F1DB): was aus Testfahrern nach ihrer Testzeit wurde (selbes Team, anderes, keins) und wie viele neue Stammfahrer vorher dort testeten.
 
 ## Karriere aus einem Spielstand — `karriere-dump.js`, `superstar.js` (31.12.2026)

@@ -6395,6 +6395,83 @@ und „Überspringen". Ein neuer Versuch würfelt neu.
 **Messfalle:** `sim-core.js` stellt Browser-Funktionen einzeln bereit. Ohne `structuredClone` meldete `ticker-paritaet.js`
 „PARITÄT VERLETZT", obwohl nur 40 Rennen nicht lauffähig waren (0 abweichend).
 
+### 31.12.2026 (10): Genesene kommen seltener ins alte Team zurück (`verletzte-rueckkehr.js`, eingebaut)
+
+Nutzer: Rückkehr in Richtung real drücken; da nicht alle realen Fälle bekannt sind, schätzen. **Zielwert über alle Verletzten samt Karriereende**, weil die
+reale Liste Karriereenden nicht vollständig markiert:
+
+| zurück im Team bis Folgejahr / nie wieder | real (n 54) | vorher (n 521) | jetzt (n 678) |
+|---|---|---|---|
+| alle | 44 / 39 % | 70 / 19 % | 63 / 24 % |
+| 1 Rennen verpasst | 69 / 23 % | 87 / 9 % | 82 / 8 % |
+| 2–3 Rennen | 65 / 18 % | 76 / 14 % | 74 / 15 % |
+| **ab 4 Rennen** | **17 / 63 %** | 34 / 44 % | **15 / 64 %** |
+
+- **Regeln:** Karriereende je Schwere höher (mittel 0,05 → 0,12, schwer 0,35 → 0,50, Koma 0,50 → 0,65; Winterwurf 0,05/0,15/0,35 → 0,12/0,30/0,50):
+  Karriereende durch Verletzung 11 → 18 % (real 19). Platz nicht mehr ewig reserviert (`VERLETZUNG_PLATZ_WEG`): ab 2 / 4 verpassten Rennen
+  15 / 45 %, wenn ein Vertreter im Cockpit sitzt; im Winter 45 %, wenn der Fahrer weiter fehlt. Ansehen ≥ 75: × 0,3. Besitzer-Fahrer nie.
+- **Ohne Karriereenden (Zählung wie in (9)):** 81 → 77 %, real 55 %. Der Rest ist vor allem Mischung: Das Spiel hat 48 % Ausfälle von einem Rennen, die
+  reale Liste 30 %. Mit der realen Mischung gerechnet 74 → 65 %. In der Liste fehlen vermutlich gerade die harmlosen Fälle (Schätzung).
+- **Bewusst nicht gedrückt:** Rückkehr nach einem verpassten Rennen. Real 13 Fälle, darunter schwere Unfälle am Saisonende (Jabouille 1980, Bernard 1991).
+- **Keine weitere Stufe nötig:** real kamen nach 4–6 verpassten Rennen 2 von 12 zurück (Brundle 1984, Schumacher 1999), ab 7 Rennen ebenfalls 2 von 12
+  (Wendlinger 1994, Massa 2009).
+- **Negativergebnis:** 30 statt 15 % ab 2 Rennen: 2–3 Rennen 77 % (n 155) gegen 74 % (n 239), kein messbarer Effekt.
+- ⚠ Der Winterwurf steht am Anfang von `processTeamChanges`: vorher würde der Chronik-Eintrag gelöscht und die Saisonbewertung braucht das Team.
+
+### 31.12.2026 (9): Bekommen Genesene ihr Cockpit zurück? (`verletzte-rueckkehr.js`, Stand vor dem Eingriff in (10))
+
+Frage (Nutzer): Haben Verletzte nach der Genesung eine realistische Chance auf ihr Cockpit? Lücke und Rückkehr auf beiden Seiten gleich aus
+den Meldungen gezählt, Karriereende/Tod durch die Verletzung getrennt. Spiel: 8 Starts 1960–2016 × 12 Sims × 8 Saisons.
+
+| | n | in der Saison zurück im Team | bis Folgejahr zurück im Team | gar nicht mehr gefahren | Stamm im Folgejahr: selbes / anderes Team / keins |
+|---|---|---|---|---|---|
+| real | 44 | 41 % | 55 % | 25 % | 32 / 23 / 45 % |
+| Spiel | 434 | 75 % | 81 % | 10 % | 47 / 18 / 36 % |
+| real, 1 Rennen verpasst | 13 | 54 % | 69 % | 23 % | 54 / 15 / 31 % |
+| Spiel, 1 Rennen | 200 | 82 % | 89 % | 6 % | 53 / 20 / 27 % |
+| real, 2–3 Rennen | 16 | 63 % | 69 % | 13 % | 25 / 38 / 38 % |
+| Spiel, 2–3 Rennen | 166 | 79 % | 86 % | 6 % | 46 / 15 / 39 % |
+| real, ab 4 Rennen | 15 | 7 % | 27 % | 40 % | 20 / 13 / 67 % |
+| Spiel, ab 4 Rennen | 68 | 44 % | 47 % | 31 % | 29 / 16 / 54 % |
+
+- **Die Rückkehr ist im Spiel nicht zu schwer, eher zu sicher.** Der Platz ist reserviert (`_verletzt.team`), der Vertreter muss weichen.
+- Im Folgejahr bleiben Verletzte im Spiel etwa so oft wie Unverletzte (47 gegen 44 % vor 1990 und 54 % ab 1990), real seltener (32 gegen 44 / 52 %).
+- Nur wer überhaupt wieder fuhr (real 33, Spiel rund 391): bis Folgejahr zurück im Team 73 gegen 90 %, Stamm beim selben Team 42 gegen 52 %.
+- Durch die Verletzung beendete Karrieren: real 19 % (n 54), Spiel 11 % (n 489).
+- ⚠ Real nur 44 Fälle, die Liste ist unvollständig. „Gar nicht mehr gefahren“ enthält nicht markierte Karriereenden (Donnelly 1990, Hailwood
+  1974, Grosjean 2020). Frentzen 2001 war nach der Verletzung eine Entlassung. Arundell fuhr erst 1966 wieder, das Fenster endet nach dem
+  Folgejahr. Real sieht die Rückkehr dadurch etwas schlechter aus, als sie war.
+
+### 31.12.2026 (8): Notersatz als bequemer Weg ins Spitzenteam (gedrosselt) (`notersatz-folge.js`)
+
+Frage (Nutzer): Nutzen Neulinge, die als Notersatz beim Spitzenteam debütieren, das als Schlupfloch zu einem Stammplatz dort oder bei
+einem anderen Spitzenteam? Verbieten wäre falsch, zu einfach soll es nicht sein.
+
+**Folgejahr als Stammfahrer** (≥ halbe Saison), Starts 1970–2016. Spiel mit Neulingsquote 1 statt 0,15 gemessen, nur für mehr Fälle:
+
+| Notersatz beim Spitzenteam | n | selbes Spitzenteam | anderes Spitzenteam | anderes Team | kein Stammplatz | binnen 3 J. Spitze |
+|---|---|---|---|---|---|---|
+| real 1970–2025 | 66 | 14 % | 8 % | 18 % | 61 % | 31 % |
+| Spiel vorher (3 Läufe) | 236–258 | 16–18 % | 3–5 % | 18–25 % | 55–61 % | 23–33 % |
+| Spiel, Vertrag immer nur bis Saisonende | 331 | 3 % | 3 % | 24 % | 70 % | 14 % |
+| **Spiel jetzt** (`NOT_NEULING_BLEIBT` 0,3) | 929 | 8 % | 4 % | 23 % | 64 % | 22 % |
+
+- **Das Schlupfloch war der Todesfall, nicht die Verletzung.** Nach einem Todesfall bekam der Neuling automatisch einen Vertrag übers Jahr
+  hinaus und blieb zu 51 % (n 73), meist ohne Vertragsprüfung. Nach Verletzung/Krankheit endet der Vertrag, dort blieben 0–14 %.
+- **Der Wechsel zu einem anderen Spitzenteam ist kein Schlupfloch:** 3–5 % gegen real 8 %.
+- **In der Summe lag das Spiel vorher auf dem realen Wert** (rund 21 gegen 22 %). Die Drossel ist eine Entscheidung nach Nutzerwunsch, keine
+  Eichung: jetzt 12 %. Real stammt fast alles aus den 1970ern (61 der 66 Fälle vor 1990, „Spitzenteam“ schließt dort March und Hesketh ein);
+  ab 1990 nur 5 Fälle, davon Coulthard 1994 und Wurz 1997 geblieben.
+- **Leistung zählt jetzt mehr:** überzeugende Vertreter bleiben zu 13 %, die übrigen zu 7 %; vorher 18–23 gegen 16–17 %.
+- **Selten:** mit der echten Quote 0,15 rund 4 solche Debüts je 100 Saisons (98 in 2.400), also unter 1 Stammplatz je 100 Saisons.
+- Regel: Neuling nach Todesfall beim Spitzenteam behält den Vertrag übers Jahr hinaus nur mit Chance `NOT_NEULING_BLEIBT`, sonst entscheidet
+  der Markt. Erfahrene sind nicht betroffen (`getF1DebutYear`).
+- **Verworfen:** Vertrag immer kürzen (6 % in der Summe) — käme einem Verbot gleich.
+- ⚠ Messfalle: `_notNeuling` ist nur der Würfelwurf; auch ein Erfahrener kann über ihn kommen.
+- ⚠ Real gilt jedes Debüt nach dem ersten Teamrennen als Ersatz, auch zusätzliche Wagen der 1970er; F1DB nennt keinen Anlass.
+- ⚠ `indy-500-vs-gp.js` wackelt von selbst: 5 von 40 Läufen rot, mit und ohne Änderung gleich (29–30 statt 31–35 Starter). Bei Rot
+  mehrfach laufen lassen.
+
 ### 31.12.2026 (7): Neuling beim Spitzenteam nur in der Not (eingebaut) — und was aus Testfahrern wird (`ersatz-status.js`, `testfahrer-real.js`)
 **Nutzer:** Das Spitzenteam-Verbot für Fahrer ohne F1-Erfahrung nur lockern, wenn ein Ersatz nötig ist, und seltener als bei anderen Teams. Testfahrer verraten womöglich, wer als Nächstes ins Team kommt: messen, was nach der Testzeit aus ihnen wird.
 - **Eingebaut** (`acquireSeatDriver`, `NOT_NEULING_SPITZENTEAM` 0,15): Nach Verletzung, Krankheit oder Tod mitten in der Saison, auch nach kurz leerem Cockpit, darf ein Spitzenteam jemanden ohne F1-Start holen. Gelost um das Tier-Ziel, nicht der Schnellste. Nach Entlassungen und zwischen den Saisons bleibt das Verbot.
