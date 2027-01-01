@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.148</title>
+    <title>F1 RPG v0.9.21.149</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,11 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.148 (aktuell) - 31.12.2026</div>
+                            <div class="font-bold text-green-400">v0.9.21.149 (aktuell) - 01.01.2027</div>
+                            <div>&#8226; NEU: Wer nach Verletzung oder Krankheit lange fehlt, kann seinen Platz an den Vertreter verlieren (ab 2 verpassten Rennen selten, ab 4 oft, Stars seltener)</div>
+                            <div>&#8226; NEU: Schwere Verletzungen beenden häufiger die Karriere</div>
+                            <div>&#8226; FIX: Neulinge, die nach einem Todesfall bei einem Spitzenteam einspringen, bekommen meist nur noch einen Vertrag bis Saisonende</div>
+                            <div class="font-bold text-slate-400">v0.9.21.148 - 31.12.2026</div>
                             <div>&#8226; FIX: Mitten in der Saison werden keine Spitzenfahrer mehr als Ersatz abgeworben (oberstes Fuenftel nach Pace)</div>
                             <div>&#8226; NEU: Spitzenteams duerfen nach Verletzung, Krankheit oder Tod eines Fahrers auch jemanden ohne F1-Start einsetzen, seltener als andere Teams</div>
                             <div class="font-bold text-slate-400">v0.9.21.147 - 31.12.2026</div>
@@ -23784,7 +23788,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.148';
+        const VERSION = '0.9.21.149';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -32013,7 +32017,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Schweregrad: [Name, Anteil, fehlt von–bis (Rennen), P(Karriereende)] — Dauer aus F1DB (VERLETZUNGEN_PLAN.md):
         // etwa die Haelfte 1 Rennen, die meisten uebrigen 2–3, wenige lang (Taylor 61, Schumacher 99, Massa 09, Wendlinger 94)
         const VERLETZUNG_SCHWERE = [
-            ['leicht', 0.50, 1, 1, 0], ['mittel', 0.35, 2, 3, 0.05], ['schwer', 0.12, 4, 12, 0.35], ['koma', 0.03, 8, 20, 0.5]
+            ['leicht', 0.50, 1, 1, 0], ['mittel', 0.35, 2, 3, 0.12], ['schwer', 0.12, 4, 12, 0.50], ['koma', 0.03, 8, 20, 0.65]
         ];
         const VERLETZUNG_ARTEN = ['Gehirnerschütterung', 'Kopfverletzung', 'Wirbelsäule', 'Bein/Fuß', 'Arm/Hand', 'Brustkorb', 'Verbrennungen'];
         // Wochenend-Unfaelle (ERA_TRAININGS_VERLETZUNG) teilen sich auf freies Training und Qualifikation; jede Session
@@ -32026,7 +32030,27 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         const WOCHEND_ERSATZ = { 1950: 0, 2000: 0.65 };
         // Karriereende waechst mit der Ausfalldauer (Nutzer 12.12.2026): bei jedem Saisonwechsel, an dem der Fahrer noch
         // fehlt, erneuter Wurf — Grundwert je Schwere + je bereits verpasstem Rennen, gedeckelt.
-        const VERLETZUNG_ENDE_WINTER = { leicht: 0, mittel: 0.05, schwer: 0.15, koma: 0.35, je: 0.03, max: 0.85 };
+        const VERLETZUNG_ENDE_WINTER = { leicht: 0, mittel: 0.12, schwer: 0.30, koma: 0.50, je: 0.03, max: 0.85 };
+        // PLATZ NICHT AUF EWIG RESERVIERT (Nutzer 31.12.2026): Genesene kamen zu 81 % ins alte Team zurueck, real 55 % (BEFUNDE
+        // 31.12.2026 (10)). Chance, dass das Team nicht wartet: bei der Rueckkehr in der Saison nach verpassten Rennen, im Winter
+        // fuer jeden, der noch fehlt. Stars (Ansehen ≥ 75) selten, Besitzer-Fahrer nie. Wer den Platz verliert, ist Free Agent.
+        // GESCHAETZT: real nur 54 Faelle, Karriereenden dort nicht alle markiert.
+        const VERLETZUNG_PLATZ_WEG = { ab2: 0.15, ab4: 0.45, winter: 0.45, star: 0.3 };
+        function _verletztPlatzWeg(d, e, teamId, verpasst, winter) {
+            const team = GAME_STATE.teams.find(t => t.id === teamId), W = VERLETZUNG_PLATZ_WEG;
+            if (!team || isLoyalOwnerDriver(d, team.histId || team.id)) return false;
+            const p = winter ? W.winter : verpasst >= 4 ? W.ab4 : verpasst >= 2 ? W.ab2 : 0;
+            if (Math.random() >= p * ((d.reputation || 0) >= 75 ? W.star : 1)) return false;
+            d.team = null; d.contractEnd = GAME_STATE.currentYear; d.scheduledRaces = null;
+            e.platzWeg = GAME_STATE.currentYear;
+            d._dismissedFromTeam = teamId;   // dasselbe Team holt ihn nicht im selben Zug zurueck
+            const _t = { driverId: d.id, driverName: d.name, type: 'released', typeEmoji: '🩹',
+                typeText: `Platz nach ${e.quelle === 'krankheit' ? 'Krankheit' : 'Verletzung'} verloren`, fromTeam: team.name, toTeam: 'Free Agent' };
+            if (winter) { d._movedThisSeason = true; winter.push(_t); }   // winter = changes aus processTeamChanges
+            else (GAME_STATE.seasonTransfers = GAME_STATE.seasonTransfers || []).push({ ..._t, midSeason: true, round: (e.zurueck ? e.zurueck.rennenIdx : 0) + 1 });
+            logInfo('TRANSFER', `🩹 ${d.name} verliert seinen Platz bei ${team.name} (${verpasst} Rennen verpasst)`);
+            return true;
+        }
         // Ab welchem Rennen der Fahrer fehlt: Training/Quali → schon dieses Rennen, Rennen/Krankheit → ab dem naechsten
         const _verletzungAb = e => (e.quelle === 'training' || e.quelle === 'qualifikation' || e.quelle === 'real') ? e.rennenIdx : e.rennenIdx + 1;
         // PACE-FOLGESCHADEN (Nutzer 12.12.2026, VERLETZUNGEN_PLAN.md): eigener Schweregrad, beim Unfall gewuerfelt, bei der
@@ -32411,8 +32435,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     logInfo('DRIVER', `🩹 ${d.name}: Folgeschaden ${fs.grad} (−${fs.pace} Pace) nach ${e.art}`);
                 }
                 if (!team) { d.team = null; continue; }
-                d.team = v.team;
                 const ver = (GAME_STATE.drivers || []).find(x => x._vertretung && x._vertretung.fuerId === d.id && x.team === v.team);
+                if (ver && _verletztPlatzWeg(d, e, v.team, verpasst, false)) continue;   // Vertreter faehrt weiter
+                d.team = v.team;
                 if (ver) { ver.team = null; ver.contractEnd = null; ver.scheduledRaces = null; }
                 logInfo('DRIVER', `❤️‍🩹 ${d.name} zurück bei ${team.name}${ver ? ', ' + ver.name + ' ohne Cockpit' : ''}`);
             }
@@ -32488,6 +32513,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
         // Zonta). Jetzt gewichtetes Los um das Tier-Ziel (wie Phase 3 im Wintermarkt: Mittelfeld 78, hinten 68).
         const ERSATZ_NACH_NIVEAU = true;
         const NOT_NEULING_SPITZENTEAM = 0.15;   // Anteil Neulinge bei erzwungenem Ersatz im Spitzenteam (BEFUNDE 31.12.2026 (7))
+        const NOT_NEULING_BLEIBT = 0.3;   // Neuling nach Todesfall beim Spitzenteam: Chance auf den Vertrag uebers Jahr hinaus
 
         // === COCKPIT KURZ LEER (Nutzer 13.12.2026, tests/cockpit-luecke.js, BEFUNDE „Cockpit kurz leer“) ===
         // Real fuhr ein Team nach dem Ausfall eines Stammfahrers oft einige Rennen mit einem Wagen weniger (Ferrari 1982 nach
@@ -32618,6 +32644,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     GAME_STATE.driverStandings[d.id] = { name: d.name, team: tid, points: 0, wins: 0, podiums: 0, poles: 0, fastestLaps: 0, dnfs: 0, bestFinish: null };
                 GAME_STATE.driverStandings[d.id].team = tid;
             };
+            const _ohneStart = d => (getF1DebutYear(d) || 9999) >= year;   // Neuling (Debuet fruehestens in dieser Saison)
             const _mark = d => {
                 if (!replacedVictim) return;
                 d.replacedDriver = replacedVictim.id; d.replacedDriverName = replacedVictim.name; d.replacedInYear = year;
@@ -32810,6 +32837,10 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
                     }
                 }
                 _mark(picked);
+                // Kein bequemer Weg ins Spitzenteam (Nutzer 31.12.2026): nach einem Todesfall bekam der Neuling automatisch einen
+                // Vertrag uebers Jahr hinaus und blieb zu 51 % (real 14 %). Jetzt meist nur bis Saisonende, danach entscheidet der
+                // Markt wie nach einer Verletzung. Gedrosselt, nicht verboten. BEFUNDE 31.12.2026 (8).
+                if (_notNeuling && _ohneStart(picked) && Math.random() >= NOT_NEULING_BLEIBT) picked.contractEnd = year;
                 if (imRueckzug(picked, year)) picked._tzVertretung = { jahr: year, team: teamId };   // Kontingent: _teilzeitNachRennen
                 _ensureStanding(picked, teamId);
                 if (poachedFromTeamId) {
@@ -32846,6 +32877,7 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             else if (useReal) gen._genReason = 'pool-empty';   // echt versucht, keiner verfügbar → unvermeidbar
             if (gen._genInfo) gen._genInfo.echt = useReal ? _echtStat : 'wurf';   // 'wurf' = Echt-Anteil unter 100 %
             _mark(gen);
+            if (_notNeuling && _ohneStart(gen) && Math.random() >= NOT_NEULING_BLEIBT) gen.contractEnd = year;
             GAME_STATE.drivers.push(gen);
             _ensureStanding(gen, teamId);
             return { driver: gen, source: wantRookie ? 'gen-rookie' : 'gen-exp', poachedFromTeamId: null, poolGroup: null };
@@ -48026,6 +48058,9 @@ const REAL_KONSTANZ = {"feld":77,"aera":{"1950":82,"1960":82,"1970":71,"1980":71
             _unterwegsSichern();
             GAME_STATE.seasonTransfers = [];
             for (const d of GAME_STATE.drivers) if (d.team && d._andereSerie) d._andereSerie.zurueck = true;   // fährt wieder F1
+            // Wer ueber den Winter weiter fehlt, kann seinen Platz verlieren (VERLETZUNG_PLATZ_WEG)
+            for (const d of GAME_STATE.drivers) { const v = d._verletzt, e = v && v.saisonwechsel && (GAME_STATE.verletzungen || [])[v.log];
+                if (e && v.rest > 0 && d.team && d.status === 'active' && e.quelle !== 'real') _verletztPlatzWeg(d, e, d.team, e.fehlt - v.rest, changes); }
 
             // === AUFSTIEG PRIVATEER → WERK (v0.9.15.6) ===
             // Läuft VOR den Transferphasen, solange Grid-Füller und Privateers noch im
