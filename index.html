@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.150</title>
+    <title>F1 RPG v0.9.21.151</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,10 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.150 (aktuell) - 02.01.2027</div>
+                            <div class="font-bold text-green-400">v0.9.21.151 (aktuell) - 02.01.2027</div>
+                            <div>&#8226; NEU: Statistik-Reiter Vergleich: zwei beliebige Fahrer oder Teams mit Karrierewerten, Renn- und Quali-Duellen und WM-Plätzen je Saison</div>
+                            <div>&#8226; NEU: Knopf Vergleichen im Fahrer- und Team-Steckbrief</div>
+                            <div class="font-bold text-slate-400">v0.9.21.150 - 02.01.2027</div>
                             <div>&#8226; NEU: Grid der neuen Saison im Saisonstart-Fenster und im Off-Season-Fenster, dazu eine Off-Season-Überschrift in den Fenstern zum Saisonende und Saisonstart</div>
                             <div>&#8226; NEU: Besserer am Markt nennt den Fahrer und den tatsächlich Verpflichteten, Begründung per Hover</div>
                             <div>&#8226; FIX: Mehr Abstand zwischen den Abschnitten im Off-Season- und im Saisonstart-Fenster</div>
@@ -4876,7 +4879,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.150';
+        const VERSION = '0.9.21.151';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -39049,6 +39052,9 @@
                     <button onclick="setStATSSubTab('nations')" class="px-4 py-2 rounded-lg transition ${stATSSubTab === 'nations' ? 'btn-primary' : 'bg-secondary'}">
                         🌍 Nationen
                     </button>
+                    <button onclick="setStATSSubTab('vergleich')" class="px-4 py-2 rounded-lg transition ${stATSSubTab === 'vergleich' ? 'btn-primary' : 'bg-secondary'}">
+                        ⚔️ Vergleich
+                    </button>
                 </div>
 
                 ${stATSSubTab === 'drivers' ? renderAllTimeDrivers() : ''}
@@ -39060,6 +39066,7 @@
                 ${stATSSubTab === 'necrology' ? renderNecrology() : ''}
                 ${stATSSubTab === 'records' ? renderRecords() : ''}
                 ${stATSSubTab === 'nations' ? renderNations() : ''}
+                ${stATSSubTab === 'vergleich' ? renderVergleich() : ''}
             `;
         }
         
@@ -41259,6 +41266,222 @@
             `;
         }
         
+        // ═══ DIREKTER VERGLEICH (02.01.2027, Sheet-Punkt) ═══════════════════
+        // Statistik › Vergleich: zwei beliebige Fahrer oder Teams. Oben die All-Time-Werte (dieselbe Quelle wie die Tabellen),
+        // darunter Duelle aus allen gemeinsamen Rennen — egal ob im selben Team. Regeln wie teamkollegenDuelle: wer vorne liegt
+        // gewinnt, Ausfälle stehen hinten, DNQ verliert das Quali-Duell, Indy 500 zählt nicht. Team: bestes Auto gegen bestes,
+        // dazu der WM-Platz je Saison (Nutzer 02.01.2027). Nur Anzeige. Prüfung: tests/vergleich.js.
+        // Schlüssel: Fahrer wie in allTimeStATS.drivers (histId || id), Team = teamSlug(Anzeigename).
+        const _vgl = { art: 'driver', driver: [null, null], team: [null, null] };
+        const _vglCache = new Map();
+        let _vglLauf = 0;
+        function _vglListe(art) {
+            const out = new Map();
+            if (art === 'driver') {
+                for (const [k, s] of Object.entries(GAME_STATE.allTimeStATS?.drivers || {})) out.set(k, { ...s, key: k, name: s.name || k, link: k });
+                for (const d of [...(GAME_STATE.drivers || []), ...(GAME_STATE.reservePool || [])]) {
+                    const k = d.histId || d.id;
+                    if (k && !out.has(k) && !out.has(d.id)) out.set(k, { key: k, name: d.name, link: d.id, nation: d.nation });
+                }
+                return out;
+            }
+            const titel = _teamTitel();
+            const add = (k, s) => { if (k && (!out.has(k) || (s.races || 0) > (out.get(k).races || 0))) out.set(k, { ...s, key: k, championships: titel.get(k) || 0 }); };
+            for (const [id, s] of Object.entries(GAME_STATE.allTimeStATS?.teams || {})) add(teamSlug(s.name || id), { ...s, name: s.name || id, link: id });
+            for (const t of (GAME_STATE.teams || [])) add(teamSlug(t.name), { name: t.name, link: t.name });
+            return out;
+        }
+        window.vglArt = function (art) { _vgl.art = art; renderContent(); };
+        window.vglWahl = function (el) { _vgl[_vgl.art][+el.dataset.seite] = el.dataset.k || null; renderContent(); };
+        window.vglTausch = function () { _vgl[_vgl.art].reverse(); renderContent(); };
+        window.vglSuche = function (inp) {
+            const box = inp.parentElement.querySelector('[data-vgl-treffer]'), q = _nrm(inp.value), seite = inp.dataset.seite;
+            if (!q) { box.innerHTML = ''; return; }
+            const rang = e => { const n = _nrm(e.name); return n.startsWith(q) ? 0 : n.includes(' ' + q) ? 1 : 2; };
+            const tr = [..._vglListe(_vgl.art).values()].filter(e => _nrm(e.name).includes(q))
+                .sort((a, b) => rang(a) - rang(b) || (b.wins || 0) - (a.wins || 0) || (b.races || 0) - (a.races || 0)).slice(0, 10);
+            box.innerHTML = tr.length ? tr.map(e => `<button data-seite="${seite}" data-k="${_escHtml(e.key)}" onclick="vglWahl(this)" class="text-sm"
+                style="display:block;width:100%;text-align:left;padding:7px 10px;border-bottom:1px solid var(--border-color);color:var(--text-primary);background:var(--bg-secondary);cursor:pointer">
+                ${_escHtml(e.name)} <span class="text-xs text-tertiary">${[e.firstYear ? 'seit ' + e.firstYear : '', (e.races || 0) + ' Starts', (e.wins || 0) + ' Siege'].filter(Boolean).join(' · ')}</span></button>`).join('')
+                : '<div class="text-sm text-tertiary p-2">Kein Treffer</div>';
+        };
+        // Sprung aus dem Steckbrief: erste Seite gesetzt; stand dort schon derselbe auf der zweiten, wird sie geleert
+        window.vglSprung = function (btn) {
+            const { art, keys } = JSON.parse(decodeURIComponent(btn.dataset.wer)), liste = _vglListe(art);
+            const k = keys.find(x => x && liste.has(x)) || keys.find(Boolean);
+            _vgl.art = art; _vgl[art][0] = k; if (_vgl[art][1] === k) _vgl[art][1] = null;
+            stATSSubTab = 'vergleich'; localStorage.setItem('f1rpg_subtab_stats', 'vergleich');
+            if (typeof closeDriverProfile === 'function') try { closeDriverProfile(); } catch (e) {}
+            if (typeof closeTeamProfile === 'function') try { closeTeamProfile(); } catch (e) {}
+            switchTab('stATS');
+            requestAnimationFrame(() => document.getElementById('vglBereich')?.scrollIntoView({ block: 'start' }));
+        };
+        function vergleichKnopf(art, keys) {
+            return `<button onclick="vglSprung(this)" data-wer="${encodeURIComponent(JSON.stringify({ art, keys }))}" title="Mit einem anderen ${art === 'team' ? 'Team' : 'Fahrer'} vergleichen"
+                style="flex-shrink:0;font-size:0.7rem;padding:3px 8px;border-radius:6px;background:var(--bg-secondary);border:1px solid var(--border-color);color:var(--text-secondary);cursor:pointer">⚔️ Vergleichen</button>`;
+        }
+
+        // Eine Saison (Archiv-, Live- oder F1DB-Form, s. teamkollegenDuelle) für das Paar auswerten. null = nicht beide dabei.
+        function vglSaison(s, art, A, B) {
+            const kader = new Map((s.drivers || []).map(d => [d.id, d])), cache = new Map();
+            const seiteVonFahrer = id => {
+                if (cache.has(id)) return cache.get(id);
+                const d = kader.get(id) || (GAME_STATE.drivers || []).find(x => x.id === id) || (GAME_STATE.reservePool || []).find(x => x.id === id);
+                const key = (d && (d.histId || d.id)) || id, name = _nrm((d && d.name) || GAME_STATE.allTimeStATS?.drivers?.[id]?.name || '');
+                // Name als Rückfall: derselbe Fahrer kann in einer Saison unter zwei IDs stehen (Graham-Hill-Fall)
+                const v = [A, B].findIndex(x => x.key === key || x.key === id), w = v >= 0 ? v : name ? [A, B].findIndex(x => _nrm(x.name) === name) : -1;
+                cache.set(id, w); return w;
+            };
+            const seite = (id, tm) => art === 'driver' ? seiteVonFahrer(id) : [A, B].findIndex(x => x.key === teamSlug(tm));
+            const aus = { year: s.year, echt: !!s.echt, r: [0, 0], q: [0, 0], kr: [0, 0], kq: [0, 0], gemeinsam: 0, teams: [new Set(), new Set()], dabei: [0, 0] };
+            const quali = {};
+            for (const q of (s.qualifyingResults || [])) quali[q.ri ?? q.raceIndex] = q.res || q.results || [];
+            for (const race of (s.results || [])) {
+                const ri = race.ri ?? race.raceIndex, meta = (s.races || [])[ri];
+                if (race.isIndy500 || (meta && (meta.isIndy500 === true || istIndy500(meta, s.year)))) continue;
+                const teamVon = { ...(race.tms || {}) }, rp = [null, null], qp = [null, null], da = [false, false], tm = [null, null];
+                const start = (race.res || race.results || []).map(e => ({ d: e.d ?? e.driver, p: e.p ?? e.position, tm: e.tmn || e.teamName || null }));
+                for (const e of start) if (e.tm) teamVon[e.d] = e.tm;
+                for (const id of new Set([...Object.keys(teamVon), ...start.map(e => e.d)])) {
+                    const k = seite(id, teamVon[id]); if (k < 0) continue;
+                    da[k] = true; if (teamVon[id]) { tm[k] = teamVon[id]; aus.teams[k].add(teamVon[id]); }
+                }
+                for (const e of start) { const k = seite(e.d, teamVon[e.d]); if (k >= 0 && e.p != null && (rp[k] == null || e.p < rp[k])) rp[k] = e.p; }
+                for (const e of (quali[ri] || [])) {
+                    const id = e.d ?? e.driver, p = e.p ?? e.position, k = seite(id, teamVon[id] || e.teamName);
+                    if (k >= 0 && p != null && (qp[k] == null || p < qp[k])) qp[k] = p;
+                }
+                da.forEach((x, k) => { if (x) aus.dabei[k]++; });
+                if (!da[0] || !da[1]) continue;
+                aus.gemeinsam++;
+                const koll = art === 'driver' && tm[0] && tm[0] === tm[1];
+                if (rp[0] != null && rp[1] != null && rp[0] !== rp[1]) { const k = rp[0] < rp[1] ? 0 : 1; aus.r[k]++; if (koll) aus.kr[k]++; }
+                if (qp[0] != null && qp[1] != null && qp[0] !== qp[1]) { const k = qp[0] < qp[1] ? 0 : 1; aus.q[k]++; if (koll) aus.kq[k]++; }
+            }
+            return aus.dabei[0] && aus.dabei[1] ? aus : null;
+        }
+        // WM-Platz der beiden in einer Saison; null = nicht gewertet
+        function vglWmPlatz(s, art, A, B) {
+            if (s.echt) {
+                if (art === 'driver') return [A, B].map(x => { const z = (HIST_SEASONS[x.key] || []).find(e => e[0] === s.year), p = z ? parseInt(z[1]) : NaN; return p > 0 ? p : null; });
+                if (s.year < 1958) return [null, null];   // Konstrukteurs-WM erst ab 1958
+                // Plätze 1–3 offiziell (je Saison zählte lange nur das beste Auto), dahinter nach Punktsumme
+                const off = [(HIST_CONSTRUCTOR_CHAMPIONS[s.year] || [])[0], ...(HIST_CONSTRUCTOR_RUNNERS_UP[s.year] || []).map(x => x[0])].filter(Boolean).map(teamSlug);
+                const alle = (getF1DBConstructorStandings(s.year) || []).filter(x => x.points > 0).map(x => teamSlug(x.id));
+                const folge = [...new Set([...off, ...alle])];
+                return [A, B].map(x => { const i = folge.indexOf(x.key); return i < 0 ? null : i + 1; });
+            }
+            const st = art === 'driver' ? s.driverStandings : s.teamStandings;
+            const hist = new Map((s.drivers || []).map(d => [d.id, d.histId || d.id]));
+            const folge = wmRangfolge(st, wmOptVon(s, art === 'team'));
+            return [A, B].map(x => {
+                const i = folge.findIndex(e => art === 'team' ? teamSlug(e.name || e.id) === x.key : (hist.get(e.id) || e.id) === x.key || (e.name && _nrm(e.name) === _nrm(x.name)));
+                return i < 0 ? null : i + 1;
+            });
+        }
+        // Alle Saisons, in denen beide dabei waren. Lädt nur Archivjahre, in denen beide im Index oder Endstand stehen.
+        async function vglDuelle(art, A, B, fortschritt) {
+            const startYear = parseInt(GAME_STATE.templateUsed) || GAME_STATE.currentYear, jahre = [], out = [];
+            if (typeof F1DB_RESULTS !== 'undefined') {
+                let von, bis, idx = null;
+                if (art === 'driver') {
+                    const h = [A, B].map(x => (typeof HIST_DRIVERS !== 'undefined' && HIST_DRIVERS[x.key]) || null);
+                    if (h[0] && h[1]) { von = Math.max(h[0][6], h[1][6]); bis = Math.min(h[0][7], h[1][7]); }
+                } else {
+                    const alle = Object.entries(getF1DBConstructorYearIndex());
+                    idx = [A, B].map(x => new Set(alle.filter(([k]) => teamSlug(k) === x.key).flatMap(([, v]) => [...v])));
+                    von = 1950; bis = startYear - 1;
+                }
+                for (let y = von; y && y <= Math.min(bis, startYear - 1); y++) if (!idx || idx.every(i => i.has(y))) jahre.push({ y, echt: true });
+            }
+            const imIndex = (h, x) => {
+                const ids = art === 'team' ? h.teamHistIds : h.driverHistIds, st = Object.values((art === 'team' ? h.teamStandings : h.driverStandings) || {});
+                const gleich = v => art === 'team' ? teamSlug(v) === x.key : _nrm(v) === _nrm(x.name);
+                return !Array.isArray(ids) || ids.some(i => i === x.key || (art === 'team' && teamSlug(i) === x.key)) || st.some(s => s.name && gleich(s.name));
+            };
+            for (const h of (GAME_STATE.history || [])) if (imIndex(h, A) && imIndex(h, B)) jahre.push({ y: h.year, h });
+            if ((GAME_STATE.results || []).length && !(GAME_STATE.history || []).some(h => h.year === GAME_STATE.currentYear)) jahre.push({ y: GAME_STATE.currentYear, live: true });
+            let n = 0, pause = performance.now();
+            for (const j of jahre) {
+                n++;
+                if (performance.now() - pause > 60) { if (fortschritt && fortschritt(j.y, n, jahre.length) === false) return null; await new Promise(r => setTimeout(r, 0)); pause = performance.now(); }
+                const s = j.echt ? f1dbSaisonFuerH2H(j.y)
+                    : j.live ? { year: j.y, results: GAME_STATE.results, qualifyingResults: GAME_STATE.qualifyingResults, races: GAME_STATE.races, drivers: GAME_STATE.drivers,
+                        driverStandings: GAME_STATE.driverStandings, teamStandings: GAME_STATE.teamStandings }
+                    : (j.h.results ? j.h : { ...j.h, ...((await getHistoryDetail(j.y)) || {}) });
+                const e = s && vglSaison(s, art, A, B);
+                if (e) { e.wm = vglWmPlatz(s, art, A, B); e.laeuft = !!j.live; out.push(e); }
+            }
+            return out.sort((a, b) => b.year - a.year);
+        }
+
+        const _vglFarbe = ['#3B82F6', '#F59E0B'];
+        function _vglDuellZeile(titel, w, hinweis) {
+            const n = w[0] + w[1], p = n ? Math.round(w[0] / n * 100) : 50;
+            return `<div class="mb-3"><div class="flex justify-between text-sm mb-1"><span class="font-bold">${w[0]}${n ? ` <span class="text-xs text-tertiary">${p} %</span>` : ''}</span>
+                <span class="text-tertiary"${hinweis ? ` title="${hinweis}" style="cursor:help"` : ''}>${titel}</span><span class="font-bold">${n ? `<span class="text-xs text-tertiary">${100 - p} %</span> ` : ''}${w[1]}</span></div>
+                <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg-secondary)">${n ? `<div style="width:${w[0] / n * 100}%;background:${_vglFarbe[0]}"></div><div style="flex:1;background:${_vglFarbe[1]}"></div>` : ''}</div></div>`;
+        }
+        function _vglDuellHtml(l, art, A, B) {
+            if (!l.length) return '<div class="text-sm text-tertiary">Nie in derselben Saison gefahren, deshalb gibt es keine Duelle.</div>';
+            const sum = f => l.reduce((a, e) => [a[0] + e[f][0], a[1] + e[f][1]], [0, 0]), gem = l.reduce((a, e) => a + e.gemeinsam, 0);
+            const wm = [0, 0], wmVorn = e => e.laeuft || (e.wm[0] == null && e.wm[1] == null) ? -1 : (e.wm[0] ?? 999) < (e.wm[1] ?? 999) ? 0 : 1;
+            l.forEach(e => { const k = wmVorn(e); if (k >= 0) wm[k]++; });
+            const kr = sum('kr'), kq = sum('kq'), paar = (w, trenn = ' : ') => { const f = k => w[k] > w[1 - k] ? `<b>${w[k]}</b>` : w[k]; return w[0] + w[1] ? f(0) + trenn + f(1) : '–'; };
+            const platz = e => [0, 1].map(k => { const t = e.wm[k] ? e.wm[k] + '.' : '–'; return wmVorn(e) === k ? `<b>${t}</b>` : t; }).join(' : ');
+            return `<div class="text-sm text-tertiary mb-3">${gem} gemeinsame Rennwochenenden in ${l.length} ${l.length === 1 ? 'Saison' : 'Saisons'}</div>
+                ${_vglDuellZeile(art === 'team' ? 'Rennen (bestes Auto)' : 'Rennen', sum('r'), 'Wer weiter vorn lag. Ausfälle stehen hinten.')}
+                ${_vglDuellZeile(art === 'team' ? 'Qualifying (bestes Auto)' : 'Qualifying', sum('q'), 'Nicht qualifiziert verliert gegen qualifiziert.')}
+                ${_vglDuellZeile('WM-Platz je Saison', wm, 'Abgeschlossene Saisons, in denen mindestens einer gewertet wurde')}
+                ${kr[0] + kr[1] + kq[0] + kq[1] ? `<div class="text-sm text-secondary mb-3">Davon als Teamkollegen: Rennen ${paar(kr)} · Qualifying ${paar(kq)}</div>` : ''}
+                <div style="overflow-x:auto"><table class="text-sm" style="width:100%;min-width:${art === 'driver' ? 520 : 270}px">
+                    <thead class="bg-secondary"><tr><th class="p-2 text-left">Saison</th>${art === 'driver' ? '<th class="p-2 text-left">Teams</th>' : ''}<th class="px-1 py-2 text-center">Rennen</th><th class="px-1 py-2 text-center">Quali</th><th class="px-1 py-2 text-center">WM-Platz</th></tr></thead>
+                    <tbody>${l.map(e => `<tr class="border-t border-custom"><td class="p-2 font-bold" style="white-space:nowrap">${e.year}${e.echt ? ' <span title="Echte Saison (F1DB)" style="cursor:help">📜</span>' : ''}${e.laeuft ? ' <span class="text-xs text-tertiary">läuft</span>' : ''}</td>
+                        ${art === 'driver' ? `<td class="p-2 text-xs text-secondary">${e.teams.map(t => [...t].map(x => _escHtml(e.echt ? formatConstructorName(x) : x)).join(', ') || '–').join(' – ')}</td>` : ''}
+                        <td class="px-1 py-2 text-center">${paar(e.r)}</td><td class="px-1 py-2 text-center">${paar(e.q)}</td><td class="px-1 py-2 text-center">${platz(e)}</td></tr>`).join('')}</tbody></table></div>
+                <div class="text-xs text-tertiary mt-2">Links ${_escHtml(A.name)}, rechts ${_escHtml(B.name)}. Das Indy 500 zählt bei den Duellen nicht mit. 📜 echte Saison${art === 'team' ? ', Konstrukteurs-WM real erst ab 1958, dort ab Platz 4 nach Punktsumme' : ''}.</div>`;
+        }
+        async function _vglLaden(art, A, B, sig) {
+            const lauf = ++_vglLauf, ziel = () => lauf === _vglLauf ? document.getElementById('vglDuelle') : null;
+            try {
+                const l = await vglDuelle(art, A, B, (y, n, von) => { const el = ziel(); if (!el) return false; el.textContent = `Duelle werden gezählt … ${y} (${n}/${von})`; });
+                if (!l) return;
+                if (_vglCache.size > 20) _vglCache.clear();
+                _vglCache.set(sig, l);
+                const el = ziel(); if (el) el.innerHTML = _vglDuellHtml(l, art, A, B);
+            } catch (e) { logError('VERGLEICH', e.message || String(e)); const el = ziel(); if (el) el.textContent = 'Die Duelle konnten nicht geladen werden.'; }
+        }
+        function renderVergleich() {
+            const art = _vgl.art, liste = _vglListe(art), team = art === 'team', [A, B] = _vgl[art].map(k => (k && liste.get(k)) || null);
+            const chip = (v, t) => `<button onclick="vglArt('${v}')" class="px-3 py-1 rounded text-sm ${art === v ? 'btn-primary' : 'bg-secondary'}">${t}</button>`;
+            const nat = team ? _teamNationLookup() : null;
+            const seite = (x, i) => x ? `<div class="card p-3 rounded-lg" style="border-top:4px solid ${_vglFarbe[i]}"><div class="flex justify-between items-start gap-2">
+                    <div style="min-width:0"><div class="font-bold">${renderFlag(team ? nat(x.name) : nationOfDriverKey(x.key, x.name, x.nation), x.name, x.lastYear || GAME_STATE.currentYear)}
+                        <span class="${team ? 'team' : 'driver'}-link cursor-pointer" data-k="${_escHtml(x.link)}" onclick="${team ? 'openTeamProfile' : 'openDriverProfile'}(this.dataset.k)">${_escHtml(x.name)}</span></div>
+                        <div class="text-xs text-tertiary">${x.firstYear ? 'seit ' + x.firstYear : 'noch kein Start'}</div></div>
+                    <button data-seite="${i}" onclick="vglWahl(this)" title="Andere Auswahl" aria-label="Auswahl entfernen" class="text-tertiary" style="cursor:pointer;background:none;border:0;padding:2px 6px">✕</button></div></div>`
+                : `<div class="card p-3 rounded-lg" style="border-top:4px solid ${_vglFarbe[i]}"><input type="text" data-seite="${i}" oninput="vglSuche(this)" placeholder="🔍 ${team ? 'Team' : 'Fahrer'} suchen …" aria-label="${team ? 'Team' : 'Fahrer'} ${i + 1} suchen"
+                    class="w-full p-2 rounded-lg bg-secondary border border-custom"><div data-vgl-treffer></div></div>`;
+            let inhalt = `<div class="text-sm text-tertiary">Wähle zwei ${team ? 'Teams' : 'Fahrer'} aus.</div>`;
+            if (A && B && A.key === B.key) inhalt = '<div class="text-sm text-tertiary">Auf beiden Seiten steht dieselbe Auswahl.</div>';
+            else if (A && B) {
+                const q = (x, f) => x.races ? x[f] / x.races * 100 || 0 : null, pz = v => v == null ? '–' : v.toFixed(1).replace('.', ',') + ' %';
+                const zeile = (t, a, b, f = v => Math.round(v || 0), neutral) => { const s = k => !neutral && (k ? b > a : a > b) ? 'font-weight:700;color:var(--text-pos)' : '';
+                    return `<tr class="border-t border-custom"><td class="p-2 text-right" style="width:33%;${s(0)}">${f(a)}</td><td class="p-2 text-center text-tertiary">${t}</td><td class="p-2" style="width:33%;${s(1)}">${f(b)}</td></tr>`; };
+                const v = f => [A[f] || 0, B[f] || 0], sig = [art, A.key, B.key, GAME_STATE.templateUsed, GAME_STATE.currentYear, (GAME_STATE.history || []).length, (GAME_STATE.results || []).length, (GAME_STATE.qualifyingResults || []).length].join('|');
+                const fertig = _vglCache.get(sig);
+                inhalt = `<div class="card p-4 rounded-lg mb-4"><h4 class="font-bold mb-2">📊 Karrierewerte</h4><table class="text-sm" style="width:100%"><tbody>
+                        ${zeile(team ? 'Konstrukteurstitel' : 'WM-Titel', ...v('championships'))}${zeile('Siege', ...v('wins'))}${zeile('Podien', ...v('podiums'))}${zeile('Poles', ...v('poles'))}
+                        ${zeile('Punkte', ...v('points'))}${zeile(team ? 'Starts (Wagen)' : 'Starts', ...v('races'), undefined, true)}
+                        ${zeile('Siegquote', q(A, 'wins'), q(B, 'wins'), pz)}${zeile('Podiumsquote', q(A, 'podiums'), q(B, 'podiums'), pz)}${zeile('Polequote', q(A, 'poles'), q(B, 'poles'), pz)}
+                    </tbody></table><div class="text-xs text-tertiary mt-2">Reale und simulierte Jahre zusammen, mit Indy 500. Punkte nach dem System der jeweiligen Saison.</div></div>
+                    <div class="card p-4 rounded-lg"><h4 class="font-bold mb-2">⚔️ Direkte Duelle</h4><div id="vglDuelle" class="text-sm">${fertig ? _vglDuellHtml(fertig, art, A, B) : 'Duelle werden gezählt …'}</div></div>`;
+                if (!fertig) setTimeout(() => _vglLaden(art, A, B, sig), 0);
+            }
+            return `<div id="vglBereich"><div class="flex gap-2 mb-3 flex-wrap">${chip('driver', '👤 Fahrer')}${chip('team', '🏎️ Teams')}${A || B ? '<button onclick="vglTausch()" class="px-3 py-1 rounded text-sm bg-secondary">⇄ Seiten tauschen</button>' : ''}</div>
+                <div class="mb-4" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${seite(A, 0)}${seite(B, 1)}</div>${inhalt}</div>`;
+        }
+
         // Weltmeister-Liste: historisch (vor Spielstart, HIST_CHAMPIONS/F1DB) + simuliert, neueste zuerst.
         // Eine Quelle fuer renderChampions UND den Review-Export.
         function _championList() {
@@ -44027,7 +44250,7 @@ Empfohlene Wertebereiche:
                             </div>
                         ` : ''}
                     </div>
-                    <div style="position:relative;flex-shrink:0">${rekordeKnopf('driver', { id: driverId, histId: driver.histId || stATSId, name: driver.name })}</div>
+                    <div class="flex gap-1 items-start flex-wrap" style="position:relative;flex-shrink:0;justify-content:flex-end">${vergleichKnopf('driver', [stATSId, driver.histId, driverId])}${rekordeKnopf('driver', { id: driverId, histId: driver.histId || stATSId, name: driver.name })}</div>
                 </div>
 
                 ${(() => {
@@ -47244,7 +47467,7 @@ Empfohlene Wertebereiche:
                             </div>
                             <div class="text-sm text-tertiary">${_firstYear || '?'} – ${_lastYear || '?'}</div>
                         </div>
-                        <div style="position:relative;flex-shrink:0;margin-left:auto;align-self:flex-start">${rekordeKnopf('team', { id: team.id, histId: stATSId, name: team.name })}</div>
+                        <div class="flex gap-1 items-start flex-wrap" style="position:relative;flex-shrink:0;margin-left:auto;align-self:flex-start;justify-content:flex-end">${vergleichKnopf('team', [teamSlug(team.name)])}${rekordeKnopf('team', { id: team.id, histId: stATSId, name: team.name })}</div>
                     </div>
                     
                     <!-- All-Time StATS -->
@@ -47293,7 +47516,7 @@ Empfohlene Wertebereiche:
                                 <span class="text-2xl">${renderFlag(team.nation, team.name, teamFlagYear)}</span>
                                 <div class="text-3xl font-bold" style="${(f => f ? f + ';display:inline-block;padding:2px 12px;border-radius:6px' : 'color: ' + lesbareTextfarbe(team.color))(teamNamensFeld(getTeamColors(team.id, teamFlagYear, team.color), true))}">${team.name}</div>
                             </div>
-                            <div class="flex gap-1 items-start" style="position:relative;flex-shrink:0">${rekordeKnopf('team', { id: team.id, histId: stATSId, name: team.name })}${(() => {
+                            <div class="flex gap-1 items-start flex-wrap" style="position:relative;justify-content:flex-end">${vergleichKnopf('team', [teamSlug(team.name)])}${rekordeKnopf('team', { id: team.id, histId: stATSId, name: team.name })}${(() => {
                                 const tHistCheck = (GAME_STATE.history || []).some(s => (s.teams || []).some(t => t.id === team.id || (stATSId && t.histId === stATSId)));
                                 if (!tHistCheck) return '';
                                 const tHist2 = [];
@@ -49870,7 +50093,8 @@ Empfohlene Wertebereiche:
 
         function _navViewSnap() {
             return { tab: currentTab, std: standingsSubTab, sts: stATSSubTab, year: viewingHistoricalYear,
-                     race: selectedRaceId, jy: _juniorViewYear, jt: _juniorSubTab };
+                     race: selectedRaceId, jy: _juniorViewYear, jt: _juniorSubTab,
+                     vg: stATSSubTab === 'vergleich' ? JSON.stringify(_vgl) : '' };
         }
         function _navSnap() {
             const modals = NAV_MODALS.map(id => document.getElementById(id))
@@ -49909,6 +50133,7 @@ Empfohlene Wertebereiche:
                     if ((v.year || null) !== (viewingHistoricalYear || null)) await switchToYear(v.year || GAME_STATE.currentYear);
                     currentTab = v.tab; standingsSubTab = v.std; stATSSubTab = v.sts;
                     selectedRaceId = v.race; _juniorViewYear = v.jy; _juniorSubTab = v.jt;
+                    if (v.vg) Object.assign(_vgl, JSON.parse(v.vg));
                     localStorage.setItem('f1rpg_tab', currentTab);
                     renderNav();
                     renderContent();
@@ -50085,7 +50310,7 @@ Empfohlene Wertebereiche:
             const _savedSubStandings = localStorage.getItem('f1rpg_subtab_standings');
             if (_savedSubStandings && ['drivers','teams','matrix'].includes(_savedSubStandings)) standingsSubTab = _savedSubStandings;
             const _savedSubStats = localStorage.getItem('f1rpg_subtab_stats');
-            if (_savedSubStats && ['drivers','teams','champions','circuits','gps','transfers','necrology'].includes(_savedSubStats)) stATSSubTab = _savedSubStats;
+            if (_savedSubStats && ['drivers','teams','champions','circuits','gps','transfers','necrology','vergleich'].includes(_savedSubStats)) stATSSubTab = _savedSubStats;
 
             renderAll();
             initNavHistory();
