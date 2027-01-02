@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="F1 RPG">
     <link rel="apple-touch-icon" href="icon-512.svg">
-    <title>F1 RPG v0.9.21.149</title>
+    <title>F1 RPG v0.9.21.150</title>
     <style>
         /* === RESET & BASE === */
         *, *::before, *::after {
@@ -1092,7 +1092,12 @@
         </div>
         <div class="text-xs space-y-2 " style="font-family: monospace;">
                     <!-- CHANGELOG -->
-                            <div class="font-bold text-green-400">v0.9.21.149 (aktuell) - 01.01.2027</div>
+                            <div class="font-bold text-green-400">v0.9.21.150 (aktuell) - 02.01.2027</div>
+                            <div>&#8226; NEU: Grid der neuen Saison im Saisonstart-Fenster und im Off-Season-Fenster, dazu eine Off-Season-Überschrift in den Fenstern zum Saisonende und Saisonstart</div>
+                            <div>&#8226; NEU: Besserer am Markt nennt den Fahrer und den tatsächlich Verpflichteten, Begründung per Hover</div>
+                            <div>&#8226; FIX: Mehr Abstand zwischen den Abschnitten im Off-Season- und im Saisonstart-Fenster</div>
+                            <div>&#8226; FIX: Browser-Pop-up vor dem Saisonstart entfernt</div>
+                            <div class="font-bold text-slate-400">v0.9.21.149 - 01.01.2027</div>
                             <div>&#8226; NEU: Wer nach Verletzung oder Krankheit lange fehlt, kann seinen Platz an den Vertreter verlieren (ab 2 verpassten Rennen selten, ab 4 oft, Stars seltener)</div>
                             <div>&#8226; NEU: Schwere Verletzungen beenden häufiger die Karriere</div>
                             <div>&#8226; FIX: Neulinge, die nach einem Todesfall bei einem Spitzenteam einspringen, bekommen meist nur noch einen Vertrag bis Saisonende</div>
@@ -4871,7 +4876,7 @@
         // Keine IndexedDB mehr - nur localStorage mit GAME_STATE
         // ============================================================
         
-        const VERSION = '0.9.21.149';
+        const VERSION = '0.9.21.150';
         // Debug-Kopfzeile aus der Konstanten befuellen (v0.9.16.7). Dort stand
         // hartkodiert „0.8.7.2 | Letztes Update: 01.03.2026" — ein Rest aus jener
         // Version, den nie jemand befuellt hat: `version-display` und `last-update`
@@ -12366,7 +12371,8 @@
                 if (ziel && (altTeam === ziel || (neuV && neuV.fromTeam === ziel))) { x.von = ziel; out.bleibt.push(x); continue; }
                 if (ziel) { if (gefahren.length) out.wechsel.push(x); else { x.art = neuzugangText(f.id); out.neu.push(x); } continue; }
                 x.grund = exit ? 'Team ausgestiegen' : !raus ? '' : raus.type === 'cockpitcut' ? (altTeam && raus.fromTeam !== altTeam ? `geplanter Platz bei ${raus.fromTeam} gestrichen` : `${raus.fromTeam} meldet nur einen Wagen`)
-                    : raus.type === 'dismissed' ? (raus.mid ? 'in der Saison entlassen' : 'Vertrag nicht verlängert') : (raus.typeText || '');
+                    : raus.type === 'dismissed' ? (raus.mid ? 'in der Saison entlassen' : 'Vertrag nicht verlängert') : marktGrund(raus, GAME_STATE.seasonTransfers).text;
+                x.grundHtml = raus && raus.besser && !exit ? marktGrund(raus, GAME_STATE.seasonTransfers).html : x.grund;
                 out.ohne.push(x);
             }
             // Vertretung zu Ende, zurueck beim eigenen Team: Wechsel ohne Transfer-Eintrag (Senna 1987 Lotus → McLaren)
@@ -17557,6 +17563,11 @@
         // Vor dem ersten Rennen der heutige Kader, danach die Meldungen zu Rennen 1. Herkunft = letztes Rennen der Vorsaison.
         async function neueMeldeliste(jahr, transfers) {
             const rec = async y => { const h = (GAME_STATE.history || []).find(x => x.year === y); return h ? { ...h, ...((h.results ? null : await getHistoryDetail(y)) || {}) } : null; };
+            if (jahr > GAME_STATE.currentYear) return _meldelisteAus(jahr, transfers, null, null);
+            return _meldelisteAus(jahr, transfers, jahr === GAME_STATE.currentYear ? null : await rec(jahr), await rec(jahr - 1));
+        }
+        // Synchroner Kern: neu/vor = geladene Archivsaisons; fuer die kommende Saison beide null, dann zaehlt der heutige Stand.
+        function _meldelisteAus(jahr, transfers, neu, vorArchiv) {
             const key = n => String(n || '').toLowerCase().trim();
             // Rennen in eine Form bringen: [{ id, team(Name) }]
             const fahrerIm = (race, teams) => {
@@ -17566,9 +17577,9 @@
                 return out;
             };
             const laeuft = jahr >= GAME_STATE.currentYear;                       // heutiger Stand statt Archiv
-            const neu = laeuft ? null : await rec(jahr), vor = jahr > GAME_STATE.currentYear
+            const vor = jahr > GAME_STATE.currentYear
                 ? { results: GAME_STATE.results, teams: GAME_STATE.teams, drivers: [...GAME_STATE.drivers, ...GAME_STATE.reservePool], driverStandings: GAME_STATE.driverStandings, teamStandings: GAME_STATE.teamStandings }
-                : await rec(jahr - 1);
+                : vorArchiv;
             if (!vor || !Array.isArray(vor.results) || (!laeuft && !(neu && Array.isArray(neu.results) && neu.results[0]))) return null;
             const teams = laeuft ? GAME_STATE.teams : (neu.teams || []);
             const alle = laeuft ? [...GAME_STATE.drivers, ...GAME_STATE.reservePool] : (neu.drivers || []);
@@ -17602,6 +17613,46 @@
             if (!r1) { const u = kommendeTeamAenderungen(jahr);
                 for (const n of [...teams.map(t => teamNameAb(t.name, jahr)), ...(jahr > GAME_STATE.currentYear ? u.neu : [])]) if (!liste.has(n) && !u.raus.includes(n)) liste.set(n, []); }
             return { rennen1: !!r1, teams: [...liste.entries()].map(([team, fahrer]) => ({ team, fahrer })).sort((a, b) => (rang.get(a.team) ?? 99) - (rang.get(b.team) ?? 99)) };
+        }
+
+        // Grid der neuen Saison, eine Darstellung fuer alle Off-Season-Fenster (Nutzer 02.01.2027): Saisonstart ueber
+        // kommendesGridHtml() (im Saisonende-Fenster bewusst nicht), das Off-Season-Fenster (Archiv, Rennen 1) ueber gridHtml() mit neueMeldeliste(). Stand nach dem Markt; freie Plaetze fuellt erst der Saisonstart.
+        function kommendesGrid() {
+            try { return _meldelisteAus(GAME_STATE.currentYear + 1, GAME_STATE.seasonTransfers || [], null, null); }
+            catch (e) { logError('OFFSEASON', 'Grid der neuen Saison: ' + (e.message || e)); return null; }
+        }
+        const GRID_ZEICHEN = { wechsel: '🔀', verlaengert: '📝', bleibt: '·', debuet: '★', rueckkehr: '🔙' };
+        function kommendesGridHtml() { return gridHtml(kommendesGrid(), GAME_STATE.currentYear + 1); }
+        function gridHtml(m, jahr) {
+            if (!m || !m.teams.length) return '';
+            const esc = v => _escHtml(String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+            return `<div class="card p-4 rounded-lg mb-4 grid-neue-saison">
+                <h4 class="font-bold mb-1">🏎️ Grid ${jahr}</h4>
+                <div class="text-xs text-tertiary mb-3">${m.rennen1 ? 'Rennen 1' : 'Stand heute'} · 🔀 Wechsel · 📝 verlängert · ★ Debüt · 🔙 Rückkehr</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px">
+                ${m.teams.map(t => `<div><div class="text-sm font-bold"><span class="team-link cursor-pointer" onclick="openTeamProfile('${esc(t.team)}')">${t.team}</span></div>${t.fahrer.length ? t.fahrer.map(f =>
+                    `<div class="text-sm text-secondary">${GRID_ZEICHEN[f.art]} <span class="driver-link cursor-pointer" onclick="openDriverProfile('${esc(f.id)}')">${f.name}</span>${f.art === 'bleibt' ? '' : ` <span class="text-xs text-tertiary">${f.art === 'wechsel' ? 'von ' : ''}${f.text}</span>`}</div>`).join('')
+                    : '<div class="text-sm text-tertiary">noch kein Fahrer</div>'}</div>`).join('')}
+                </div>
+            </div>`;
+        }
+        const offSeasonTitelHtml = () => `<h3 class="text-xl font-bold mb-3 mt-2">📋 Off-Season ${GAME_STATE.currentYear} → ${GAME_STATE.currentYear + 1}</h3>`;
+
+        // „Besserer am Markt“ mit Namen (Nutzer 02.01.2027). t.besser = Kandidat, der bei der Entscheidung am Markt war. Den Sitz
+        // vergibt erst Phase 3, auch andere Teams greifen zu: er muss nicht kommen. Dann stehen beide da. Alte Vermerke ohne
+        // t.besser behalten ihren Text. liste = Transfers derselben Saison. Rueckgabe { text, html (Begruendung als Hover) }.
+        function marktGrund(t, liste) {
+            const alt = (t && t.typeText) || '';
+            if (!t || !t.besser) return { text: alt, html: alt };
+            const b = t.besser, ziel = new Map();   // letztes Ziel je Fahrer
+            (liste || []).forEach(x => { if (!x.midSeason && !x.fill && x.driverId && x.toTeam && !['Free Agent', '-', '–'].includes(x.toTeam)) ziel.set(x.driverId, x); });
+            const neue = [...ziel.values()].filter(x => x.toTeam === t.fromTeam && x.fromTeam !== t.fromTeam && x.driverId !== t.driverId);
+            const kam = neue.some(x => x.driverId === b.id), wo = ziel.get(b.id);
+            const zahl = `${b.name}: Pace ${b.pace} gegen ${b.paceAlt}` + (b.hoffnungslos && (b.mass !== b.pace || b.massAlt !== b.paceAlt) ? `, mit Potenzial gewichtet ${b.mass} gegen ${b.massAlt}` : '');
+            const hover = (b.hoffnungslos ? `${t.driverName} fährt im langsamsten Sechstel des Feldes und hat kaum Potenzial nach oben. ` : `${t.driverName} erfüllte die Erwartung, aber am Markt war ein klar Schnellerer. `)
+                + zahl + (kam ? '' : `. ${b.name} ${wo ? `ging zu ${wo.toTeam}` : 'kam nicht'}`);
+            const satz = n => `Nicht verlängert (${b.hoffnungslos ? 'zu langsam, ' : ''}${kam ? `ersetzt durch ${n}` : `Besserer am Markt: ${n}${neue.length ? `, verpflichtet: ${neue.map(x => x.driverName).join(', ')}` : ''}`})`;
+            return { text: satz(b.name), html: satz(`<span title="${_escHtml(hover)}" style="cursor:help;text-decoration:underline dotted">${b.name}</span>`) };
         }
 
         function showOffSeasonModal(year) {
@@ -17671,7 +17722,7 @@
                 </div>`;
 
             const section = (title, content) => content
-                ? `<div class="mb-5"><div class="text-xs font-bold uppercase tracking-wide text-tertiary mb-2 pb-1" style="border-bottom:1px solid var(--border-color)">${title}</div>${content}</div>`
+                ? `<div class="os-abschnitt" style="margin-bottom:28px"><div class="text-xs font-bold uppercase tracking-wide text-tertiary mb-2 pb-1" style="border-bottom:1px solid var(--border-color)">${title}</div>${content}</div>`
                 : '';
 
             // VERLINKUNG (Nutzer 23.11.2026: „sämtliche Fahrer und Teams im Off-Season-Fenster“). Der Steckbrief öffnet sich
@@ -17741,7 +17792,7 @@
                 if (leavingF1 || !to) {
                     // Entlassene und Gestrichene gehen in den Reserve-Pool; „verlässt F1“ stimmt nur beim Wechsel der Serie (20.12.2026)
                     const _serie = (retirements.find(r => r && r.driver === t.driverId && r.type === 'other_series') || {}).reason;
-                    const _gr = t.grund || (t.type === 'cockpitcut' ? 'nur ein Wagen' : t.type === 'teamexit' ? 'Team ausgestiegen' : t.type === 'released' ? t.typeText : '');
+                    const _gr = t.grund || (t.type === 'cockpitcut' ? 'nur ein Wagen' : t.type === 'teamexit' ? 'Team ausgestiegen' : t.type === 'released' ? marktGrund(t, transfers).html : '');
                     emoji  = _serie ? '🛫' : '✗';
                     detail = `${tL(from)} → ${_serie || 'ohne Cockpit' + (_gr ? ` · ${_gr}` : '')}`;
                 } else if (!from && _comebackText(t.driverId, [year + 1, year])) {
@@ -17853,12 +17904,13 @@
                     </div>
                     <div style="overflow-y:auto;flex:1;padding-right:4px">
                         ${noData
-                            ? `<p class="text-tertiary text-sm">Keine Off-Season-Daten gespeichert (vor v0.9.10.33).</p>`
+                            ? `<p class="text-tertiary text-sm">Keine Off-Season-Daten gespeichert (vor v0.9.10.33).</p><div id="osMeldeliste" style="margin-top:28px"></div>`
                             : [
                                 section('🔮 Saison-Vorschau', previewHtml),
                                 section('📰 Saison-Rückblick', recapHtml),
                                 section('Fahrerbewegungen', movHtml),
                                 section('Vertragsverlängerungen', renewHtml),
+                                '<div id="osMeldeliste" style="margin:28px 0"></div>',
                                 section('Todesfälle', deathHtml),
                                 section('Verletzungen & Vertretungen', verlHtml),
                                 section('Karriereenden', retHtml),
@@ -17866,7 +17918,6 @@
                                 section('Teamveränderungen', teamHtml)
                               ].join('')
                         }
-                        <div id="osMeldeliste"></div>
                     </div>
                     <div class="flex justify-between items-center mt-4 pt-3" style="border-top:1px solid var(--border-color)">
                         <button onclick="exportOffseason(${year})" class="btn-secondary text-sm px-3 py-1.5 rounded">⬇ JSON</button>
@@ -17878,11 +17929,7 @@
             neueMeldeliste(_neuesJahr, h.transfers).then(m => {
                 const ziel = modal.querySelector('#osMeldeliste');
                 if (!m || !ziel) return;
-                const zeichen = { wechsel: '🔀', verlaengert: '📝', bleibt: '·', debuet: '★', rueckkehr: '🔙' };
-                ziel.innerHTML = section(`📋 Meldeliste ${_neuesJahr}${m.rennen1 ? ' · Rennen 1' : ' · Stand heute'}`, m.teams.map(t =>
-                    `<div class="text-sm font-bold mt-3 mb-1">${tL(t.team)}</div>` + (t.fahrer.length
-                        ? t.fahrer.map(f => row(zeichen[f.art], dL(f.id, f.name), f.art === 'wechsel' ? 'von ' + tL(f.text) : f.text)).join('')
-                        : '<div class="text-sm text-tertiary">noch kein Fahrer</div>')).join(''));
+                ziel.innerHTML = gridHtml(m, _neuesJahr);
             }).catch(e => logError('OFFSEASON', 'Meldeliste: ' + (e.message || e)));
         }
         window.showOffSeasonModal = showOffSeasonModal;
@@ -27473,6 +27520,7 @@
                     </div>
                 `;
             }
+            html += offSeasonTitelHtml();
 
             // Teams zur neuen Saison: Umbenennung, Einsteiger, Aussteiger (15.11.2026)
             html += teamAenderungenHtml(kommendeTeamAenderungen(GAME_STATE.currentYear + 1));
@@ -27640,7 +27688,7 @@
                     if (t.type === 'released') {
                         const rehired = freeagentMap[t.driverId];
                         // Echter Grund aus dem Vermerk („Nicht verlängert (zu langsam)“); „Vorzeitig entlassen“ nur, wenn es das war
-                        const _weg = abgangsZiel(t.driverId) ? 'Vertrag ausgelaufen' : (t.typeText || 'Vorzeitig entlassen');
+                        const _weg = abgangsZiel(t.driverId) ? 'Vertrag ausgelaufen' : (marktGrund(t, GAME_STATE.seasonTransfers).html || 'Vorzeitig entlassen');
                         if (rehired) {
                             vertragsEntries.push({
                                 t,
@@ -29355,6 +29403,7 @@
             const _feldPace = activeDrivers.filter(d => d.team).map(d => d.currentPace || d.pace || 0).sort((a, b) => a - b);
             const _hoffnungsGrenze = _feldPace.length ? _feldPace[Math.floor(_feldPace.length / 6)] : 0;
             const _marktVergeben = new Set();   // jeder Kandidat deckt nur EINEN Nicht-Verlaengerung ab
+            const _r1 = v => Math.round(v * 10) / 10;
             const _besserAmMarkt = (drv, isIndy) => {
                 const cur = _paceM(drv);
                 const hoffnungslos = cur <= _hoffnungsGrenze && (drv.potentialPace || cur) - cur < 2;
@@ -29370,7 +29419,8 @@
                 let best = null;
                 for (const c of kand) if (mass(c) >= noetig && (!best || mass(c) > mass(best))) best = c;
                 if (best) _marktVergeben.add(best.id);
-                return best ? { kandidat: best, hoffnungslos } : null;
+                return best ? { kandidat: best, hoffnungslos, vermerk: { id: best.id, name: best.name, pace: _r1(_paceM(best)), paceAlt: _r1(cur),
+                    ...(hoffnungslos ? { hoffnungslos: true, mass: _r1(mass(best)), massAlt: _r1(mass(drv)) } : {}) } } : null;
             };
             // === SONDERDEBUET: JUNIORPROGRAMM ODER MITGIFT (11.10.2026) ===
             // Real kommt jeder dritte bis fuenfte Debuetant mit zu wenig Pace ins Cockpit (PR-Debuets 2010–2025:
@@ -29667,6 +29717,7 @@
                             driver._movedThisSeason = true;
                             changes.push({ driverId: driver.id, driverName: driver.name, type: 'released', typeEmoji: '🔄',
                                 typeText: _m.hoffnungslos ? 'Nicht verlängert (zu langsam)' : 'Nicht verlängert (Besserer am Markt)',
+                                besser: _m.vermerk,   // Anzeige: marktGrund()
                                 contractSource: 'expired', fromTeam: driverTeam?.name || '–', toTeam: 'Free Agent', score: eval_.score });
                             logInfo('TRANSFER', `🔄 ${driver.name} nicht verlängert bei ${driverTeam?.name} — ${_m.kandidat.name} ist am Markt${_m.hoffnungslos ? ' (zu langsam)' : ''}`);
                             return;
@@ -34438,45 +34489,7 @@
                 }
             }
             
-            // Fahrerbewegungen zusammenfassen für Bestätigung
-            const deaths = GAME_STATE.seasonDeaths || [];
-            const wb = winterBewegungen();   // ein Endstand je Fahrer, wie im Saisonstart-Fenster
-            
-            let confirmMsg = `🏁 Neue Saison ${GAME_STATE.currentYear + 1} starten?\n\n`;
-            {
-                const _tz = teamAenderungenText(kommendeTeamAenderungen(GAME_STATE.currentYear + 1));
-                if (_tz.length) confirmMsg += `🏁 TEAMS ${GAME_STATE.currentYear + 1}:\n` + _tz.map(z => `   • ${z}\n`).join('') + `\n`;
-            }
-            
-            if (deaths.length || wb.enden.length || wb.wechsel.length || wb.ohne.length || wb.neu.length || wb.bleibt.length) {
-                confirmMsg += `📋 FAHRERBEWEGUNGEN ${GAME_STATE.currentYear}:\n`;
-                confirmMsg += `─────────────────────────\n`;
-                
-                if (deaths.length > 0) {
-                    confirmMsg += `💀 Verstorben (${deaths.length}):\n`;
-                    deaths.forEach(d => {
-                        confirmMsg += `   • ${d.name} (${saisonTeamLabel(d.driver, d.team)})${d.replacement ? ' → ' + d.replacement : ''}\n`;
-                    });
-                }
-                
-                const _block = (titel, liste, zeile) => { if (liste.length) confirmMsg += `${titel} (${liste.length}):\n` + liste.map(x => `   • ${zeile(x)}\n`).join(''); };
-                _block('👋 Karriereende / andere Serie', wb.enden, r => `${r.name} (${saisonTeamLabel(r.driver)}) → ${karriereendeText(r)}`);
-                _block('🔄 Teamwechsel', wb.wechsel, x => `${x.name}: ${x.von} → ${x.nach}`);
-                _block('📤 Ohne Cockpit', wb.ohne, x => `${x.name} (${x.von})${x.grund ? ' – ' + x.grund : ''}`);
-                _block('🌟 Neu dabei', wb.neu, x => `${x.name} → ${x.nach} (${x.art})`);
-                _block('📋 Verlängerungen', wb.bleibt, x => `${x.name}: ${x.nach !== x.von ? x.von + ' → ' : ''}${x.nach}${x.bis ? `, bis ${x.bis}` : ''}`);
-                
-                confirmMsg += `─────────────────────────\n`;
-            } else {
-                confirmMsg += `✅ Keine Fahrerbewegungen\n\n`;
-            }
-            
-            confirmMsg += `\nWeiter zur Saison ${GAME_STATE.currentYear + 1}?`;
-            
-            if (!confirm(confirmMsg)) {
-                return;
-            }
-            
+            // Kein Bestaetigungsdialog mehr (Nutzer 02.01.2027): das Saisonstart-Fenster zeigt dasselbe und hat „Abbrechen“.
             showSeasonStartModal();
         };
         
@@ -34494,7 +34507,7 @@
             // === BEWEGUNGEN SAMMELN ===
             const movements = {
                 deaths: GAME_STATE.seasonDeaths || [],
-                wb: winterBewegungen()   // ein Endstand je Fahrer, wie im Bestätigungsdialog
+                wb: winterBewegungen()   // ein Endstand je Fahrer, wie im Saisonende-Fenster
             };
             
             // Freie Plaetze: gegen die Cockpits der KOMMENDEN Saison (Eagle 1967 meldet einen Wagen, suchte aber „1 Fahrer“)
@@ -34534,17 +34547,17 @@
                 }
                 
                 const _fl = (id, n) => id ? `<span class="driver-link cursor-pointer" onclick="openDriverProfile('${id}')">${n}</span>` : n;
-                const _block = (titel, klasse, liste, zeile) => { if (liste.length) movementsHtml += `<div class="mb-3"><div class="text-sm font-bold ${klasse} mb-1">${titel} (${liste.length})</div>`
+                const _block = (titel, klasse, liste, zeile) => { if (liste.length) movementsHtml += `<div style="margin-top:20px"><div class="text-sm font-bold ${klasse} mb-1">${titel} (${liste.length})</div>`
                     + liste.map(x => `<div class="text-sm text-secondary pl-3">• ${zeile(x)}</div>`).join('') + '</div>'; };
                 _block('👋 Karriereende / andere Serie', 'accent-gold', _wb.enden, r => `${_fl(r.driver, r.name)} (${saisonTeamLabel(r.driver)}) → ${karriereendeText(r)}`);
                 _block('🔄 Teamwechsel', 'accent-blue', _wb.wechsel, x => `${_fl(x.id, x.name)}: ${x.von} → ${x.nach}`);
-                _block('📤 Ohne Cockpit', 'text-red-400', _wb.ohne, x => `${_fl(x.id, x.name)} (${x.von})${x.grund ? ' – ' + x.grund : ''}`);
+                _block('📤 Ohne Cockpit', 'text-red-400', _wb.ohne, x => `${_fl(x.id, x.name)} (${x.von})${x.grund ? ' – ' + (x.grundHtml || x.grund) : ''}`);
                 _block('🌟 Neu dabei', 'accent-green', _wb.neu, x => `${_fl(x.id, x.name)} → ${x.nach} (${x.art})`);
                 _block('📋 Vertragsverlängerungen', 'accent-green', _wb.bleibt, x => `${_fl(x.id, x.name)}: ${x.nach !== x.von ? x.von + ' → ' : ''}${x.nach}${x.bis ? `, <span class="accent-green">bis ${x.bis}</span>` : ''}`);
                 
                 // Teams die Fahrer brauchen (Rookies)
                 if (teamsNeedingDrivers.length > 0) {
-                    movementsHtml += '<div class="mb-1">';
+                    movementsHtml += '<div style="margin-top:20px">';
                     movementsHtml += '<div class="text-sm font-bold accent-green mb-1">📥 Neue Fahrer erwartet</div>';
                     teamsNeedingDrivers.forEach(team => {
                         movementsHtml += '<div class="text-sm text-secondary pl-3">• ' + team.name + ' sucht ' + team.fehlt + ' Fahrer</div>';
@@ -34564,9 +34577,13 @@
                 
                 ${eraWarning}
 
+                ${offSeasonTitelHtml()}
+
                 ${teamAenderungenHtml(kommendeTeamAenderungen(nextYear))}
 
                 ${movementsHtml}
+
+                ${kommendesGridHtml()}
                 
                 <!-- Todes-Realismus Slider -->
                 <div class="card p-4 rounded-lg mb-4">
@@ -39214,7 +39231,7 @@
                     }
                     const sub = e.fill
                         ? `Saisonbeginn · ${/^(Notnagel|$)/.test(e.fillReason || '') ? '⚠️ ' : ''}${e.fillReason || 'Notnagel-Auffüllung'}${e.typeText ? ` · ${e.typeText}` : ''}`
-                        : `Saisonende${e.typeText ? ` · ${e.typeText}` : ''}`;
+                        : `Saisonende${e.typeText ? ` · ${marktGrund(e, s.transfers).html}` : ''}`;
                     rows.push({ ord: e.fill ? -1 : 9999, phase: e.fill ? 0 : 1, html: rowHtml(emoji, main, sub, origin, e.driverId) });
                 });
 
