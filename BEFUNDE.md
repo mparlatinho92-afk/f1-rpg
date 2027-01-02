@@ -36,6 +36,7 @@ versehentlich zurück.
 | **⚠ Der Batch-Parser maß die TEAMS statt der Fahrer** | jede Auswertung von `vakuum-batch.js` — dort stehen zwei widerrufene Messungen und die Gegenprobe |
 | Form-Vielfalt kalibriert, carSpeed-Gewicht verworfen | `BAD_DAY_PACE_FACTOR`, Streuung im Rennen |
 | **Gastspiel hängt übers Saisonende (05.11.2026)** | `applyGuestMoves`, `_guestFrom`, Entlassung mitten in der Saison, stille Teamwechsel ohne Chronik, `tests/gast-haengt.js` |
+| Direkter Vergleich: Quellen und Fallen (02.01.2027) | `renderVergleich`, `vglDuelle`, `vglSaison`, `vglWmPlatz`, `tests/vergleich.js` |
 | „Besserer am Markt“ kommt selten selbst (02.01.2027) | `_besserAmMarkt`, `marktGrund`, `t.besser`, Winter-Vergabe Phase 3, `tests/marktgrund.js` |
 | Mega-Sim nach Handout P7 (Bundesliga) abgeglichen (06.11.2026) | `megaSim`, `runSeasonHeadless`, `_megaSimFast`, `megaSimSummary`, `tests/megasim-bedienung.js` |
 | Teamausstieg: Fahrer unsichtbar oder als Entlassung verbucht (06.11.2026) | `applyTeamExits`, `_teamExit`, `executeTransfer` 'teamexit', Saisonende-Fenster, `tests/teamausstieg.js` |
@@ -8106,3 +8107,16 @@ in 3 Fällen kein Neuzugang mit Transfer-Eintrag. Zweiter Lauf (6 Saisons): 1 vo
   entfernt `.grid-neue-saison` vor dem Lesen.
 - ⚠ **CSS-Falle:** Die Klasse `mb-5` ist in `index.html` nicht definiert (nur 1–4 und 6). Die Abschnitte im Off-Season-Fenster standen
   deshalb ohne jeden Abstand untereinander; jetzt feste 28 px.
+
+## Direkter Vergleich: Quellen und Fallen (02.01.2027)
+
+`tests/vergleich.js`, Start 1956 / 1990 (je 3 Saisons) und 2024 (2 Saisons): 210 Teamkollegen-Paare gegen `teamkollegenDuelle`, je 21 Fahrer- und
+Team-Paare je Lauf gegen eine eigene Zählung (bis 2.130 Rennduelle), 0 Abweichungen. Eine Auswertung dauert höchstens 105 ms.
+Nicht gemessen: sehr lange Spielstände (500 Saisons); geladen werden nur Jahre, in denen beide dabei waren.
+
+- ⚠ **Team-`races` in `allTimeStATS` zählt Wagen, nicht Rennen** (Ferrari 1950–89: 1.223). Im Vergleich heißt es deshalb „Starts (Wagen)“,
+  die Quoten gelten je Wagenstart. Die Team-Tabelle und der Team-Steckbrief nennen denselben Wert weiter „Rennen“.
+- ⚠ **`getF1DBConstructorStandings` ist keine offizielle WM:** Es summiert alle Punkte, real zählte lange nur das beste Auto je Rennen.
+  Der Vergleich nimmt für Platz 1–3 die offiziellen Listen, dahinter die Punktsumme.
+- ⚠ **`allTimeStATS.lastYear` bleibt auf dem letzten realen Jahr stehen** (Prost nach zwei simulierten Saisons ab 1990: 1989). Angezeigt wird
+  nur „seit“.

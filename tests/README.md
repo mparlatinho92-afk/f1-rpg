@@ -795,6 +795,10 @@ Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückke
 
 `node tests/marktgrund.js [Startjahr=2000] [Saisons=10]` (Browser, ~1 Min.): zählt, wie oft der genannte Kandidat wirklich verpflichtet wurde, und prüft die Überschriften und in Saisonstart- und Off-Season-Fenster das Grid gegen den Kader nach dem Markt (im Saisonende-Fenster darf keins stehen). Den Bestätigungsdialog gibt es seit dem 02.01.2027 nicht mehr.
 
+## Direkter Vergleich — `vergleich.js` (02.01.2027)
+
+`node tests/vergleich.js [Startjahr=1990] [Saisons=3] [--bild]` (Browser, unter 1 Min.): Statistik › Vergleich. Duelle als Teamkollegen gegen `teamkollegenDuelle`, alle gemeinsamen Rennen (Fahrer und bestes Auto je Team) gegen eine eigene Zählung, WM-Plätze gegen `wmRangfolge`, Spiegelprobe A–B / B–A, Bedienung samt Steckbrief-Knopf, Zurück und 390 px.
+
 ## Verlängerung gegen Cockpit — `verlaengerung-widerspruch.js` (19.12.2026)
 
 `SIMCORE_FROM_INDEX=1 node tests/verlaengerung-widerspruch.js [1984] [20]` (unter 1 Min.): „widerspruch“ (verlängert, aber anderes oder kein Team) und „gleichRaus“ (im selben Winter geholt und verdrängt) müssen 0 sein, „realesTeam“ = „realMoeglich“. Seltene Fälle: mehrere Läufe parallel, ab 1950 (gestrichene Cockpits), 1984 (Rückkehr nach Pause), 2026 (Sonderdebüts).

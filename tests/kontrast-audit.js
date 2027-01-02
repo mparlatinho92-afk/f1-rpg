@@ -29,6 +29,8 @@ const ANSICHTEN = [
     ['standings', "setStandingsSubTab('matrix')"], ['races', null],
     ...['drivers', 'teams', 'champions', 'circuits', 'gps', 'transfers', 'necrology', 'records', 'nations']
         .map(s => ['stATS', `setStATSSubTab('${s}')`]),
+    // Vergleich mit gesetztem Paar, sonst stuenden nur zwei leere Suchfelder da
+    ...['driver', 'team'].map(s => ['stATS', `_vgl.${s}=[..._vglListe('${s}').values()].sort((a,b)=>(b.wins||0)-(a.wins||0)).slice(0,2).map(e=>e.key);_vgl.art='${s}';setStATSSubTab('vergleich')`]),
     ['handbook', null], ['roadmap', null], ['settings', null],
     ...['season', 'alltime', 'circuits', 'editor'].map(s => ['junior', `juniorSubTab('${s}')`]),
     // [tab, aktion, name, aufraeumen] - Umschalter nach der Messung zuruecksetzen, sonst kippen sie je Theme
