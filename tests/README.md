@@ -976,3 +976,11 @@ Browser. `node tests/alters-rekorde-renntag.js <Spielstand.json> [index.html]`. 
 
 ## Pace-Abbau nach Alter in die Zukunft — `alter-abbau-dauerlauf.js` (21.12.2026)
 sim-core. `SIMCORE_FROM_INDEX=1 node tests/alter-abbau-dauerlauf.js [Start=2025] [Saisons=60] [MessAb=Start+15]`. Pace-Δ zum Folgejahr je Altersband (alle / Spitze), Weltmeister-Alter, Karrierelänge, Alter der Spitzenfahrer in der letzten Saison — mit den realen Werten in der Ausgabe. 120 Saisons ≈ 26 s; 4 Läufe parallel, Spanne berichten (ein Lauf streut bei 35+ um 1–3 Punkte). Ohne `SIMCORE_FROM_INDEX` = letzter Monolith (A/B). Varianten ohne Code-Eingriff über `SIMCORE_PATCH`.
+
+## Wechsel während der Saison — `saisonwechsel.js` (02.01.2027)
+
+`node tests/saisonwechsel.js [Startjahr=1985] [Saisons=5] [--bild] [--tote]` (Browser, ~1 Min.): Teamwechsel und Neue laut Ergebnissen gegen `saisonWechselListe`. Soll: `spaet`, `doppelt`, `archivAnders` 0, `fehlt` und `ohneGrund` 0. `--tote` erzwingt viele Todesfälle (Ersatz am selben Wochenende). Prüft auch das Abzeichen am Fahrer: sofort nach dem Rennen da, kurz, klappt auf. `ohneStart` ist nur eine Zahl. Danach Anzeige in Archiv-Übersicht, Off-Season-Fenster, echter Saison, laufender Saison (+1 Saison) und Saisonende-Fenster.
+
+## Verlängert und trotzdem weg — `verlaengert-weg.js` (02.01.2027)
+
+`node tests/verlaengert-weg.js [Startjahr=1970] [Saisons je Sim=6] [Sekunden=50] [--datei=andere.html]` (Browser): wer im Winter verlängert hat und zum Saisonstart nicht mehr dort ist, mit dem Schritt, der ihn entfernte; dazu Meldungen, DNQ und Melder ohne reale Meldung je Rennen als Startfeld-Kontrolle. Stand: 1955 0,3 %, 1970 0,2 %, 1985 0. Ergänzt `wechsel-waechter.js`, der bei Verlängerungen nur „fährt woanders“ zählt.

@@ -37,6 +37,8 @@ versehentlich zurück.
 | Form-Vielfalt kalibriert, carSpeed-Gewicht verworfen | `BAD_DAY_PACE_FACTOR`, Streuung im Rennen |
 | **Gastspiel hängt übers Saisonende (05.11.2026)** | `applyGuestMoves`, `_guestFrom`, Entlassung mitten in der Saison, stille Teamwechsel ohne Chronik, `tests/gast-haengt.js` |
 | Direkter Vergleich: Quellen und Fallen (02.01.2027) | `renderVergleich`, `vglDuelle`, `vglSaison`, `vglWmPlatz`, `tests/vergleich.js` |
+| Wechsel während der Saison: was nicht vermerkt war (02.01.2027) | `saisonWechselListe`, `_einstiegVermerken`, `tests/saisonwechsel.js` |
+| Im Winter verlängert, zum Saisonstart trotzdem weg (02.01.2027) | `_frischerVertrag`, `tests/verlaengert-weg.js` |
 | „Besserer am Markt“ kommt selten selbst (02.01.2027) | `_besserAmMarkt`, `marktGrund`, `t.besser`, Winter-Vergabe Phase 3, `tests/marktgrund.js` |
 | Mega-Sim nach Handout P7 (Bundesliga) abgeglichen (06.11.2026) | `megaSim`, `runSeasonHeadless`, `_megaSimFast`, `megaSimSummary`, `tests/megasim-bedienung.js` |
 | Teamausstieg: Fahrer unsichtbar oder als Entlassung verbucht (06.11.2026) | `applyTeamExits`, `_teamExit`, `executeTransfer` 'teamexit', Saisonende-Fenster, `tests/teamausstieg.js` |
@@ -8120,3 +8122,54 @@ Nicht gemessen: sehr lange Spielstände (500 Saisons); geladen werden nur Jahre,
   Der Vergleich nimmt für Platz 1–3 die offiziellen Listen, dahinter die Punktsumme.
 - ⚠ **`allTimeStATS.lastYear` bleibt auf dem letzten realen Jahr stehen** (Prost nach zwei simulierten Saisons ab 1990: 1989). Angezeigt wird
   nur „seit“.
+
+## Wechsel während der Saison: was nicht vermerkt war (02.01.2027)
+
+Anlass: „jeder Wechsel mitten in der Saison sollte vermerkt sein“. Maßstab sind die Rennergebnisse plus `tms` (DNQ), nicht die Vermerke.
+
+**Vorher** (je 5 Saisons, Start 1955 / 1972 / 1985 / 2005): Teamwechsel ohne Vermerk 0 von 19, 4 von 23, 1 von 6, 1 von 6. Neue Fahrer ohne
+Vermerk ab 1972: 16 von 26, 4 von 11, 4 von 9 (1955 nicht brauchbar: 108 von 117, angezeigte Beispiele alle reine Indy-Fahrer). Ursache:
+`acquireSeatDriver` schreibt nur Abwerbungen; Nachrücker, Vertreter daheim, Debüts, zweite Wagen und Team-Aufgaben schrieben nichts.
+
+**Nachher:** erster Umbau 5 von 163 ohne Zeile, nach Klärung der Restfälle **0 von 485** (Starts 1955, 1969–1973, 1985, 2005), keine falsche Runde, jede
+Zeile mit Grund, keine Doppelten, Archiv = laufende Saison. Was hinter den Restfällen steckte:
+- Rennen 4/1958 war das Indy 500 (vier Fälle): kein Fehler, der Test schließt Indy jetzt aus.
+- Verletzt überwintert und dabei das Team gewechselt: Rückkehr zum neuen Team, vermerkt war das alte (`zurueck.team`; gezielt nachgestellt, erklärt
+  Streiff → Arrows wahrscheinlich, der Originallauf ist nicht wiederholbar).
+- Gast vor dem ersten Start beim eigenen Team: die Heimkehr sah wie ein Wechsel ohne Grund aus.
+- Tod im **Qualifying**: der Ersatz fährt in 8 von 24 erzwungenen Fällen (Todes-Realismus 3000) schon dasselbe Rennen, vermerkt war das nächste
+  (`_ersatzRundeNachtragen`). Beobachtung, nicht geändert: nach einer Quali-Verletzung kommt der Vertreter dagegen immer erst zum nächsten Rennen.
+- Die zwei zuerst „nicht wiederholbaren“ Fälle (Migault → BRM 1973, Apicella → Leyton House 1991): In Serienläufen (rund 1000–2900 Wechsel je Lauf,
+  teils Todes-Realismus 3000) tauchten passende Muster auf. Die Originalläufe selbst sind nicht nachprüfbar.
+  - **Stirbt ein Verletzter an den Spätfolgen und blieb sein Cockpit zuvor leer**, kam der Nachfolger erst nach dem Tod und wurde übergangen (Pace → BRM 1974).
+  - **Falscher Teamstempel bei Nichtqualifizierten** (`tms`): wer die Quali verpasst hatte und noch in `simulateRace` für einen Toten oder Verletzten
+    abgeworben wurde, stand schon für dieses Rennen beim neuen Team. Kein Anzeigefehler, der Stempel geht ins Archiv. Jetzt Team vor dem Rennen.
+  - Dazu: Nachrücker mit Team „-“ oder dem alten Team des Toten (`ersatzTeam`), Nachrücker nach Trainingstod beim ersten Rennen, Gastspiel und
+    spätere Verpflichtung beim selben Team in einer Zeile.
+  - Danach in Serie (Realismus 3000): Start 1988 1028 und Start 1972 2868 Wechsel, 0 fehlen, 0 zu spät.
+
+**Fallen:**
+- Ein Vermerk heißt nicht, dass er fuhr: 16, 18, 5 und 1 Zeilen ohne eine einzige Meldung beim neuen Team (Teilzeit-Plan, Team tritt nicht mehr an).
+  Aus den leichten Archivfeldern nicht erkennbar, steht deshalb unmarkiert in der Liste.
+- Nach dem letzten Rennen laufen Entlassung und Ersatz noch einmal („R18“ bei 17 Rennen) → `saisonWechselListe` schneidet bei der Rennzahl ab.
+- Alte Spielstände: Teamwechsel kommen aus `teamSpans` nach, unvermerkte Neueinsteiger nicht.
+- Echte Saisons kennen nur das Team je Rennen: ohne Grund, Neueinsteiger und Indy 500 nicht enthalten.
+- Indy 500: Füllfahrer, die später ein Cockpit beim selben Team erben, sehen in der Serienprüfung wie „zu spät“ aus (4 Fälle Start 1955), sind es nicht.
+- Die Saison-Vorschau nahm als „markanten Wechsel“ auch Wechsel aus der laufenden Saison; jetzt nur noch den Winter.
+
+## Im Winter verlängert, zum Saisonstart trotzdem weg (02.01.2027)
+
+Anlass: `wechsel-waechter.js` einmal rot (2 von 129, Start 1970). Gemessen mit `tests/verlaengert-weg.js`, 6 Saisons je Sim:
+
+| Start | vorher weg | nachher weg | Meldungen je Rennen | DNQ | Melder ohne reale Meldung |
+|---|---|---|---|---|---|
+| 1955 | 219 von 3246 (6,7 %) | 13 von 3889 (0,3 %) | 18,85 → 18,93 | 0,92 → 0,96 | 4,58 → 4,83 |
+| 1970 | 68 von 2083 (3,3 %) | 4 von 2430 (0,2 %) | 26,20 → 26,20 | 1,69 → 1,68 | 8,52 → 8,71 |
+| 1985 | 10 von 2525 (0,4 %) | 0 von 1788 | 30,86 → 30,87 | 5,13 → 5,16 | 11,15 → 11,44 |
+
+- **Ursache:** der Schritt „Privatier ohne reale Meldung im neuen Jahr → Pool“ traf auch Fahrer, die gerade unterschrieben hatten (Rindt 1971 bei Lotus,
+  Pace 97). Meist blieben sie im Pool, selten holte sie ein anderes Team; nur diese Fälle sah der Wächter als „woanders“.
+- Zweiter Weg: Rückzug auf Raten war schon beschlossen, der Vertrag wurde trotzdem noch verlängert. Dritter: Plan und Programm des Teams ohne gemeinsames Rennen.
+- **Nicht bestätigt:** die Vermutung, die letzte Abwerbestufe im Winter greife auf frisch Verlängerte zu oder es liege an neuen Teams (Shadow, Hill, Fittipaldi).
+- Rest: u. a. Heimrennen-Melder bei Kleinstteams, deren Programm das Heimrennen nicht enthält (Marr, Iglesias).
+- **Falle:** der Wächter zählt als Bruch der Verlängerung nur „fährt woanders“. Der Pool war der viel häufigere Fall.
