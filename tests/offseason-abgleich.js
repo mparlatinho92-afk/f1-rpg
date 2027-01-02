@@ -26,8 +26,10 @@ const A = process.argv.slice(2), VOLL = A.includes('--voll'), [QUELLE = '2025', 
             const name = new Map([...GAME_STATE.drivers, ...GAME_STATE.reservePool].map(d => [d.id, d.name]));
             await showSeasonEndModal(); await new Promise(r => setTimeout(r, 300));
             const nachMarkt = new Map(GAME_STATE.drivers.filter(d => d.team && (!d.status || d.status === 'active')).map(d => [d.id, tn(d.team)]));
-            const f1 = document.getElementById('seasonEndModal').innerText; document.getElementById('seasonEndModal').style.display = 'none';
-            window.__c = []; createNewSeason(); const f2 = window.__c.join('\n'); const f3 = document.getElementById('seasonStartModal').innerText;
+            // Das Grid der neuen Saison nennt jeden Fahrer: vor dem Lesen entfernen, sonst gilt ein fehlender Wechsel als gemeldet
+            const ohneGrid = id => { const m = document.getElementById(id); m.querySelectorAll('.grid-neue-saison').forEach(e => e.remove()); return m.innerText; };
+            const f1 = ohneGrid('seasonEndModal'); document.getElementById('seasonEndModal').style.display = 'none';
+            window.__c = []; createNewSeason(); const f2 = window.__c.join('\n'); const f3 = ohneGrid('seasonStartModal');
             const um = new Map(kommendeTeamAenderungen(jahr + 1).umbenannt.map(x => [x.von, x.nach]));
             const tr = JSON.parse(JSON.stringify(GAME_STATE.seasonTransfers || [])), re = JSON.parse(JSON.stringify(GAME_STATE.seasonRetirements || []));
             confirmSeasonStart(); await new Promise(r => setTimeout(r, 300));

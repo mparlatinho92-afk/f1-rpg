@@ -36,6 +36,7 @@ versehentlich zurück.
 | **⚠ Der Batch-Parser maß die TEAMS statt der Fahrer** | jede Auswertung von `vakuum-batch.js` — dort stehen zwei widerrufene Messungen und die Gegenprobe |
 | Form-Vielfalt kalibriert, carSpeed-Gewicht verworfen | `BAD_DAY_PACE_FACTOR`, Streuung im Rennen |
 | **Gastspiel hängt übers Saisonende (05.11.2026)** | `applyGuestMoves`, `_guestFrom`, Entlassung mitten in der Saison, stille Teamwechsel ohne Chronik, `tests/gast-haengt.js` |
+| „Besserer am Markt“ kommt selten selbst (02.01.2027) | `_besserAmMarkt`, `marktGrund`, `t.besser`, Winter-Vergabe Phase 3, `tests/marktgrund.js` |
 | Mega-Sim nach Handout P7 (Bundesliga) abgeglichen (06.11.2026) | `megaSim`, `runSeasonHeadless`, `_megaSimFast`, `megaSimSummary`, `tests/megasim-bedienung.js` |
 | Teamausstieg: Fahrer unsichtbar oder als Entlassung verbucht (06.11.2026) | `applyTeamExits`, `_teamExit`, `executeTransfer` 'teamexit', Saisonende-Fenster, `tests/teamausstieg.js` |
 | **Generierte Fahrer trotz Echt-Anteil 100 % (05.11.2026)** | `_debuetAusfuehren`, `acquireSeatDriver` rookie, `_isBeginner`, Pool „kommend", `tests/generiert-herkunft.js` |
@@ -8087,3 +8088,21 @@ Gemessen mit `tools/build-namenskarte.js` (Verteilungen rechnet die übernommene
   Formel gegen 400 × 100 echte Würfe für CZE, GER, QAT: höchstens 0,3 Fahrer Abweichung.
 - **SUI Romandie ist flach:** 34 Nachnamen (16 im Pool, 18 im Schwanz) tragen 31 % der Züge, deshalb führen Martin und Favre vor Müller.
 - **HUN:** „Müller“ steht auch als Vorname im Schwanz (Gewicht 1).
+
+## „Besserer am Markt“: der Genannte kommt selten (02.01.2027)
+
+Annahme (Nutzer): Wird ein Fahrer wegen eines Besseren nicht verlängert, holt das Team diesen Besseren. **Widerlegt.**
+`node tests/marktgrund.js 2000 10` (ein Lauf, 10 Saisons ab 2000): 30 Vermerke, der genannte Kandidat kam in **3**, ein anderer in 24,
+in 3 Fällen kein Neuzugang mit Transfer-Eintrag. Zweiter Lauf (6 Saisons): 1 von 18.
+
+
+- **Ursache:** `_besserAmMarkt` (Phase 2) prüft nur, ob ein Besserer frei ist, und macht den Sitz frei. Vergeben wird erst in Phase 3,
+  nach eigenen Regeln und für alle Teams; der Kandidat ist nicht reserviert (Montoya stand bei einer Entscheidung am Markt und ging zu Benetton).
+- **Geändert ist nur die Anzeige:** Der Vermerk trägt jetzt `besser` (Name, Pace beider). `marktGrund()` nennt „ersetzt durch X“ oder
+  „Besserer am Markt: X, verpflichtet: Y“. Alte Spielstände behalten ihren Text.
+- **Nicht gemessen:** ob der Verpflichtete schneller ist als der Entlassene. In den Beispielen kamen auch Yoong und Badoer.
+- ⚠ **Messfalle:** Bei zwei freien Plätzen im selben Team ist nicht zuzuordnen, wer wen ersetzt; gezählt werden alle Neuzugänge des Teams.
+- ⚠ **Messfalle `offseason-abgleich.js`:** Das neue Grid nennt jeden Fahrer, ein fehlender Wechsel gälte damit als gemeldet. Das Werkzeug
+  entfernt `.grid-neue-saison` vor dem Lesen.
+- ⚠ **CSS-Falle:** Die Klasse `mb-5` ist in `index.html` nicht definiert (nur 1–4 und 6). Die Abschnitte im Off-Season-Fenster standen
+  deshalb ohne jeden Abstand untereinander; jetzt feste 28 px.

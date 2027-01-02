@@ -180,7 +180,7 @@ Datenwerkzeug dazu: `node tools/hist-debut-quali.js [--schreiben]` setzt `HIST_D
 
 ## Off-Season-Fenster — `offseason-fenster.js` (15.11.2026)
 
-`node tests/offseason-fenster.js [Jahr]` (Browser, ~1 Min.): simuliert die Saison und legt Saisonende-Fenster, Bestätigungsdialog (Text + nachgestelltes Bild) und Saisonstart-Fenster nach `tests/output/offseason-<Jahr>-*` ab. Konsole: Fahrer mit mehreren Teams, Tote/Rücktritte mit Team, `ohneCockpit` (Soll 0). 2025 zeigt den Teamblock (Audi, Cadillac), 1965 Tote und Mehrteam-Fahrer. ⚠ Das Bild „-3-saisonstart“ ist aufgeklappt, die Kopfzeile verdeckt dort den Anfang — „-3a-…-oben“ ist die normale Ansicht.
+`node tests/offseason-fenster.js [Jahr]` (Browser, ~1 Min.): simuliert die Saison und legt Saisonende-Fenster, Saisonstart-Fenster und Off-Season-Fenster nach `tests/output/offseason-<Jahr>-*` ab. Konsole: Fahrer mit mehreren Teams, Tote/Rücktritte mit Team, `ohneCockpit` (Soll 0). 2025 zeigt den Teamblock (Audi, Cadillac), 1965 Tote und Mehrteam-Fahrer. ⚠ Das Bild „-3-saisonstart“ ist aufgeklappt, die Kopfzeile verdeckt dort den Anfang — „-3a-…-oben“ ist die normale Ansicht.
 
 ## Zukunftsteams jenseits 2025 — `zukunftsteams.js` (14.11.2026)
 
@@ -789,7 +789,11 @@ Dazu fünf Startjahre mit laufendem Ausfall: kein Einsatz vor der realen Rückke
 
 ## Off-Season-Fenster gegen das Feld — `offseason-abgleich.js` (20.12.2026)
 
-`node tests/offseason-abgleich.js <Jahr|Spielstand.json> [Saisons=6] [--voll]` (Browser, ~1 Min.): liest Saisonende, Bestätigung und Saisonstart, startet die Saison und meldet, wer in einem Fenster fehlt oder falsch steht. „erst beim Start“ können die Fenster nicht kennen. „kommt · Markt“ ist meist Fehlalarm: der Fahrer fehlte nur im letzten Rennen. Ernst nehmen: „wechselt · Markt“ und „geht · Markt“. `--voll` schreibt die Fenstertexte nach `tests/output/`.
+`node tests/offseason-abgleich.js <Jahr|Spielstand.json> [Saisons=6] [--voll]` (Browser, ~1 Min.): liest Saisonende und Saisonstart, startet die Saison und meldet, wer in einem Fenster fehlt oder falsch steht. „erst beim Start“ können die Fenster nicht kennen. „kommt · Markt“ ist meist Fehlalarm: der Fahrer fehlte nur im letzten Rennen. Ernst nehmen: „wechselt · Markt“ und „geht · Markt“. `--voll` schreibt die Fenstertexte nach `tests/output/`.
+
+## Grund „Besserer am Markt“ und Grid in den Fenstern — `marktgrund.js` (02.01.2027)
+
+`node tests/marktgrund.js [Startjahr=2000] [Saisons=10]` (Browser, ~1 Min.): zählt, wie oft der genannte Kandidat wirklich verpflichtet wurde, und prüft die Überschriften und in Saisonstart- und Off-Season-Fenster das Grid gegen den Kader nach dem Markt (im Saisonende-Fenster darf keins stehen). Den Bestätigungsdialog gibt es seit dem 02.01.2027 nicht mehr.
 
 ## Verlängerung gegen Cockpit — `verlaengerung-widerspruch.js` (19.12.2026)
 
